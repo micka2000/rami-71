@@ -60,6 +60,7 @@ Chaque push sur `main` lance les tests puis publie sur GitHub Pages
   Si un joueur a posé sans joker, un autre joueur posé peut ajouter un joker à l'une de
   ses combinaisons, tant qu'une combinaison de ce type reste vierge.
 - 3 achats par manche : hors de son tour, on prend la dernière défausse + 1 carte du paquet.
+  Une fois son objectif posé, on ne peut plus acheter.
   On annonce l'achat avec un bouton ; la première demande lance un chrono de 12 s pendant
   lequel les autres peuvent se joindre. Le joueur dont c'est le tour est prioritaire : s'il
   prend la carte (il l'absorbe comme une pioche), l'achat est annulé. Sinon, à la fin du

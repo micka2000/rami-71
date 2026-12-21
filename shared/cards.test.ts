@@ -60,3 +60,10 @@ describe('objectifs', () => {
     expect(checkObjective(r2, [['8S.0', '8D.0', '8C.0']])).toMatch(/objectif/);
   });
 });
+
+describe('préparation d’une suite', () => {
+  it('le joker prend la place de la carte qu’il remplace, quel que soit l’ordre de sélection', () => {
+    expect(arrangeSuite(['JK.1', '9H.1', 'JH.1', 'QH.1'])).toEqual(['9H.1', 'JK.1', 'JH.1', 'QH.1']);
+    expect(arrangeSuite(['QH.1', 'JK.1', '9H.1', '10H.1'])).toEqual(['9H.1', '10H.1', 'JK.1', 'QH.1']);
+  });
+});

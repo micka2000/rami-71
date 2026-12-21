@@ -4,7 +4,7 @@ import { Header } from '../components/Header';
 import { Backs, HandCard, MiniRow, PileCard } from '../components/PlayingCard';
 import { send, type NetState } from '../net';
 import { clock, plural } from '../format';
-import { ROUNDS, card, handPoints, hasJoker, jokerCount, meldType, slotDefs, sortHand, type CardId } from '../../shared/cards';
+import { ROUNDS, arrangeSuite, card, handPoints, hasJoker, jokerCount, meldType, slotDefs, sortHand, type CardId } from '../../shared/cards';
 import { BUY_WINDOW_MS, type GameView, type Meld, type PlayerView } from '../../shared/game';
 import type { RoomView } from '../../shared/protocol';
 
@@ -171,7 +171,9 @@ export function Table({ net, room, game }: { net: NetState; room: RoomView; game
   }
   function stage() {
     if (!canStage) return;
-    setStaged((st) => st.map((g, i) => (i === freeSlot ? selected.slice() : g)));
+    // Dans une suite, le joker prend la place de la carte qu'il remplace.
+    const group = selType === 'suite' ? arrangeSuite(selected) ?? selected.slice() : selected.slice();
+    setStaged((st) => st.map((g, i) => (i === freeSlot ? group : g)));
     setSelected([]);
   }
   function unstage(i: number) {
@@ -201,7 +203,7 @@ export function Table({ net, room, game }: { net: NetState; room: RoomView; game
   const secs = game.turnEndsAt !== null ? Math.max(0, Math.ceil((game.turnEndsAt - now) / 1000)) : null;
   const myMelds = game.melds.filter((m) => m.owner === room.you);
   const buyCard = game.buyable ? card(game.buyable).short : '';
-  const buysLeft = `${plural(me.achats, 'achat')} restant${me.achats > 1 ? 's' : ''}`;
+  const buysLeft = me.laid ? 'plus d’achat' : `${plural(me.achats, 'achat')} restant${me.achats > 1 ? 's' : ''}`;
   // Achat annoncé : chrono de 12 s, puis attribution dans l'ordre du tour.
   const requested = game.buyRequests.includes(room.you);
   const nameOf = (id: string) => (id === room.you ? 'toi' : game.players.find((p) => p.id === id)?.name ?? '?');
@@ -546,7 +548,7 @@ function Move({ move }: { move: { at: number; text: string } | null }) {
 
 function seatInfo(room: RoomView, p: PlayerView) {
   const lp = room.players.find((x) => x.id === p.id);
-  const meta = `${plural(p.count, 'carte')} · ${plural(p.achats, 'achat')} restant${p.achats > 1 ? 's' : ''}` + (lp && !lp.connected ? ' · déconnecté' : '');
+  const meta = `${plural(p.count, 'carte')} · ${p.laid ? 'plus d’achat' : `${plural(p.achats, 'achat')} restant${p.achats > 1 ? 's' : ''}`}` + (lp && !lp.connected ? ' · déconnecté' : '');
   const status: ReactNode = p.laid
     ? <><span className="seat__long">Objectif posé</span><span className="seat__short">Posé</span></>
     : <><span className="seat__long">Pas encore posé</span><span className="seat__short">Pas posé</span></>;

@@ -204,6 +204,7 @@ export function buyError(g: Game, pid: string): string | null {
   if (g.players[g.active].id === pid) return 'C’est ton tour : prends la défausse au lieu de l’acheter.';
   if (!g.buyable || g.discard[g.discard.length - 1] !== g.buyable.card) return 'Aucune carte à acheter.';
   if (g.buyable.from === pid) return 'Tu ne peux pas racheter ta propre défausse.';
+  if (p.laid) return 'Ton objectif est posé : tu ne peux plus acheter.';
   if (p.achats < 1) return 'Tu n’as plus d’achat pour cette manche.';
   return null;
 }
@@ -410,7 +411,7 @@ export function viewFor(g: Game, pid: string): GameView {
   const t = totals(g);
   const top = g.discard[g.discard.length - 1] ?? null;
   const canBuy = !!me && g.status === 'playing' && !!g.buyable && g.buyable.card === top && g.buyable.from !== pid
-    && g.players[g.active].id !== pid && me.achats > 0;
+    && g.players[g.active].id !== pid && me.achats > 0 && !me.laid;
   return {
     roundIdx: g.roundIdx,
     status: g.status,

@@ -84,6 +84,15 @@ describe('partie', () => {
     expect(D.achats).toBe(2);
   });
 
+  it('achat : impossible une fois son objectif posé', () => {
+    const { g, C, D } = abcd();
+    C.laid = true;
+    expect(() => requestBuy(g, C.id, 3)).toThrow(/objectif est posé/);
+    expect(viewFor(g, C.id).buyable).toBeNull();
+    requestBuy(g, D.id, 3);
+    expect(g.buyRequests).toEqual([D.id]);
+  });
+
   it('refuse un objectif où les deux suites ont un joker, accepte s’il en reste une sans joker', () => {
     const g = setup();
     const p = g.players[g.active];
