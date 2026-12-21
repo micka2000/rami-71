@@ -122,11 +122,11 @@ export function Results({ net, room, game }: { net: NetState; room: RoomView; ga
             <table className="sm score-table" style={{ width: '100%', borderCollapse: 'collapse' }}>
               <thead>
                 <tr>
-                  <th scope="col" className="label" style={{ ...th, textAlign: 'left', paddingLeft: 0, width: 40 }}>Rang</th>
+                  <th scope="col" className="label" style={{ ...th, textAlign: 'left', paddingLeft: 8, width: 40 }}>Rang</th>
                   <th scope="col" className="label" style={{ ...th, textAlign: 'left' }}>Joueur</th>
                   {Array.from({ length: cols }, (_, i) => <th key={i} scope="col" className="label" style={{ ...th, textAlign: 'right' }} title={`Manche ${i + 1}`}>M{i + 1}</th>)}
                   <th scope="col" className="label" style={{ ...th, textAlign: 'left' }}>Cartes restantes</th>
-                  <th scope="col" className="label" style={{ ...th, textAlign: 'right', paddingRight: 0 }}>Total</th>
+                  <th scope="col" className="label" style={{ ...th, textAlign: 'right', paddingRight: 8 }}>Total</th>
                 </tr>
               </thead>
               <tbody>
@@ -134,7 +134,7 @@ export function Results({ net, room, game }: { net: NetState; room: RoomView; ga
                   const mineRow = p.id === room.you;
                   return (
                     <tr key={p.id} style={mineRow ? { background: 'var(--bg-accent-subtle)' } : undefined}>
-                      <td style={{ ...td, paddingLeft: mineRow ? 8 : 0, fontFamily: 'var(--font-display)', fontWeight: 800 }}>{ord(rankOf(p.total))}</td>
+                      <td style={{ ...td, paddingLeft: 8, fontFamily: 'var(--font-display)', fontWeight: 800 }}>{ord(rankOf(p.total))}</td>
                       <th scope="row" style={{ ...td, textAlign: 'left', fontWeight: 400 }}>
                         <span style={{ display: 'flex', alignItems: 'center', gap: 'var(--space-3)' }}>
                           <Avatar name={p.name} size={32} decorative />
@@ -146,7 +146,7 @@ export function Results({ net, room, game }: { net: NetState; room: RoomView; ga
                         <td key={i} style={{ ...td, textAlign: 'right', fontVariantNumeric: 'tabular-nums', color: i === cols - 1 ? 'var(--fg-1)' : 'var(--fg-2)' }}>{p.scores[i] ?? '–'}</td>
                       ))}
                       <td style={{ ...td, color: 'var(--fg-2)' }}><Leftover ids={game.revealed?.[p.id] ?? []} /></td>
-                      <td style={{ ...td, textAlign: 'right', paddingRight: mineRow ? 8 : 0, fontFamily: 'var(--font-display)', fontWeight: 800, fontSize: 18, fontVariantNumeric: 'tabular-nums' }}>{p.total}</td>
+                      <td style={{ ...td, textAlign: 'right', paddingRight: 8, fontFamily: 'var(--font-display)', fontWeight: 800, fontSize: 18, fontVariantNumeric: 'tabular-nums' }}>{p.total}</td>
                     </tr>
                   );
                 })}
