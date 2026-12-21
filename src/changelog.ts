@@ -8,6 +8,17 @@ export interface Release {
 
 export const RELEASES: Release[] = [
   {
+    version: '0.7.1',
+    date: '21 déc. 2026',
+    title: 'Plus confortable au doigt',
+    changes: [
+      'Sur téléphone, tous les boutons et onglets font au moins 44 px : plus de mauvais clic.',
+      'Toute la ligne du chrono se touche pour l’activer.',
+      'Les petits textes d’aide sont plus lisibles.',
+      'La table se met à jour moins souvent quand rien ne bouge : moins de batterie consommée.',
+    ],
+  },
+  {
     version: '0.7',
     date: '21 déc. 2026',
     title: 'Des sons, et un vrai écran de fin',

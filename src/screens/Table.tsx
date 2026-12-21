@@ -13,14 +13,18 @@ const SORT_TABS = [{ label: 'Par couleur' }, { label: 'Par valeur' }];
 const COACHED_KEY = 'rami71-coached';
 let announced = -1;
 
+/** Horloge de la table : elle ne tourne que lorsqu'un chrono ou une bulle de coup est à l'écran. */
 function useNow(active: boolean) {
   const [now, setNow] = useState(Date.now());
   useEffect(() => {
     if (!active) return;
-    const t = setInterval(() => setNow(Date.now()), 500);
-    return () => clearInterval(t);
+    // Calée sur la seconde, pour que les chronos changent pile au bon moment.
+    let t: ReturnType<typeof setTimeout>;
+    const tick = () => { setNow(Date.now()); t = setTimeout(tick, 1000 - (Date.now() % 1000) + 5); };
+    t = setTimeout(tick, 1000 - (Date.now() % 1000) + 5);
+    return () => clearTimeout(t);
   }, [active]);
-  return now;
+  return active ? now : Date.now();
 }
 
 function useNarrow() {
@@ -204,7 +208,7 @@ export function Table({ net, room, game }: { net: NetState; room: RoomView; game
   const at = (k: number) => game.players[(myIdx + k) % game.players.length];
   const active = game.players.find((p) => p.id === game.activeId)!;
 
-  const now = useNow(true);
+  const now = useNow(game.turnEndsAt !== null || game.buyEndsAt !== null || game.log.some((l) => l.who && Date.now() - l.at < 9000));
   const secs = game.turnEndsAt !== null ? Math.max(0, Math.ceil((game.turnEndsAt - now) / 1000)) : null;
   const myMelds = game.melds.filter((m) => m.owner === room.you);
   const buyCard = game.buyable ? card(game.buyable).short : '';
@@ -358,6 +362,7 @@ export function Table({ net, room, game }: { net: NetState; room: RoomView; game
   return (
     <div className="page">
       <Header net={net} context={`Manche ${game.roundIdx + 1} / ${ROUNDS.length}`} alert={myTurn ? 'À toi de jouer' : canBuy ? `Achat possible : le ${buyCard}` : null} />
+      <h1 className="mb-visually-hidden">Manche {game.roundIdx + 1} sur {ROUNDS.length} : {round.goal}</h1>
       <div className="mb-visually-hidden" aria-live="polite">{announce}</div>
       <main className="main-pad" style={{ width: '100%', maxWidth: 1280, margin: '0 auto', boxSizing: 'border-box', padding: 'var(--space-6) var(--space-8)', display: 'flex', flexWrap: 'wrap', gap: 'var(--space-6)', alignItems: 'flex-start' }}>
         <div style={{ flex: '999 1 760px', minWidth: 0, display: 'flex', flexDirection: 'column', gap: 'var(--space-5, 20px)' }}>

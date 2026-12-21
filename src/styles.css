@@ -1,4 +1,9 @@
 /* Styles propres à Rami 71, construits sur les jetons MBDS (tokens.css). */
+
+/* Polices allégées (WOFF2, caractères latins et symboles des cartes) : elles remplacent les TTF de MBDS,
+   sans toucher au design system. Déclarées après tokens.css, ces règles l'emportent. */
+@font-face { font-family: 'Bricolage Grotesque'; src: url('./assets/fonts/BricolageGrotesque-Variable.woff2') format('woff2'); font-weight: 100 900; font-style: normal; font-display: swap; }
+@font-face { font-family: 'Roboto'; src: url('./assets/fonts/Roboto-Variable.woff2') format('woff2'); font-weight: 100 900; font-style: normal; font-display: swap; }
 :root {
   --card-red: #B3261E;
   --card-w: 76px;
@@ -110,7 +115,7 @@ button.prep__chip { cursor: pointer; }
 .release__list { margin: 0; padding-left: 1.2em; display: flex; flex-direction: column; gap: 4px; color: var(--fg-2); max-width: 65ch; }
 .seat-row { display: flex; align-items: center; gap: var(--space-3) var(--space-4); padding: var(--space-3) var(--space-4); border-radius: var(--radius-md); background: var(--bg-surface-2); }
 .seat-row--free { background: none; border: 1.5px dashed var(--border-control); }
-.invite-link { width: 100%; box-sizing: border-box; padding: 10px 12px; border: 1px solid var(--border-default); border-radius: var(--radius-sm); background: var(--bg-surface-2); color: var(--fg-2); font-family: var(--font-body); }
+.invite-link { width: 100%; min-height: 44px; box-sizing: border-box; padding: 10px 12px; border: 1px solid var(--border-default); border-radius: var(--radius-sm); background: var(--bg-surface-2); color: var(--fg-2); font-family: var(--font-body); }
 .invite-link:focus-visible { outline: var(--focus-ring-width) solid var(--focus-ring); outline-offset: 1px; color: var(--fg-1); }
 .join-error { margin: 0; padding: 10px 12px; border-radius: var(--radius-sm); background: var(--bg-surface-2); color: var(--fg-1); border: 1.5px solid var(--status-warning); }
 .room-actions { display: flex; flex-direction: column; gap: var(--space-3); padding-top: var(--space-4); border-top: 1px solid var(--border-subtle); position: sticky; bottom: 0; z-index: var(--z-sticky); background: var(--bg-surface); padding-bottom: var(--space-4); }
@@ -199,4 +204,13 @@ button.prep__chip { cursor: pointer; }
   .results-title { font-size: 34px; }
   .results-buttons { position: fixed; left: 0; right: 0; bottom: 0; z-index: var(--z-sticky); padding: var(--space-3) var(--space-4) var(--space-4); background: var(--bg-surface); border-radius: var(--radius-lg) var(--radius-lg) 0 0; box-shadow: 0 -6px 24px rgba(0, 0, 0, 0.12); }
   .results-buttons > * { flex: 1 1 auto; }
+}
+
+/* Audit : lisibilité et cibles tactiles */
+.mb-field__helper { font-size: 12px; }
+.switch-hit { cursor: pointer; min-height: 44px; display: flex; align-items: center; }
+@media (max-width: 720px) {
+  .mb-tab { min-height: 44px; }
+  .mb-btn--icon { width: 44px; height: 44px; }
+  .pcard--hand .pcard__pip { font-size: 11px; }
 }

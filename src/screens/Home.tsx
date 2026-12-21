@@ -266,7 +266,12 @@ function RoomPanel({ room }: { room: RoomView }) {
         <span className="label" style={{ color: 'var(--fg-3)' }}>Règles</span>
         <p className="sm" style={{ margin: 0, color: 'var(--fg-2)' }}>{FIXED_RULES}.</p>
         {isHost
-          ? <Switch label="Chrono : 45 s par tour" description="Au bout du temps, le jeu pioche et défausse pour le joueur." on={room.rules.timer} onChange={(on: boolean) => send({ type: 'setRules', rules: { timer: on } })} />
+          ? (
+            // Toute la ligne bascule le chrono : une cible confortable au doigt.
+            <div className="switch-hit" onClick={(e) => { if (!(e.target as HTMLElement).closest('button')) send({ type: 'setRules', rules: { timer: !room.rules.timer } }); }}>
+              <Switch label="Chrono : 45 s par tour" description="Au bout du temps, le jeu pioche et défausse pour le joueur." on={room.rules.timer} onChange={(on: boolean) => send({ type: 'setRules', rules: { timer: on } })} />
+            </div>
+          )
           : <p className="sm" style={{ margin: 0, color: 'var(--fg-2)' }}>{room.rules.timer ? 'Chrono : 45 s par tour.' : 'Pas de chrono.'}</p>}
       </div>
 

@@ -37,6 +37,8 @@ Permettre de jouer au Rami 71 en ligne, à plusieurs et en temps réel, sans com
 ## Capabilities and Constraints
 
 - Écrans : 1 · Salon d'attente, 2 · Table de jeu, 3 · Fin de manche (et de partie), avec un en-tête partagé.
+- Thème : clair uniquement pour la bêta (tapis bleu sur fond papier) ; le thème sombre de MBDS n'est pas activé.
+- Polices : servies en WOFF2 allégées depuis `src/assets/fonts/` et déclarées dans `src/styles.css`, sans modifier MBDS.
 - Règle optionnelle de salle : 45 s par tour. Les autres règles sont fixes en v0.1.
 - Terminologie à garder : salle, hôte, manche, objectif, suite, brelan, joker, pioche, défausse, achat, poser, fermer le jeu.
 - Limites connues : l'hôte reçoit techniquement toutes les mains ; certains réseaux fermés peuvent bloquer la connexion pair-à-pair ; si l'hôte ferme son onglet, la salle disparaît.
