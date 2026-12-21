@@ -7,6 +7,7 @@ import Peer, { type DataConnection } from 'peerjs';
 import { Lobby, type Client } from '../shared/lobby';
 import type { ClientMsg, RoomView, ServerMsg } from '../shared/protocol';
 import { endRoundNow, type Game } from '../shared/game';
+import { loadHostKey, newHostKey, newNonce, verifyHost, type HostKey } from '../shared/hostauth';
 
 export interface Notice {
   id: number;
@@ -39,9 +40,13 @@ const CODE_CHARS = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
 const TURN_URLS = (import.meta.env.VITE_TURN_URLS ?? '').split(',').map((u: string) => u.trim()).filter(Boolean);
 const ICE_SERVERS: RTCIceServer[] = [{ urls: 'stun:stun.l.google.com:19302' }, { urls: 'stun:stun.cloudflare.com:3478' }];
 if (TURN_URLS.length) ICE_SERVERS.push({ urls: TURN_URLS, username: import.meta.env.VITE_TURN_USERNAME, credential: import.meta.env.VITE_TURN_CREDENTIAL });
+// Avec un relais, tout passe par lui : les joueurs ne voient jamais l'adresse IP des autres.
+// Sans relais (développement local), connexion directe.
 const PEER_OPTIONS = {
   debug: 0 as const,
-  config: { iceServers: ICE_SERVERS },
+  config: TURN_URLS.length
+    ? { iceServers: ICE_SERVERS.slice(2), iceTransportPolicy: 'relay' as RTCIceTransportPolicy }
+    : { iceServers: ICE_SERVERS },
 };
 
 function secret(): string {
@@ -133,6 +138,22 @@ function hostToken(): string {
 const HOST_WAIT_RETRIES = 225;
 const RESTORE_RETRIES = 60;
 
+// Clé de signature de l'hôte, gardée dans l'onglet pour survivre à un rechargement.
+const HOST_KEY = 'rami71.hostKey';
+let hostKey: Promise<HostKey> | null = null;
+function getHostKey(): Promise<HostKey> {
+  if (!hostKey) {
+    const saved = sessionStorage.getItem(HOST_KEY);
+    hostKey = (saved ? loadHostKey(saved).catch(() => newHostKey()) : newHostKey()).then((k) => {
+      sessionStorage.setItem(HOST_KEY, k.exported);
+      return k;
+    });
+  }
+  return hostKey;
+}
+/** Clé publique de l'hôte retenue par l'invité au premier contact, par salle. */
+const pinKey = (code: string) => `rami71.hostPin.${code}`;
+
 // ── Hôte ──
 
 let peer: Peer | null = null;
@@ -165,6 +186,7 @@ function startHost(first: ClientMsg, restore?: { code: string; snapshot: string;
   if (first.type === 'solo' || restore?.solo) return openLobby(code, first, restore, true);
   const p = new Peer(PEER_PREFIX + code, { ...PEER_OPTIONS, token: hostToken() });
   peer = p;
+  void getHostKey();
 
   // Liaison au service perdue alors que la salle existe (iPhone qui passe sur WhatsApp) :
   // on se reconnecte avec le même code, sans jamais créer une autre salle.
@@ -180,7 +202,19 @@ function startHost(first: ClientMsg, restore?: { code: string; snapshot: string;
   p.on('connection', (c) => {
     const client: Client = { send: (m) => { if (c.open) c.send(m); } };
     guests.add(c);
-    c.on('data', (d) => lobby?.handle(client, d));
+    c.on('data', (d) => {
+      // Défi d'authentification : on prouve à l'invité qu'on est bien l'hôte de cette salle.
+      if (d && typeof d === 'object' && (d as { type?: unknown }).type === 'auth') {
+        const nonce = String((d as { nonce?: unknown }).nonce ?? '').slice(0, 64);
+        if (!nonce) return;
+        void getHostKey().then(async (k) => {
+          const sig = await k.sign(code, nonce);
+          if (c.open) c.send({ type: 'authProof', pub: k.pub, sig } satisfies ServerMsg);
+        });
+        return;
+      }
+      lobby?.handle(client, d);
+    });
     const gone = () => { guests.delete(c); lobby?.disconnect(client); };
     c.on('close', gone);
     c.on('error', gone);
@@ -240,19 +274,46 @@ function startGuest(code: string, isRetry = false) {
     // Sans réponse, les deux réseaux bloquent sans doute la connexion directe : le dire au lieu d'attendre indéfiniment.
     if (!everConnected) setTimeout(() => {
       if (conn !== c || everConnected || peer !== p) return;
-      notify({ variant: 'ink', title: 'Impossible de joindre l’hôte', message: 'Vos deux réseaux bloquent la connexion directe (fréquent en 4G/5G ou au travail). Essayez tous les deux en Wi-Fi.' });
+      notify({ variant: 'ink', title: 'Impossible de joindre l’hôte', message: TURN_URLS.length ? 'Le relais de connexion ne répond pas. Réessayez dans un instant, ou tous les deux en Wi-Fi.' : 'Vos deux réseaux bloquent la connexion directe (fréquent en 4G/5G ou au travail). Essayez tous les deux en Wi-Fi.' });
       teardown();
     }, 20000);
+    // On ne donne rien (ni clé d'identité, ni prénom) avant que l'hôte ait prouvé qui il est.
+    const nonce = newNonce();
+    let authed = false;
+    let authTimer = 0;
     c.on('open', () => {
-      everConnected = true;
-      lostRetries = 0;
-      sessionStorage.setItem(ROLE_KEY, JSON.stringify({ role: 'guest', code }));
-      set({ status: 'open' });
-      c.send({ type: 'hello', secret: secret(), name: savedName() } satisfies ClientMsg);
-      c.send({ type: 'join', code } satisfies ClientMsg);
-      ping();
+      c.send({ type: 'auth', nonce } satisfies ClientMsg);
+      authTimer = window.setTimeout(() => {
+        if (conn !== c || authed) return;
+        notify({ variant: 'sky', title: 'L’hôte n’a pas pu être vérifié', message: 'Il utilise peut-être une ancienne version du jeu : demandez-lui de recharger la page, puis réessaie.' });
+        teardown();
+      }, 10000);
     });
-    c.on('data', (d) => receive(d as ServerMsg));
+    c.on('data', (d) => {
+      if (authed) return receive(d as ServerMsg);
+      const m = d as Partial<Extract<ServerMsg, { type: 'authProof' }>>;
+      if (!m || m.type !== 'authProof' || typeof m.pub !== 'string' || typeof m.sig !== 'string') return;
+      const pub = m.pub;
+      void verifyHost(pub, code, nonce, m.sig).then((ok) => {
+        if (conn !== c || authed) return;
+        const pinned = sessionStorage.getItem(pinKey(code));
+        if (!ok || (pinned && pinned !== pub)) {
+          clearTimeout(authTimer);
+          notify({ variant: 'sky', title: 'Connexion refusée', message: 'Ce n’est pas l’hôte de ta salle qui a répondu. Ta place est protégée : réessaie dans un moment avec le lien de l’hôte.' });
+          return teardown();
+        }
+        sessionStorage.setItem(pinKey(code), pub);
+        authed = true;
+        clearTimeout(authTimer);
+        everConnected = true;
+        lostRetries = 0;
+        sessionStorage.setItem(ROLE_KEY, JSON.stringify({ role: 'guest', code }));
+        set({ status: 'open' });
+        c.send({ type: 'hello', secret: secret(), name: savedName() } satisfies ClientMsg);
+        c.send({ type: 'join', code } satisfies ClientMsg);
+        ping();
+      });
+    });
     c.on('close', () => lost(c, code));
     c.on('error', () => lost(c, code));
   });

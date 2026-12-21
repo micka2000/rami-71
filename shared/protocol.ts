@@ -8,6 +8,8 @@ export interface Rules {
 }
 
 export type ClientMsg =
+  /** Défi envoyé à l'hôte avant tout autre message (voir shared/hostauth.ts). */
+  | { type: 'auth'; nonce: string }
   | { type: 'hello'; secret: string; name: string }
   | { type: 'setName'; name: string }
   | { type: 'create' }
@@ -63,6 +65,8 @@ export interface RoomView {
 }
 
 export type ServerMsg =
+  /** Réponse au défi : clé publique de l'hôte et signature. */
+  | { type: 'authProof'; pub: string; sig: string }
   | { type: 'welcome'; you: string }
   | { type: 'room'; room: RoomView | null }
   | { type: 'error'; message: string }
