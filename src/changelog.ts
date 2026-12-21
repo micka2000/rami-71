@@ -8,6 +8,16 @@ export interface Release {
 
 export const RELEASES: Release[] = [
   {
+    version: '0.7.5',
+    date: '21 déc. 2026',
+    title: 'Retour à la connexion directe',
+    changes: [
+      'Les parties en ligne se connectent de nouveau directement entre joueurs ; le relais ne sert que si ton réseau bloque la connexion (4G/5G, travail). Son quota gratuit est trop petit pour toutes les parties.',
+      'Conséquence : comme dans tout jeu en pair-à-pair, les joueurs d’une salle peuvent voir l’adresse IP des autres. La ligne « Confidentialité » des règles le dit.',
+      'La vérification de l’hôte avant de rejoindre une salle reste en place.',
+    ],
+  },
+  {
     version: '0.7.4',
     date: '21 déc. 2026',
     title: 'Ton adresse IP reste privée',

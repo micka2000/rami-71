@@ -40,13 +40,11 @@ const CODE_CHARS = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
 const TURN_URLS = (import.meta.env.VITE_TURN_URLS ?? '').split(',').map((u: string) => u.trim()).filter(Boolean);
 const ICE_SERVERS: RTCIceServer[] = [{ urls: 'stun:stun.l.google.com:19302' }, { urls: 'stun:stun.cloudflare.com:3478' }];
 if (TURN_URLS.length) ICE_SERVERS.push({ urls: TURN_URLS, username: import.meta.env.VITE_TURN_USERNAME, credential: import.meta.env.VITE_TURN_CREDENTIAL });
-// Avec un relais, tout passe par lui : les joueurs ne voient jamais l'adresse IP des autres.
-// Sans relais (développement local), connexion directe.
+// Connexion directe d'abord ; le relais ne sert que si le réseau la bloque. Son quota gratuit est
+// de 500 Mo par mois : tout faire passer par lui l'épuiserait en quelques dizaines de parties.
 const PEER_OPTIONS = {
   debug: 0 as const,
-  config: TURN_URLS.length
-    ? { iceServers: ICE_SERVERS.slice(2), iceTransportPolicy: 'relay' as RTCIceTransportPolicy }
-    : { iceServers: ICE_SERVERS },
+  config: { iceServers: ICE_SERVERS },
 };
 
 function secret(): string {

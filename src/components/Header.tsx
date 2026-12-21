@@ -72,7 +72,7 @@ export function Header({ net, context, alert = null }: { net: NetState; context:
           <li><strong>Acheter</strong> : hors de ton tour, touche « Je veux acheter ». Un chrono de 12 s laisse les autres se joindre. Le joueur dont c’est le tour reste prioritaire : s’il prend la carte, l’achat est annulé. Sinon la carte va au plus proche dans l’ordre du tour, pas au plus rapide, et l’acheteur prend aussi une carte cachée du paquet. 3 achats par manche, et plus aucun une fois ton objectif posé.</li>
           <li>Objectif posé, tu peux compléter toutes les combinaisons de la table. Vider ta main termine la manche.</li>
           <li>Points restants en main : as et figures 10, joker 50, les autres à leur valeur. Le total le plus bas gagne.</li>
-          <li><strong>Confidentialité</strong> : les parties en ligne passent par un relais, si bien que les joueurs ne voient pas ton adresse IP. Le service de mise en relation (PeerJS) et le relais (Metered) la voient, comme tout site que tu visites. Aucun compte, aucune donnée de partie conservée en dehors des navigateurs.</li>
+          <li><strong>Confidentialité</strong> : en ligne, les navigateurs se connectent directement entre eux quand c’est possible ; comme dans tout jeu en pair-à-pair, les joueurs d’une salle peuvent alors voir l’adresse IP des autres. Le service de mise en relation (PeerJS) la voit aussi, et le relais (Metered) quand il sert. Aucun compte, aucune donnée de partie conservée en dehors des navigateurs.</li>
         </ul>
       </Modal>
     </header>
