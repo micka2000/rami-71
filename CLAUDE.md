@@ -1,0 +1,43 @@
+# CLAUDE.md
+
+This file provides guidance to Claude Code (claude.ai/code) when working with code in this repository.
+
+Rami 71 : jeu de cartes multijoueur (4 joueurs, 7 manches) en React + Vite + TypeScript, sans serveur, publié sur GitHub Pages (https://micka2000.github.io/rami-71/). Contexte produit, public et principes dans `PRODUCT.md`. Règles du jeu implémentées et hypothèses ouvertes dans `README.md`.
+
+## Commandes
+
+```bash
+npm run dev                                   # http://localhost:5173, un onglet = un joueur
+npm test                                      # vitest (shared/**/*.test.ts uniquement)
+npx vitest run shared/game.test.ts            # un fichier
+npx vitest run -t "achat"                     # les tests dont le nom contient « achat »
+npm run typecheck                             # tsc --noEmit
+npm run build                                 # typecheck + build (base /rami-71/)
+```
+
+`npm run build` sert les fichiers sous `/rami-71/` : pour tester le build, le servir sous ce chemin, pas à la racine.
+
+## Architecture
+
+- **L'hôte est le serveur.** `shared/lobby.ts` (classe `Lobby`) tourne dans le navigateur de celui qui crée la salle : il reçoit les `ClientMsg`, applique les règles via `shared/game.ts`, fait jouer les bots (`tick()`) et renvoie à chaque joueur un `RoomView` qui ne contient que sa propre main (`viewFor`). Toute règle se code dans `shared/`, jamais dans l'interface.
+- **Moteur pur.** `shared/game.ts` expose des fonctions qui modifient un `Game` en recevant `now` et un `rng` injectés : c'est ce qui rend les tests déterministes (y compris des parties complètes entre bots dans `bot.test.ts` et `lobby.test.ts`). Les erreurs de règle lèvent `GameError`, renvoyée au joueur comme message.
+- **Réseau.** `src/net.ts` est un store (`useSyncExternalStore`) avec trois rôles : `idle`, `host`, `guest`. L'hôte ouvre un `Peer` PeerJS dont l'id dérive du code de salle ; les invités s'y connectent en WebRTC. Le relais TURN (Metered) vient des variables `VITE_TURN_URLS`, `VITE_TURN_USERNAME`, `VITE_TURN_CREDENTIAL`, injectées au build par les secrets GitHub (absentes en local : connexion directe uniquement).
+- **Solo.** « Jouer contre des bots » fait tourner le `Lobby` en local sans aucun `Peer` : fonctionne hors ligne.
+- **Reprise.** L'hôte sauvegarde `lobby.snapshot()` en `sessionStorage` (aussi quand la page passe en arrière-plan) et garde un jeton de reconnexion (`rami71.hostToken`) pour récupérer le même id PeerJS : un hôte qui quitte l'appli puis revient retrouve sa salle, la partie est en pause entre-temps.
+- **Écrans.** `src/App.tsx` choisit l'écran selon l'état : `Home` (accueil et salle d'attente), `Table` (partie), `Results` (fin de manche et de partie). `src/sound.ts` : effets sonores synthétisés (Web Audio). `src/changelog.ts` : les nouveautés affichées aux joueurs.
+
+## Outils de développement
+
+En `npm run dev` uniquement (absents du build), `window.__rami` permet d'atteindre des états difficiles à jouer à la main, dans l'onglet de l'hôte :
+- `__rami.endRound(final?, winnerIdx?)` : termine la manche (ou la partie avec `final = true`) pour voir l'écran des résultats ;
+- `__rami.fillMelds(n)` : pose `n` combinaisons factices sur la table.
+
+## Conventions du projet
+
+- **Design system.** MBDS est copié dans `src/ds/mbds/` et ne se modifie jamais à la main. Les surcharges vont dans `src/styles.css` (c'est là, par exemple, que sont déclarées les polices WOFF2 de `src/assets/fonts/`). Les maquettes de référence sont dans `design/*.dc.html`.
+- **Ordinateur et téléphone sont deux cibles de référence.** Tout changement d'interface se vérifie dans le navigateur à 1440×1000 et à 390×844 (pas de défilement horizontal, cibles tactiles de 44 px sur téléphone, main du joueur visible).
+- **Textes.** Interface en français, tutoiement, phrases courtes, vocabulaire du jeu : salle, hôte, manche, objectif, suite, brelan, joker, pioche, défausse, achat, poser, fermer le jeu.
+- **Règles du jeu.** Avant de coder un changement de règle, reformuler sa compréhension et la faire valider ; ensuite mettre à jour le moteur, les bots, les tests, le README et la fenêtre « Règles » de `src/components/Header.tsx`.
+- **Versions.** Chaque version qui change le jeu ajoute une entrée en tête de `RELEASES` dans `src/changelog.ts` (écrite pour les joueurs) et met à jour `version` dans `package.json`.
+- **Mise en ligne.** Chaque push sur `main` lance les tests puis publie le site (`.github/workflows/pages.yml`) : ne pas pousser sans accord explicite.
+- **Revues de design.** Les critiques et audits Impeccable sont enregistrés dans `.impeccable/` ; `PRODUCT.md` est lu par Impeccable et par les skills design de gstack.
