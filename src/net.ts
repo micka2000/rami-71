@@ -108,6 +108,19 @@ function receive(msg: ServerMsg) {
 // Erreurs du service de mise en relation (PeerJS), souvent passagères sur mobile.
 const SIGNAL_ERRORS: string[] = ['network', 'server-error', 'socket-error', 'socket-closed'];
 const SIGNAL_RETRIES = 4;
+// Clé de reconnexion de l'hôte : le service reconnaît la même salle au retour, sans attendre qu'il libère le code.
+const TOKEN_KEY = 'rami71.hostToken';
+function hostToken(): string {
+  let t = sessionStorage.getItem(TOKEN_KEY);
+  if (!t) {
+    t = Array.from(crypto.getRandomValues(new Uint8Array(12)), (b) => b.toString(36)).join('').slice(0, 16);
+    sessionStorage.setItem(TOKEN_KEY, t);
+  }
+  return t;
+}
+/** Combien de temps les invités attendent le retour de l'hôte (partie en pause) : 15 minutes. */
+const HOST_WAIT_RETRIES = 225;
+const RESTORE_RETRIES = 60;
 
 // ── Hôte ──
 
@@ -124,9 +137,18 @@ function saveSnapshot() {
 function startHost(first: ClientMsg, restore?: { code: string; snapshot: string }, attempt = 0) {
   teardown(false);
   const code = restore?.code ?? newCode();
-  set({ role: 'host', status: 'connecting', room: null, latency: null });
-  const p = new Peer(PEER_PREFIX + code, PEER_OPTIONS);
+  // Reprise : on garde la salle affichée pendant la reconnexion.
+  set(restore ? { role: 'host', status: 'connecting', latency: null } : { role: 'host', status: 'connecting', room: null, latency: null });
+  const p = new Peer(PEER_PREFIX + code, { ...PEER_OPTIONS, token: hostToken() });
   peer = p;
+
+  // Liaison au service perdue alors que la salle existe (iPhone qui passe sur WhatsApp) :
+  // on se reconnecte avec le même code, sans jamais créer une autre salle.
+  const recover = (delay: number) => setTimeout(() => {
+    if (peer !== p) return;
+    if (!p.destroyed && p.disconnected) return void p.reconnect();
+    if (p.destroyed && lobby) startHost(first, { code, snapshot: lobby.snapshot() }, 0);
+  }, delay);
   p.on('open', () => {
     if (peer !== p) return;
     lobby = new Lobby({ codeGen: () => code });
@@ -135,6 +157,7 @@ function startHost(first: ClientMsg, restore?: { code: string; snapshot: string 
     if (!restore) lobby.handle(local, first);
     sessionStorage.setItem(ROLE_KEY, JSON.stringify({ role: 'host', code }));
     set({ status: 'open' });
+    saveSnapshot();
     timers.push(window.setInterval(() => lobby?.tick(), 1000), window.setInterval(saveSnapshot, 2000));
   });
   p.on('connection', (c) => {
@@ -149,15 +172,21 @@ function startHost(first: ClientMsg, restore?: { code: string; snapshot: string 
   p.on('error', (e) => {
     if (peer !== p) return;
     if (e.type === 'unavailable-id') {
-      // Code déjà pris, ou ancienne connexion de cet onglet pas encore libérée après un rechargement.
-      if (restore && attempt < 10) return void setTimeout(() => startHost(first, restore, attempt + 1), 1500);
-      if (!restore) return startHost(first, undefined, attempt + 1);
+      // Notre ancienne connexion n'est pas encore libérée par le service (jusqu'à environ une minute).
+      if (lobby) return void recover(3000);
+      if (restore) {
+        if (attempt < RESTORE_RETRIES) return void setTimeout(() => { if (peer === p) startHost(first, restore, attempt + 1); }, 2000);
+        notify({ variant: 'ink', title: 'Impossible de reprendre la salle', message: 'Le service de mise en relation ne l’a pas libérée. Crée une nouvelle salle.' });
+        return teardown();
+      }
+      // Nouvelle salle : ce code existe déjà ailleurs, on en tire un autre.
+      return startHost(first, undefined, attempt + 1);
     }
     if (SIGNAL_ERRORS.includes(e.type)) {
       // Déjà hôte : la partie continue, on se reconnecte au service sans bruit (iPhone qui change d'appli, réseau mobile).
-      if (lobby) return void setTimeout(() => { if (peer === p && p.disconnected && !p.destroyed) p.reconnect(); }, 1500);
-      // Pas encore ouverte : on réessaie quelques fois avant d'abandonner.
-      if (attempt < SIGNAL_RETRIES) return void setTimeout(() => { if (peer === p) startHost(first, restore, attempt + 1); }, 1000 * 2 ** attempt);
+      if (lobby) return void recover(2000);
+      // Pas encore ouverte : on réessaie avant d'abandonner (plus longtemps pour reprendre une salle existante).
+      if (attempt < (restore ? RESTORE_RETRIES : SIGNAL_RETRIES)) return void setTimeout(() => { if (peer === p) startHost(first, restore, attempt + 1); }, Math.min(1000 * 2 ** attempt, 5000));
       notify({ variant: 'ink', title: 'Service de mise en relation injoignable', message: `Vérifie ta connexion, puis réessaie. (${e.type})` });
       teardown();
     } else if (e.type === 'browser-incompatible') {
@@ -228,8 +257,8 @@ function lost(c: DataConnection | null, code: string) {
   if (state.role !== 'guest' || conn !== c) return;
   conn = null;
   set({ status: 'closed', latency: null });
-  if (++lostRetries > 30) {
-    notify({ variant: 'ink', title: 'Connexion à l’hôte perdue', message: 'La salle n’est plus joignable.' });
+  if (++lostRetries > HOST_WAIT_RETRIES) {
+    notify({ variant: 'ink', title: 'L’hôte n’est pas revenu', message: 'La salle n’est plus joignable.' });
     teardown();
     return;
   }
@@ -270,6 +299,9 @@ export function send(msg: ClientMsg) {
     if (state.room?.code === code) return;
     if (state.role === 'host' && !confirm('Tu héberges déjà une salle : la quitter pour rejoindre celle-ci ?')) return;
     return startGuest(code);
+  }
+  if (state.role === 'host' && !lobby && state.room) {
+    return notify({ variant: 'ink', title: 'Reconnexion de la salle', message: 'Un instant, la salle se reconnecte.' });
   }
   if (state.role === 'host' && lobby) {
     if (msg.type === 'leave') {
@@ -315,7 +347,14 @@ function resume() {
 
 // Retour dans le navigateur (iPhone qui revient de WhatsApp) : on rétablit la liaison tout de suite.
 function onVisible() {
-  if (document.visibilityState !== 'visible' || !peer || peer.destroyed) return;
+  if (document.visibilityState === 'hidden') return saveSnapshot();
+  if (!peer) return;
+  if (state.role === 'host' && peer.destroyed && lobby) {
+    const r = sessionStorage.getItem(ROLE_KEY);
+    if (r) startHost({ type: 'create' }, { code: (JSON.parse(r) as { code: string }).code, snapshot: lobby.snapshot() });
+    return;
+  }
+  if (peer.destroyed) return;
   if (peer.disconnected) peer.reconnect();
   const r = sessionStorage.getItem(ROLE_KEY);
   if (state.role === 'guest' && !conn && r) {
@@ -329,6 +368,7 @@ export function useNet(): NetState {
     started = true;
     resume();
     window.addEventListener('beforeunload', saveSnapshot);
+    window.addEventListener('pagehide', saveSnapshot);
     document.addEventListener('visibilitychange', onVisible);
   }
   return useSyncExternalStore(
@@ -339,3 +379,6 @@ export function useNet(): NetState {
     () => state,
   );
 }
+
+// Tests manuels en développement uniquement : simuler une coupure de la liaison.
+if (import.meta.env.DEV) (window as unknown as { __rami: unknown }).__rami = { peer: () => peer, onVisible };

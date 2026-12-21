@@ -93,8 +93,18 @@ function RoomPanel({ room }: { room: RoomView }) {
   const canStart = isHost && room.players.length === MAX_PLAYERS && ready === MAX_PLAYERS;
   const free = MAX_PLAYERS - room.players.length;
 
+  // Sur téléphone, le menu de partage du système (WhatsApp, SMS…) ; sinon, copie du lien.
+  const canShare = typeof navigator.share === 'function' && window.matchMedia('(pointer: coarse)').matches;
   async function copyLink() {
     const url = `${location.origin}${import.meta.env.BASE_URL}?salle=${room.code}`;
+    if (canShare) {
+      try {
+        await navigator.share({ title: 'Rami 71', text: `Rejoins ma partie de Rami 71, salle ${room.code} :`, url });
+        return;
+      } catch (e) {
+        if ((e as Error).name === 'AbortError') return;
+      }
+    }
     try {
       await navigator.clipboard.writeText(url);
       notify({ variant: 'blue', title: 'Lien copié', message: url });
@@ -110,7 +120,7 @@ function RoomPanel({ room }: { room: RoomView }) {
           <span className="label" style={{ color: 'var(--fg-3)' }}>Ta salle</span>
           <h2 className="h2" style={{ margin: 0 }}>{room.code}</h2>
         </div>
-        <TonalButton icon="share" onClick={copyLink}>Copier le lien</TonalButton>
+        <TonalButton icon="share" onClick={copyLink}>{canShare ? 'Partager le lien' : 'Copier le lien'}</TonalButton>
       </div>
       <p className="sm" style={{ margin: 0, color: 'var(--fg-2)' }}>
         {isHost ? 'Tu es l’hôte : toi seul peux changer les règles et lancer la partie.' : `L’hôte, ${host.name}, choisit les règles et lance la partie.`}

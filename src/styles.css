@@ -19,6 +19,9 @@ button:focus-visible { outline: var(--focus-ring-width) solid var(--focus-ring);
 .panel { background: var(--bg-surface); border-radius: var(--radius-md); box-shadow: var(--shadow-md); display: flex; flex-direction: column; }
 .rule { flex: 1; height: 1px; background: var(--border-subtle); }
 
+/* Partie en pause : l'hôte est parti dans une autre appli. */
+.pause-bar { position: sticky; top: 0; z-index: var(--z-toast); display: flex; flex-wrap: wrap; align-items: baseline; justify-content: center; gap: 4px var(--space-3); padding: var(--space-3) var(--space-4); background: var(--color-olive); color: var(--color-ink); text-align: center; }
+
 /* Cartes */
 .pcard { box-sizing: border-box; background: var(--color-white); display: flex; flex-direction: column; justify-content: space-between; color: var(--fg-1); }
 .pcard--red { color: var(--card-red); }

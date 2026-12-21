@@ -313,8 +313,26 @@ export class Lobby {
   }
 
   /** Appelé chaque seconde : tours expirés, salles abandonnées. */
+  /**
+   * Si les ticks se sont arrêtés (hôte sur iPhone parti dans une autre appli, page rechargée),
+   * la partie était en pause : on décale le chrono du tour et la fenêtre d'achat d'autant.
+   */
+  private lastTick: number | null = null;
+  private resumeFromPause(now: number) {
+    const gap = this.lastTick === null ? 0 : now - this.lastTick - 1000;
+    this.lastTick = now;
+    if (gap < 2000) return;
+    for (const room of this.rooms.values()) {
+      if (room.game?.turnEndsAt != null) room.game.turnEndsAt += gap;
+      const seen = this.buyableSeen.get(room.code);
+      if (seen) seen.at += gap;
+      if (room.game) this.broadcast(room);
+    }
+  }
+
   tick() {
     const now = this.now();
+    this.resumeFromPause(now);
     for (const room of this.rooms.values()) {
       if (room.game && expireTurn(room.game, now)) this.broadcast(room);
       if (room.game) this.runBots(room, now);
@@ -363,12 +381,14 @@ export class Lobby {
     return JSON.stringify({
       rooms: [...this.rooms.values()].map((r) => ({ ...r, members: r.members.map((m) => ({ ...m, clients: undefined })) })),
       sessions: [...this.sessions],
+      savedAt: this.now(),
     });
   }
 
   restore(json: string) {
-    const data = JSON.parse(json) as { rooms: Room[]; sessions: [string, Session][] };
+    const data = JSON.parse(json) as { rooms: Room[]; sessions: [string, Session][]; savedAt?: number };
     this.sessions = new Map(data.sessions);
+    this.lastTick = data.savedAt ?? null;
     this.rooms = new Map(data.rooms.map((r) => [r.code, { ...r, emptySince: this.now(), members: r.members.map((m) => ({ ...m, clients: new Set<Client>() })) }]));
   }
 

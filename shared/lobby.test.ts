@@ -67,4 +67,29 @@ describe('salle', () => {
     b.handle(again, { type: 'hello', secret: 's', name: 'Mickaël' });
     expect(again.room!.game!.hand).toEqual(hand);
   });
+
+  it('hôte absent (ticks arrêtés) : le chrono du tour est mis en pause, pas expiré', () => {
+    let t = 0;
+    const lobby = new Lobby({ now: () => t });
+    const cs = ['Ana', 'Bob', 'Cléo', 'Dan'].map((n) => {
+      const c = client();
+      lobby.handle(c, { type: 'hello', secret: n, name: n });
+      return c;
+    });
+    lobby.handle(cs[0], { type: 'create' });
+    lobby.handle(cs[0], { type: 'setRules', rules: { timer: true } });
+    const code = cs[0].room!.code;
+    for (const c of cs.slice(1)) lobby.handle(c, { type: 'join', code });
+    for (const c of cs.slice(1)) lobby.handle(c, { type: 'ready', ready: true });
+    lobby.handle(cs[0], { type: 'start' });
+    lobby.tick();
+    const g = cs[0].room!.game!;
+    const active = g.activeId;
+    const left = g.turnEndsAt! - t;
+    t += 5 * 60 * 1000; // 5 minutes sans tick : l'hôte était dans une autre appli
+    lobby.tick();
+    const after = cs[0].room!.game!;
+    expect(after.activeId).toBe(active);
+    expect(after.turnEndsAt! - t).toBeGreaterThan(left - 2000);
+  });
 });
