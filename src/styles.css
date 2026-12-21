@@ -98,6 +98,10 @@ button.prep__chip { cursor: pointer; }
 .toast-host { position: fixed; right: var(--space-6); bottom: var(--space-6); z-index: var(--z-toast); max-width: 420px; }
 .mb-toast--ink .mb-toast__icon { font-size: 0; }
 .mb-toast--ink .mb-toast__icon::before { content: '!'; font-size: 16px; font-weight: 800; }
+.whatsnew { flex: 1 1 100%; min-width: 0; display: flex; flex-direction: column; gap: var(--space-4); padding-top: var(--space-8); border-top: 1px solid var(--border-subtle); }
+.releases { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 360px), 1fr)); gap: var(--space-6) var(--space-8); }
+.release { display: flex; flex-direction: column; gap: var(--space-2); }
+.release__list { margin: 0; padding-left: 1.2em; display: flex; flex-direction: column; gap: 4px; color: var(--fg-2); max-width: 65ch; }
 .seat-row { display: flex; align-items: center; gap: var(--space-3) var(--space-4); padding: var(--space-3) var(--space-4); border-radius: var(--radius-md); background: var(--bg-surface-2); }
 .seat-row--free { background: none; border: 1.5px dashed var(--border-control); }
 .invite-link { width: 100%; box-sizing: border-box; padding: 10px 12px; border: 1px solid var(--border-default); border-radius: var(--radius-sm); background: var(--bg-surface-2); color: var(--fg-2); font-family: var(--font-body); }

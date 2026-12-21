@@ -3,6 +3,7 @@ import { Avatar, Badge, FilledButton, OutlinedButton, Progress, Switch, TextButt
 import { Header } from '../components/Header';
 import { notify, savedName, send, setName, type NetState } from '../net';
 import { presence } from '../format';
+import { RELEASES, VERSION } from '../changelog';
 import { MAX_PLAYERS, type RoomView } from '../../shared/protocol';
 
 const FIXED_RULES = '7 manches à objectifs · 2 jeux et 4 jokers · 12 puis 14 cartes · 3 achats par manche · sens horaire';
@@ -71,7 +72,7 @@ export function Home({ net }: { net: NetState }) {
       <Header net={net} context="" />
       <main className="home-main" style={{ width: '100%', maxWidth: 1280, margin: '0 auto', boxSizing: 'border-box', padding: 'var(--space-16) var(--space-8)', display: 'flex', flexWrap: 'wrap', gap: 'var(--space-12)', alignItems: 'flex-start' }}>
         <section style={{ flex: '1 1 440px', minWidth: 0, display: 'flex', flexDirection: 'column', gap: 'var(--space-4)', alignItems: 'flex-start' }}>
-          <Badge variant="olive">{invited ? `Invitation · salle ${fromLink}` : 'Bêta publique · v0.1'}</Badge>
+          <Badge variant="olive">{invited ? `Invitation · salle ${fromLink}` : `Bêta publique · v${VERSION}`}</Badge>
           <h1 className="display" style={{ margin: 0 }}>{invited ? 'On t’attend pour une partie de Rami 71.' : 'Rami 71, à plusieurs et en ligne.'}</h1>
           <p className="body" style={{ margin: 0, color: 'var(--fg-2)', maxWidth: 520 }}>{invited
             ? 'Entre ton prénom puis touche Rejoindre. Le code de la salle est déjà rempli.'
@@ -118,8 +119,38 @@ export function Home({ net }: { net: NetState }) {
             </>
           )}
         </div>
+
+        {!invited && <WhatsNew />}
       </main>
     </div>
+  );
+}
+
+/** Les nouveautés de chaque version, pour les joueurs. */
+function WhatsNew() {
+  const [all, setAll] = useState(false);
+  const shown = all ? RELEASES : RELEASES.slice(0, 1);
+  return (
+    <section aria-labelledby="whatsnew" className="whatsnew">
+      <div style={{ display: 'flex', flexWrap: 'wrap', justifyContent: 'space-between', alignItems: 'baseline', gap: 'var(--space-3)' }}>
+        <h2 id="whatsnew" className="h3" style={{ margin: 0 }}>Nouveautés</h2>
+        <TextButton size="sm" color="ink" aria-expanded={all} onClick={() => setAll((v) => !v)}>{all ? 'Masquer les versions précédentes' : `Toutes les versions (${RELEASES.length})`}</TextButton>
+      </div>
+      <ol className="releases">
+        {shown.map((r) => (
+          <li key={r.version} className="release">
+            <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'baseline', gap: 'var(--space-2) var(--space-3)' }}>
+              <Badge variant={r.version === VERSION ? 'olive' : 'outline'}>v{r.version}</Badge>
+              <h3 className="h4" style={{ margin: 0 }}>{r.title}</h3>
+              <span className="xs" style={{ color: 'var(--fg-3)' }}>{r.date}</span>
+            </div>
+            <ul className="sm release__list">
+              {r.changes.map((c) => <li key={c}>{c}</li>)}
+            </ul>
+          </li>
+        ))}
+      </ol>
+    </section>
   );
 }
 

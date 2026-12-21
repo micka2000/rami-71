@@ -1,0 +1,81 @@
+/** Journal des versions, écrit pour les joueurs. La plus récente en premier. */
+export interface Release {
+  version: string;
+  date: string;
+  title: string;
+  changes: string[];
+}
+
+export const RELEASES: Release[] = [
+  {
+    version: '0.6',
+    date: '21 déc. 2026',
+    title: 'Un salon plus clair',
+    changes: [
+      'La salle d’attente a son propre écran : l’hôte ne peut plus la remplacer par erreur.',
+      'Invité par un lien ? Un seul bouton « Rejoindre la salle », le code est déjà rempli.',
+      'Le lien d’invitation reste affiché, et « Compléter avec des bots » remplit la table en un geste.',
+      'Le salon dit ce qui manque pour lancer la partie, et l’onglet affiche le nombre de joueurs prêts.',
+      'Une fois ton objectif posé, tu ne peux plus acheter.',
+      'Dans une suite préparée, le joker se range à la place de la carte qu’il remplace.',
+      'La partie contre les bots marche même sans réseau.',
+    ],
+  },
+  {
+    version: '0.5',
+    date: '21 déc. 2026',
+    title: 'Une table plus lisible',
+    changes: [
+      'Tu sais si tu as gagné un achat, ou pourquoi il t’a échappé.',
+      'Tes combinaisons préparées restent visibles au-dessus de ta main.',
+      'Le double-clic ne défausse qu’une carte déjà sélectionnée.',
+      'Sur téléphone, ta main tient sur deux rangées de cartes faciles à toucher.',
+      'Les messages disent précisément pourquoi une combinaison ne passe pas.',
+      'Journal complet à la demande, raccourcis clavier affichés dans les boutons.',
+    ],
+  },
+  {
+    version: '0.4',
+    date: '21 déc. 2026',
+    title: 'Les achats comme à la maison',
+    changes: [
+      '« Je veux acheter » lance un chrono de 12 s pour que les autres se joignent.',
+      'La carte va au plus proche dans l’ordre du tour, pas au plus rapide.',
+      'Le joueur dont c’est le tour reste prioritaire : s’il prend la carte, l’achat est annulé.',
+      'Si l’hôte passe sur une autre appli, la partie se met en pause et reprend à son retour.',
+      'Les bots jouent plus lentement : tu as le temps de voir leurs coups et d’acheter.',
+    ],
+  },
+  {
+    version: '0.3',
+    date: '21 déc. 2026',
+    title: 'La règle des jokers',
+    changes: [
+      'Un seul joker par combinaison.',
+      'Pour chaque type de l’objectif, une combinaison reste sans joker jusqu’à la fin de la manche.',
+    ],
+  },
+  {
+    version: '0.2',
+    date: '21 déc. 2026',
+    title: 'Jouable sur téléphone',
+    changes: [
+      'Rejoindre depuis un téléphone, y compris en 4G et 5G.',
+      'Une barre d’action toujours visible dit quoi faire à ton tour.',
+      'Une bulle montre le dernier coup de chaque adversaire.',
+      'Reconnexion automatique quand tu reviens dans le navigateur.',
+    ],
+  },
+  {
+    version: '0.1',
+    date: '21 déc. 2026',
+    title: 'Première bêta',
+    changes: [
+      'Parties à 4 en ligne, sans compte ni installation.',
+      'Les 7 manches du Rami 71, avec leurs objectifs et 3 achats par manche.',
+      'Des bots pour compléter la table ou jouer seul.',
+    ],
+  },
+];
+
+export const VERSION = RELEASES[0].version;
