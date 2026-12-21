@@ -1,0 +1,342 @@
+// Moteur de partie : état complet, actions, vue filtrée par joueur.
+// Pur et synchrone : le serveur l'appelle, les tests aussi.
+
+import {
+  type CardId, type MeldType, ROUNDS, card, fullDeck, handPoints, arrangeMeld, checkObjective,
+  isBrelan, arrangeSuite,
+} from './cards';
+
+export const BUYS_PER_ROUND = 3;
+export const TURN_SECONDS = 45;
+const LOG_MAX = 40;
+
+export interface GamePlayer {
+  id: string;
+  name: string;
+  hand: CardId[];
+  laid: boolean;
+  achats: number;
+  /** Points par manche jouée. */
+  scores: number[];
+}
+
+export interface Meld {
+  id: string;
+  owner: string;
+  type: MeldType;
+  cards: CardId[];
+}
+
+export interface LogLine {
+  at: number;
+  text: string;
+}
+
+export interface Game {
+  players: GamePlayer[]; // ordre des sièges, sens horaire
+  roundIdx: number;
+  dealer: number;
+  active: number;
+  phase: 'draw' | 'play';
+  status: 'playing' | 'roundOver' | 'finished';
+  deck: CardId[];
+  discard: CardId[];
+  melds: Meld[];
+  /** Dernière carte défaussée, achetable par les autres joueurs tant qu'elle est en haut. */
+  buyable: { card: CardId; from: string } | null;
+  timer: boolean;
+  turnEndsAt: number | null;
+  roundWinner: string | null;
+  /** Mains révélées en fin de manche. */
+  revealed: Record<string, CardId[]> | null;
+  nextReady: string[];
+  log: LogLine[];
+  meldSeq: number;
+}
+
+export type Rng = () => number;
+
+function shuffle<T>(arr: T[], rng: Rng): T[] {
+  const a = arr.slice();
+  for (let i = a.length - 1; i > 0; i--) {
+    const j = Math.floor(rng() * (i + 1));
+    [a[i], a[j]] = [a[j], a[i]];
+  }
+  return a;
+}
+
+function plural(n: number, word: string): string {
+  return `${n} ${word}${n > 1 ? 's' : ''}`;
+}
+
+export class GameError extends Error {}
+
+function fail(msg: string): never {
+  throw new GameError(msg);
+}
+
+export function newGame(players: { id: string; name: string }[], opts: { timer: boolean; now: number; rng?: Rng }): Game {
+  const g: Game = {
+    players: players.map((p) => ({ id: p.id, name: p.name, hand: [], laid: false, achats: BUYS_PER_ROUND, scores: [] })),
+    roundIdx: -1,
+    dealer: players.length - 1,
+    active: 0,
+    phase: 'draw',
+    status: 'playing',
+    deck: [],
+    discard: [],
+    melds: [],
+    buyable: null,
+    timer: opts.timer,
+    turnEndsAt: null,
+    roundWinner: null,
+    revealed: null,
+    nextReady: [],
+    log: [],
+    meldSeq: 0,
+  };
+  startRound(g, 0, opts.now, opts.rng ?? Math.random);
+  return g;
+}
+
+function log(g: Game, now: number, text: string) {
+  g.log.unshift({ at: now, text });
+  if (g.log.length > LOG_MAX) g.log.length = LOG_MAX;
+}
+
+function startRound(g: Game, idx: number, now: number, rng: Rng) {
+  const def = ROUNDS[idx];
+  g.roundIdx = idx;
+  g.dealer = (g.dealer + 1) % g.players.length;
+  g.deck = shuffle(fullDeck(), rng);
+  g.melds = [];
+  g.buyable = null;
+  g.roundWinner = null;
+  g.revealed = null;
+  g.nextReady = [];
+  g.status = 'playing';
+  for (const p of g.players) {
+    p.hand = [];
+    p.laid = false;
+    p.achats = BUYS_PER_ROUND;
+  }
+  for (let i = 0; i < def.cards; i++) {
+    for (let k = 1; k <= g.players.length; k++) g.players[(g.dealer + k) % g.players.length].hand.push(g.deck.pop()!);
+  }
+  g.discard = [g.deck.pop()!];
+  g.active = (g.dealer + 1) % g.players.length;
+  g.phase = 'draw';
+  g.turnEndsAt = g.timer ? now + TURN_SECONDS * 1000 : null;
+  log(g, now, `Manche ${idx + 1} lancée, objectif : ${def.goal}`);
+}
+
+function seat(g: Game, pid: string): GamePlayer {
+  return g.players.find((p) => p.id === pid) ?? fail('Joueur inconnu dans cette partie.');
+}
+
+function requireTurn(g: Game, pid: string, phase: 'draw' | 'play') {
+  if (g.status !== 'playing') fail('La manche est terminée.');
+  if (g.players[g.active].id !== pid) fail('Ce n’est pas ton tour.');
+  if (g.phase !== phase) fail(phase === 'draw' ? 'Tu as déjà pioché.' : 'Pioche d’abord une carte.');
+}
+
+/** Pioche une carte du paquet, en remélangeant la défausse (sauf sa carte du haut) si le paquet est vide. */
+function takeFromDeck(g: Game, rng: Rng): CardId | null {
+  if (!g.deck.length && g.discard.length > 1) {
+    const top = g.discard.pop()!;
+    g.deck = shuffle(g.discard, rng);
+    g.discard = [top];
+  }
+  return g.deck.pop() ?? null;
+}
+
+function removeFromHand(p: GamePlayer, ids: CardId[]) {
+  if (new Set(ids).size !== ids.length) fail('Une carte est en double dans ta sélection.');
+  for (const id of ids) if (!p.hand.includes(id)) fail('Cette carte n’est pas dans ta main.');
+  p.hand = p.hand.filter((id) => !ids.includes(id));
+}
+
+export function draw(g: Game, pid: string, source: 'deck' | 'discard', now: number, rng: Rng = Math.random) {
+  requireTurn(g, pid, 'draw');
+  const p = seat(g, pid);
+  if (source === 'discard') {
+    const top = g.discard.pop() ?? fail('La défausse est vide.');
+    p.hand.push(top);
+    if (g.buyable?.card === top) g.buyable = null;
+    log(g, now, `${p.name} a pris le ${card(top).short} dans la défausse`);
+  } else {
+    const c = takeFromDeck(g, rng);
+    if (!c) {
+      log(g, now, 'Plus aucune carte à piocher');
+      endRound(g, null, now);
+      return;
+    }
+    p.hand.push(c);
+    log(g, now, g.buyable ? `${p.name} pioche dans le paquet, le ${card(g.buyable.card).short} reste à acheter` : `${p.name} a pioché une carte`);
+  }
+  g.phase = 'play';
+}
+
+export function buy(g: Game, pid: string, now: number, rng: Rng = Math.random) {
+  if (g.status !== 'playing') fail('La manche est terminée.');
+  const p = seat(g, pid);
+  if (g.players[g.active].id === pid) fail('C’est ton tour : prends la défausse au lieu de l’acheter.');
+  if (!g.buyable || g.discard[g.discard.length - 1] !== g.buyable.card) fail('Aucune carte à acheter.');
+  if (g.buyable.from === pid) fail('Tu ne peux pas racheter ta propre défausse.');
+  if (p.achats < 1) fail('Tu n’as plus d’achat pour cette manche.');
+  const bought = g.discard.pop()!;
+  const extra = takeFromDeck(g, rng);
+  p.hand.push(bought);
+  if (extra) p.hand.push(extra);
+  p.achats--;
+  g.buyable = null;
+  log(g, now, `${p.name} a acheté le ${card(bought).short}, ${plural(p.achats, 'achat')} restant${p.achats > 1 ? 's' : ''}`);
+}
+
+export function lay(g: Game, pid: string, groups: CardId[][], now: number) {
+  requireTurn(g, pid, 'play');
+  const p = seat(g, pid);
+  if (p.laid) fail('Tu as déjà posé ton objectif.');
+  const def = ROUNDS[g.roundIdx];
+  const err = checkObjective(def, groups);
+  if (err) fail(err);
+  removeFromHand(p, groups.flat());
+  for (const grp of groups) {
+    const type = arrangeSuite(grp) ? 'suite' : 'brelan';
+    g.melds.push({ id: `m${++g.meldSeq}`, owner: pid, type, cards: arrangeMeld(type, grp) });
+  }
+  p.laid = true;
+  log(g, now, `${p.name} a posé son objectif : ${def.goal}`);
+  if (!p.hand.length) endRound(g, pid, now);
+}
+
+export function addToMeld(g: Game, pid: string, meldId: string, ids: CardId[], now: number) {
+  requireTurn(g, pid, 'play');
+  const p = seat(g, pid);
+  if (!p.laid) fail('Pose d’abord ton objectif avant de compléter les combinaisons.');
+  if (!ids.length) fail('Sélectionne au moins une carte.');
+  const m = g.melds.find((x) => x.id === meldId) ?? fail('Combinaison introuvable.');
+  const next = m.cards.concat(ids);
+  const ok = m.type === 'suite' ? !!arrangeSuite(next) : isBrelan(next);
+  if (!ok) fail(m.type === 'suite' ? 'Ces cartes ne prolongent pas cette suite.' : 'Ces cartes ne complètent pas ce brelan.');
+  removeFromHand(p, ids);
+  m.cards = arrangeMeld(m.type, next);
+  const owner = g.players.find((x) => x.id === m.owner);
+  log(g, now, `${p.name} a ajouté ${ids.map((id) => card(id).short).join(' ')} ${owner?.id === pid ? 'à sa combinaison' : `à la combinaison de ${owner?.name ?? '?'}`}`);
+  if (!p.hand.length) endRound(g, pid, now);
+}
+
+export function discard(g: Game, pid: string, id: CardId, now: number) {
+  requireTurn(g, pid, 'play');
+  const p = seat(g, pid);
+  if (card(id).joker && p.hand.some((c) => !card(c).joker)) fail('Un joker ne se défausse pas.');
+  removeFromHand(p, [id]);
+  g.discard.push(id);
+  g.buyable = { card: id, from: pid };
+  if (!p.hand.length) {
+    log(g, now, `${p.name} ferme le jeu avec le ${card(id).short}`);
+    endRound(g, pid, now);
+    return;
+  }
+  log(g, now, `${p.name} a défaussé le ${card(id).short}`);
+  g.active = (g.active + 1) % g.players.length;
+  g.phase = 'draw';
+  g.turnEndsAt = g.timer ? now + TURN_SECONDS * 1000 : null;
+}
+
+/** Tour expiré (règle « 45 s par tour ») : pioche si besoin, puis défausse la carte piochée ou une autre. */
+export function expireTurn(g: Game, now: number, rng: Rng = Math.random): boolean {
+  if (g.status !== 'playing' || g.turnEndsAt === null || now < g.turnEndsAt) return false;
+  const p = g.players[g.active];
+  log(g, now, `Temps écoulé pour ${p.name}`);
+  if (g.phase === 'draw') {
+    draw(g, p.id, 'deck', now, rng);
+    if (g.status !== 'playing') return true;
+  }
+  const last = p.hand[p.hand.length - 1];
+  const pick = !card(last).joker ? last : p.hand.find((c) => !card(c).joker) ?? last;
+  discard(g, p.id, pick, now);
+  return true;
+}
+
+function endRound(g: Game, winner: string | null, now: number) {
+  g.roundWinner = winner;
+  g.turnEndsAt = null;
+  g.buyable = null;
+  g.revealed = {};
+  for (const p of g.players) {
+    g.revealed[p.id] = p.hand.slice();
+    p.scores.push(handPoints(p.hand));
+  }
+  g.status = g.roundIdx === ROUNDS.length - 1 ? 'finished' : 'roundOver';
+  const w = winner ? seat(g, winner).name : null;
+  log(g, now, w ? `${w} a vidé sa main : fin de la manche ${g.roundIdx + 1}` : `Fin de la manche ${g.roundIdx + 1}`);
+}
+
+export function setNextReady(g: Game, pid: string, ready: boolean, now: number, rng: Rng = Math.random) {
+  if (g.status !== 'roundOver') fail('Aucune manche à lancer.');
+  seat(g, pid);
+  g.nextReady = g.nextReady.filter((x) => x !== pid);
+  if (ready) g.nextReady.push(pid);
+  if (g.nextReady.length === g.players.length) startRound(g, g.roundIdx + 1, now, rng);
+}
+
+export function totals(g: Game): Record<string, number> {
+  return Object.fromEntries(g.players.map((p) => [p.id, p.scores.reduce((a, b) => a + b, 0)]));
+}
+
+// ── Vue envoyée à un joueur : sa main seulement, le reste en nombres ──
+
+export interface PlayerView {
+  id: string;
+  name: string;
+  count: number;
+  laid: boolean;
+  achats: number;
+  scores: number[];
+  total: number;
+}
+
+export interface GameView {
+  roundIdx: number;
+  status: Game['status'];
+  players: PlayerView[];
+  activeId: string;
+  phase: Game['phase'];
+  hand: CardId[];
+  deckCount: number;
+  discardTop: CardId | null;
+  melds: Meld[];
+  /** Carte achetable par ce joueur maintenant, sinon null. */
+  buyable: CardId | null;
+  turnEndsAt: number | null;
+  roundWinner: string | null;
+  revealed: Record<string, CardId[]> | null;
+  nextReady: string[];
+  log: LogLine[];
+}
+
+export function viewFor(g: Game, pid: string): GameView {
+  const me = g.players.find((p) => p.id === pid);
+  const t = totals(g);
+  const top = g.discard[g.discard.length - 1] ?? null;
+  const canBuy = !!me && g.status === 'playing' && !!g.buyable && g.buyable.card === top && g.buyable.from !== pid
+    && g.players[g.active].id !== pid && me.achats > 0;
+  return {
+    roundIdx: g.roundIdx,
+    status: g.status,
+    players: g.players.map((p) => ({ id: p.id, name: p.name, count: p.hand.length, laid: p.laid, achats: p.achats, scores: p.scores, total: t[p.id] })),
+    activeId: g.players[g.active].id,
+    phase: g.phase,
+    hand: me ? me.hand.slice() : [],
+    deckCount: g.deck.length,
+    discardTop: top,
+    melds: g.melds,
+    buyable: canBuy ? top : null,
+    turnEndsAt: g.turnEndsAt,
+    roundWinner: g.roundWinner,
+    revealed: g.revealed,
+    nextReady: g.nextReady,
+    log: g.log.slice(0, 12),
+  };
+}

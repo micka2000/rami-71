@@ -1,0 +1,117 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<title>Rami 71 · Salon d'attente</title>
+<script src="./support.js"></script>
+<link rel="stylesheet" href="ds/mbds/tokens.css">
+<link rel="stylesheet" href="ds/mbds/components/bundle.css">
+<script src="ds/mbds/components/bundle.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<style>
+body{margin:0}
+a{color:var(--fg-accent)}a:hover{color:var(--color-blue-light)}
+</style>
+</helmet>
+<div style="width: 100%; min-height: 960px; box-sizing: border-box; background: var(--bg-base); color: var(--fg-1); font-family: var(--font-body); display: flex; flex-direction: column;">
+<dc-import name="Header" context="Salon d'attente" hint-size="100%,72px"></dc-import>
+<main style="width: 100%; max-width: 1280px; margin: 0 auto; box-sizing: border-box; padding: var(--space-16) var(--space-8); display: flex; flex-wrap: wrap; gap: var(--space-12); align-items: flex-start;">
+
+<section style="flex: 1 1 440px; min-width: 0; display: flex; flex-direction: column; gap: var(--space-8);">
+<div style="display: flex; flex-direction: column; gap: var(--space-4); align-items: flex-start;">
+<x-import component-from-global-scope="MBDS.Badge" variant="olive">Bêta publique · v0.1</x-import>
+<h1 class="display" style="margin: 0;">Rami 71, à plusieurs et en ligne.</h1>
+<p class="body" style="margin: 0; color: var(--fg-2); max-width: 520px;">Crée une salle, partage le code et joue en temps réel à 4. Sept manches, un objectif de suites et de brelans par manche, trois achats pour t’aider.</p>
+</div>
+
+<div style="background: var(--bg-surface); border-radius: var(--radius-md); box-shadow: var(--shadow-md); padding: var(--space-8); display: flex; flex-direction: column; gap: var(--space-6);">
+<h2 class="h3" style="margin: 0;">Rejoindre une partie</h2>
+<div style="display: flex; flex-wrap: wrap; gap: var(--space-3); align-items: flex-start;">
+<div style="flex: 1 1 220px; min-width: 0;">
+<x-import component-from-global-scope="MBDS.TextField" label="Code de la salle" placeholder="RMI-XXXX" helper="Reçu par lien ou par message" style="width: 100%;"></x-import>
+</div>
+<div style="padding-top: 6px;">
+<x-import component-from-global-scope="MBDS.FilledButton" size="lg" trailing-icon="arrow">Rejoindre</x-import>
+</div>
+</div>
+<div style="display: flex; align-items: center; gap: var(--space-4);">
+<div style="flex: 1; height: 1px; background: var(--border-subtle);"></div>
+<span class="label" style="color: var(--fg-3);">ou</span>
+<div style="flex: 1; height: 1px; background: var(--border-subtle);"></div>
+</div>
+<div style="display: flex; flex-wrap: wrap; gap: var(--space-3); align-items: center;">
+<x-import component-from-global-scope="MBDS.OutlinedButton" size="lg" icon="add">Créer une salle</x-import>
+<x-import component-from-global-scope="MBDS.TextButton" size="lg" disabled="{{ yes }}">Contre des bots, bientôt</x-import>
+</div>
+</div>
+</section>
+
+<section style="flex: 1 1 480px; min-width: 0; box-sizing: border-box; background: var(--bg-surface); border-radius: var(--radius-md); box-shadow: var(--shadow-md); padding: var(--space-8); display: flex; flex-direction: column; gap: var(--space-6);">
+<div style="display: flex; flex-wrap: wrap; justify-content: space-between; align-items: flex-end; gap: var(--space-4);">
+<div style="display: flex; flex-direction: column; gap: var(--space-1);">
+<span class="label" style="color: var(--fg-3);">Ta salle</span>
+<h2 class="h2" style="margin: 0;">RMI-7K2Q</h2>
+</div>
+<x-import component-from-global-scope="MBDS.TonalButton" icon="share">Copier le lien</x-import>
+</div>
+<p class="sm" style="margin: 0; color: var(--fg-2);">Tu es l'hôte : toi seul peux changer les règles et lancer la partie.</p>
+
+<ul style="list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: var(--space-3);">
+<sc-for list="{{ players }}" as="p" hint-placeholder-count="4">
+<li style="display: flex; align-items: center; gap: var(--space-4); padding: var(--space-3) var(--space-4); border-radius: var(--radius-md); background: var(--bg-surface-2);">
+<x-import component-from-global-scope="MBDS.Avatar" name="{{ p.full }}" size="{{ size40 }}" decorative="{{ yes }}"></x-import>
+<div style="flex: 1; min-width: 0; display: flex; flex-direction: column;">
+<span class="h4" style="margin: 0;">{{ p.name }}</span>
+<span class="xs" style="color: var(--fg-3);">{{ p.meta }}</span>
+</div>
+<x-import component-from-global-scope="MBDS.Badge" variant="{{ p.badge }}">{{ p.status }}</x-import>
+</li>
+</sc-for>
+</ul>
+
+<div style="display: flex; flex-direction: column; gap: var(--space-3);">
+<span class="label" style="color: var(--fg-3);">Règles de la salle</span>
+<div style="display: flex; flex-wrap: wrap; gap: var(--space-2);">
+<x-import component-from-global-scope="MBDS.Chip" type="filter" label="7 manches à objectifs" default-selected="{{ yes }}"></x-import>
+<x-import component-from-global-scope="MBDS.Chip" type="filter" label="2 jeux + jokers" default-selected="{{ yes }}"></x-import>
+<x-import component-from-global-scope="MBDS.Chip" type="filter" label="12 puis 14 cartes" default-selected="{{ yes }}"></x-import>
+<x-import component-from-global-scope="MBDS.Chip" type="filter" label="3 achats par manche" default-selected="{{ yes }}"></x-import>
+<x-import component-from-global-scope="MBDS.Chip" type="filter" label="Sens horaire" default-selected="{{ yes }}"></x-import>
+<x-import component-from-global-scope="MBDS.Chip" type="filter" label="45 s par tour"></x-import>
+</div>
+</div>
+
+<div style="display: flex; flex-direction: column; gap: var(--space-3); padding-top: var(--space-4); border-top: 1px solid var(--border-subtle);">
+<div style="display: flex; justify-content: space-between; align-items: center; gap: var(--space-4);">
+<span class="sm" style="color: var(--fg-2);">3 joueurs prêts sur 4</span>
+<span class="label" style="color: var(--fg-3);">4 joueurs requis</span>
+</div>
+<x-import component-from-global-scope="MBDS.Progress" value="{{ readyRatio }}" label="Joueurs prêts" height="{{ size6 }}"></x-import>
+<div style="display: flex; flex-wrap: wrap; justify-content: flex-end; gap: var(--space-3); padding-top: var(--space-2);">
+<x-import component-from-global-scope="MBDS.TextButton" size="lg" color="ink">Relancer Léo</x-import>
+<x-import component-from-global-scope="MBDS.FilledButton" size="lg" trailing-icon="arrow" href="Table.dc.html">Lancer la partie</x-import>
+</div>
+</div>
+</section>
+
+</main>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":960}}'>
+class Component extends DCLogic {
+renderVals() {
+const players = [
+{ full: 'Mickaël Brousse', name: 'Mickaël (toi)', meta: 'Hôte · connecté', badge: 'blue', status: 'Prêt' },
+{ full: 'Nadia Saïd', name: 'Nadia', meta: 'Connectée · 38 ms', badge: 'blue', status: 'Prête' },
+{ full: 'Karim Benali', name: 'Karim', meta: 'Connecté · 61 ms', badge: 'blue', status: 'Prêt' },
+{ full: 'Léo Martin', name: 'Léo', meta: 'Connexion en cours', badge: 'outline', status: 'En attente' }
+];
+return { players: players, yes: true, size40: 40, size6: 6, readyRatio: 0.75 };
+}
+}
+</script>
+</body>
+</html>

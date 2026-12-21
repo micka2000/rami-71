@@ -1,0 +1,41 @@
+/* Styles propres à Rami 71, construits sur les jetons MBDS (tokens.css). */
+:root { --card-red: #B3261E; }
+body { margin: 0; background: var(--bg-base); color: var(--fg-1); font-family: var(--font-body); }
+a { color: var(--fg-accent); }
+a:hover { color: var(--color-blue-light); }
+button { font: inherit; }
+button:focus-visible { outline: var(--focus-ring-width) solid var(--focus-ring); outline-offset: var(--focus-ring-offset); }
+
+.page { width: 100%; min-height: 100vh; box-sizing: border-box; background: var(--bg-base); color: var(--fg-1); font-family: var(--font-body); display: flex; flex-direction: column; }
+.panel { background: var(--bg-surface); border-radius: var(--radius-md); box-shadow: var(--shadow-md); display: flex; flex-direction: column; }
+.rule { flex: 1; height: 1px; background: var(--border-subtle); }
+
+/* Cartes */
+.pcard { box-sizing: border-box; background: var(--color-white); display: flex; flex-direction: column; justify-content: space-between; color: var(--fg-1); }
+.pcard--red { color: var(--card-red); }
+.pcard--joker { color: var(--color-olive-deep); }
+.pcard__rank { font-family: var(--font-display); font-weight: 800; line-height: 1; }
+.pcard--mini { width: 40px; height: 56px; padding: 4px 5px; border-radius: var(--radius-sm); border: 1px solid var(--color-ink-10); box-shadow: var(--shadow-md); }
+.pcard--hand { position: relative; flex-shrink: 0; width: 76px; height: 110px; padding: 6px 7px; border-radius: var(--radius-md); cursor: pointer; align-items: flex-start; transition: transform 150ms cubic-bezier(0.25, 0, 0, 1); border: 1px solid var(--color-ink-10); box-shadow: var(--shadow-md); }
+.pcard--hand[aria-pressed="true"] { border: 2px solid var(--color-blue); box-shadow: 0 0 0 3px var(--color-olive), var(--shadow-lg); }
+.pcard--hand:disabled { cursor: default; }
+.pcard--pile { width: 68px; height: 98px; padding: 6px 8px; border: 1px solid var(--color-ink-10); border-radius: var(--radius-md); cursor: pointer; box-shadow: var(--shadow-lg); transform: rotate(-4deg); align-items: flex-start; }
+.pcard--pile:disabled, .deck:disabled { cursor: default; }
+.back { box-sizing: border-box; border-radius: 3px; border: 2px solid var(--color-white); background: var(--color-olive); box-shadow: var(--shadow-sm); }
+.deck { width: 68px; height: 98px; box-sizing: border-box; padding: 4px; border: none; border-radius: var(--radius-md); background: var(--color-white); cursor: pointer; box-shadow: 2px 3px 0 var(--color-ink-10), 4px 6px 0 var(--color-blue-dim), var(--shadow-lg); }
+
+/* Table */
+.felt-rim { background: var(--color-ink-90); border-radius: 258px; padding: 18px; box-shadow: var(--shadow-lg); }
+.felt { position: relative; min-height: 560px; box-sizing: border-box; padding: 28px 40px 104px; border-radius: 240px; background: var(--bg-accent); color: var(--color-white); display: grid; grid-template-columns: minmax(0, 150px) minmax(0, 1fr) minmax(0, 150px); grid-template-rows: auto 1fr; gap: var(--space-4); }
+.felt::before { content: ''; position: absolute; inset: 14px; border: 2px solid var(--color-blue-light); border-radius: 226px; pointer-events: none; }
+.meld { display: flex; flex-direction: column; align-items: center; gap: var(--space-1); background: none; border: none; padding: 4px; border-radius: var(--radius-md); color: inherit; }
+button.meld { cursor: pointer; outline: 2px dashed var(--color-olive); outline-offset: 2px; }
+button.meld:hover { background: var(--color-blue-dim); }
+.on-felt { color: var(--color-sky); }
+
+@media (max-width: 720px) {
+  .felt { grid-template-columns: minmax(0, 90px) minmax(0, 1fr) minmax(0, 90px); padding: 24px 16px 104px; border-radius: 48px; }
+  .felt::before { border-radius: 36px; }
+  .felt-rim { border-radius: 60px; }
+  .display { font-size: 48px; }
+}

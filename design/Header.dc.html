@@ -1,0 +1,47 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<title>Rami 71 · En-tête</title>
+<script src="./support.js"></script>
+<link rel="stylesheet" href="ds/mbds/tokens.css">
+<link rel="stylesheet" href="ds/mbds/components/bundle.css">
+<script src="ds/mbds/components/bundle.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<style>
+body{margin:0}
+</style>
+</helmet>
+<header style="width: 100%; min-height: 72px; box-sizing: border-box; padding: var(--space-3) var(--space-8); display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-4) var(--space-6); background: var(--bg-surface); border-bottom: 1px solid var(--border-subtle); color: var(--fg-1); font-family: var(--font-body);">
+<div style="display: flex; align-items: center; gap: var(--space-3);">
+<span aria-hidden="true" style="width: 40px; height: 40px; display: flex; align-items: center; justify-content: center; background: var(--color-blue); color: var(--color-white); font-family: var(--font-display); font-weight: 800; font-size: 18px; letter-spacing: -0.03em;">71</span>
+<span class="h4" style="margin: 0;">Rami 71</span>
+<x-import component-from-global-scope="MBDS.Badge" variant="olive">Bêta</x-import>
+</div>
+<span class="label" style="color: var(--fg-3);">Salle RMI-7K2Q · {{ context }}</span>
+<div style="flex: 1 1 0; min-width: 0;"></div>
+<x-import component-from-global-scope="MBDS.Badge" variant="live">Connecté · 38 ms</x-import>
+<div style="display: flex; gap: var(--space-1);">
+<x-import component-from-global-scope="MBDS.Avatar" name="Mickaël Brousse" size="{{ size32 }}"></x-import>
+<x-import component-from-global-scope="MBDS.Avatar" name="Nadia Saïd" size="{{ size32 }}"></x-import>
+<x-import component-from-global-scope="MBDS.Avatar" name="Karim Benali" size="{{ size32 }}"></x-import>
+<x-import component-from-global-scope="MBDS.Avatar" name="Léo Martin" size="{{ size32 }}"></x-import>
+</div>
+<div style="display: flex; gap: var(--space-1);">
+<x-import component-from-global-scope="MBDS.TextButton" size="sm" color="ink">Signaler un bug</x-import>
+<x-import component-from-global-scope="MBDS.TextButton" size="sm" color="ink" icon="close">Quitter</x-import>
+</div>
+</header>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"context":{"editor":"text","default":"Salon d&#39;attente"},"$preview":{"width":1440,"height":72}}'>
+class Component extends DCLogic {
+renderVals() {
+return { context: this.props.context ?? "Salon d'attente", size32: 32 };
+}
+}
+</script>
+</body>
+</html>

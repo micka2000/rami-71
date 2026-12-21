@@ -1,0 +1,103 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<title>Rami 71 · Fin de manche</title>
+<script src="./support.js"></script>
+<link rel="stylesheet" href="ds/mbds/tokens.css">
+<link rel="stylesheet" href="ds/mbds/components/bundle.css">
+<script src="ds/mbds/components/bundle.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<style>
+body{margin:0}
+a{color:var(--fg-accent)}a:hover{color:var(--color-blue-light)}
+</style>
+</helmet>
+<div style="width: 100%; min-height: 900px; box-sizing: border-box; background: var(--bg-base); color: var(--fg-1); font-family: var(--font-body); display: flex; flex-direction: column;">
+<dc-import name="Header" context="Fin de la manche 2" hint-size="100%,72px"></dc-import>
+<main style="width: 100%; max-width: 1280px; margin: 0 auto; box-sizing: border-box; padding: var(--space-12) var(--space-8); display: flex; flex-direction: column; gap: var(--space-8);">
+
+<div style="display: flex; flex-direction: column; gap: var(--space-4); align-items: flex-start;">
+<x-import component-from-global-scope="MBDS.Badge" variant="blue">Manche 2 sur 7 terminée</x-import>
+<h1 class="display" style="margin: 0;">Nadia a vidé sa main.</h1>
+<p class="body" style="margin: 0; color: var(--fg-2); max-width: 640px;">Nadia a posé son objectif puis fermé le jeu avec sa dernière carte. Les autres comptent leurs cartes en main : as et figures 10, joker 50. Le total le plus bas gagne après la manche 7.</p>
+</div>
+
+<div style="display: flex; flex-wrap: wrap; gap: var(--space-6); align-items: flex-start;">
+
+<section style="flex: 999 1 640px; min-width: 0; box-sizing: border-box; background: var(--bg-surface); border-radius: var(--radius-md); box-shadow: var(--shadow-md); padding: var(--space-6); display: flex; flex-direction: column; gap: var(--space-4);">
+<h2 class="h3" style="margin: 0;">Tableau des scores</h2>
+<div style="overflow-x: auto;">
+<table class="sm" style="width: 100%; min-width: 560px; border-collapse: collapse;">
+<thead>
+<tr>
+<th scope="col" class="label" style="text-align: left; color: var(--fg-3); padding: 8px 12px 8px 0; border-bottom: 1px solid var(--border-subtle);">Joueur</th>
+<th scope="col" class="label" style="text-align: right; color: var(--fg-3); padding: 8px 12px; border-bottom: 1px solid var(--border-subtle);">Manche 1</th>
+<th scope="col" class="label" style="text-align: right; color: var(--fg-3); padding: 8px 12px; border-bottom: 1px solid var(--border-subtle);">Manche 2</th>
+<th scope="col" class="label" style="text-align: left; color: var(--fg-3); padding: 8px 12px; border-bottom: 1px solid var(--border-subtle);">Cartes restantes</th>
+<th scope="col" class="label" style="text-align: right; color: var(--fg-3); padding: 8px 0 8px 12px; border-bottom: 1px solid var(--border-subtle);">Total</th>
+</tr>
+</thead>
+<tbody>
+<sc-for list="{{ rows }}" as="r" hint-placeholder-count="4">
+<tr>
+<th scope="row" style="text-align: left; font-weight: 400; padding: 14px 12px 14px 0; border-bottom: 1px solid var(--border-subtle);">
+<span style="display: flex; align-items: center; gap: var(--space-3);">
+<x-import component-from-global-scope="MBDS.Avatar" name="{{ r.full }}" size="{{ size32 }}" decorative="{{ yes }}"></x-import>
+<span class="h4" style="margin: 0; font-size: 16px;">{{ r.name }}</span>
+</span>
+</th>
+<td style="text-align: right; padding: 14px 12px; border-bottom: 1px solid var(--border-subtle); font-variant-numeric: tabular-nums; color: var(--fg-2);">{{ r.m1 }}</td>
+<td style="text-align: right; padding: 14px 12px; border-bottom: 1px solid var(--border-subtle); font-variant-numeric: tabular-nums; color: var(--fg-1);">{{ r.m2 }}</td>
+<td style="padding: 14px 12px; border-bottom: 1px solid var(--border-subtle); color: var(--fg-2);">{{ r.left }}</td>
+<td style="text-align: right; padding: 14px 0 14px 12px; border-bottom: 1px solid var(--border-subtle); font-family: var(--font-display); font-weight: 800; font-size: 18px; font-variant-numeric: tabular-nums; color: var(--fg-1);">{{ r.total }}</td>
+</tr>
+</sc-for>
+</tbody>
+</table>
+</div>
+</section>
+
+<aside style="flex: 1 1 320px; min-width: 0; display: flex; flex-direction: column; gap: var(--space-6);">
+<section style="background: var(--bg-accent); color: var(--color-white); border-radius: var(--radius-md); padding: var(--space-6); display: flex; flex-direction: column; gap: var(--space-3);">
+<span class="label" style="color: var(--color-sky);">En tête de la partie</span>
+<span class="h2" style="margin: 0; color: var(--color-white);">Mickaël, 23 pts</span>
+<span class="sm" style="color: var(--color-sky);">11 pts d’avance sur Nadia, 5 manches à jouer.</span>
+</section>
+
+<section style="background: var(--bg-surface); border-radius: var(--radius-md); box-shadow: var(--shadow-md); padding: var(--space-6); display: flex; flex-direction: column; gap: var(--space-4);">
+<h2 class="h4" style="margin: 0;">Manche 3 : 2 suites, 1 brelan</h2>
+<div style="display: flex; justify-content: space-between; gap: var(--space-3);">
+<span class="sm" style="color: var(--fg-2);">2 joueurs prêts sur 4</span>
+<span class="label" style="color: var(--fg-3);">12 cartes · 3 achats</span>
+</div>
+<x-import component-from-global-scope="MBDS.Progress" value="{{ half }}" label="Joueurs prêts pour la manche 3" height="{{ size6 }}"></x-import>
+<div style="display: flex; flex-wrap: wrap; gap: var(--space-2);">
+<x-import component-from-global-scope="MBDS.FilledButton" trailing-icon="arrow" href="Table.dc.html">Je suis prêt</x-import>
+<x-import component-from-global-scope="MBDS.TextButton" href="Main.dc.html">Retour au salon</x-import>
+</div>
+</section>
+</aside>
+
+</div>
+</main>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":900}}'>
+class Component extends DCLogic {
+renderVals() {
+const rows = [
+{ full: 'Mickaël Brousse', name: 'Mickaël (toi)', m1: '0', m2: '23', left: 'K♣ 7♦ 6♠', total: '23' },
+{ full: 'Nadia Saïd', name: 'Nadia', m1: '34', m2: '0', left: 'Main vidée', total: '34' },
+{ full: 'Karim Benali', name: 'Karim', m1: '18', m2: '40', left: 'A♥ 10♠ 9♦ 8♣ 3♥', total: '58' },
+{ full: 'Léo Martin', name: 'Léo', m1: '62', m2: '84', left: 'Joker K♦ Q♣ 9♠ 5♥', total: '146' }
+];
+return { rows: rows, yes: true, size32: 32, size6: 6, half: 0.5 };
+}
+}
+</script>
+</body>
+</html>

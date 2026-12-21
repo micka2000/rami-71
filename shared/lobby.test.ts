@@ -1,0 +1,70 @@
+import { describe, expect, it } from 'vitest';
+import { Lobby, type Client } from './lobby';
+import type { RoomView, ServerMsg } from './protocol';
+
+function client() {
+  const c = {
+    room: null as RoomView | null,
+    errors: [] as string[],
+    send(m: ServerMsg) {
+      if (m.type === 'room') c.room = m.room;
+      if (m.type === 'error') c.errors.push(m.message);
+    },
+  };
+  return c as typeof c & Client;
+}
+
+describe('salle', () => {
+  it('4 joueurs rejoignent, se mettent prêts, l’hôte lance ; mains privées', () => {
+    const lobby = new Lobby();
+    const cs = ['Ana', 'Bob', 'Cléo', 'Dan'].map((n) => {
+      const c = client();
+      lobby.handle(c, { type: 'hello', secret: n, name: n });
+      return c;
+    });
+    lobby.handle(cs[0], { type: 'create' });
+    const code = cs[0].room!.code;
+    expect(code).toMatch(/^RMI-[A-Z2-9]{4}$/);
+    for (const c of cs.slice(1)) lobby.handle(c, { type: 'join', code: code.toLowerCase() });
+    expect(cs[0].room!.players).toHaveLength(4);
+    lobby.handle(cs[0], { type: 'start' });
+    expect(cs[0].errors.at(-1)).toMatch(/prêts/);
+    for (const c of cs.slice(1)) lobby.handle(c, { type: 'ready', ready: true });
+    lobby.handle(cs[0], { type: 'start' });
+    const hands = cs.map((c) => c.room!.game!.hand);
+    expect(hands.every((h) => h.length === 12)).toBe(true);
+    expect(new Set(hands.flat()).size).toBe(48);
+  });
+
+  it('l’hôte ajoute des bots ; le mode solo lance avec 3 bots qui jouent', () => {
+    let t = 0;
+    const lobby = new Lobby({ now: () => t });
+    const me = client();
+    lobby.handle(me, { type: 'hello', secret: 's', name: 'Mickaël' });
+    lobby.handle(me, { type: 'create' });
+    lobby.handle(me, { type: 'addBot' });
+    expect(me.room!.players.filter((p) => p.bot)).toHaveLength(1);
+    lobby.handle(me, { type: 'solo' });
+    const before = me.room!.game!.log.length;
+    expect(me.room!.players.filter((p) => p.bot)).toHaveLength(3);
+    for (let i = 0; i < 20 && me.room!.game!.activeId !== me.room!.you; i++) {
+      t += 1000;
+      lobby.tick();
+    }
+    expect(me.room!.game!.activeId).toBe(me.room!.you);
+    expect(me.room!.game!.log.length).toBeGreaterThan(before);
+  });
+
+  it('l’état survit à un rechargement de l’hôte (snapshot / restore)', () => {
+    const a = new Lobby();
+    const me = client();
+    a.handle(me, { type: 'hello', secret: 's', name: 'Mickaël' });
+    a.handle(me, { type: 'solo' });
+    const hand = me.room!.game!.hand;
+    const b = new Lobby();
+    b.restore(a.snapshot());
+    const again = client();
+    b.handle(again, { type: 'hello', secret: 's', name: 'Mickaël' });
+    expect(again.room!.game!.hand).toEqual(hand);
+  });
+});

@@ -1,0 +1,70 @@
+// Messages échangés entre clients et serveur (WebSocket, JSON).
+import type { CardId } from './cards';
+import type { GameView } from './game';
+
+export interface Rules {
+  /** Limite de 45 s par tour. Les autres règles sont fixes en v0.1. */
+  timer: boolean;
+}
+
+export type ClientMsg =
+  | { type: 'hello'; secret: string; name: string }
+  | { type: 'setName'; name: string }
+  | { type: 'create' }
+  | { type: 'solo' }
+  | { type: 'addBot' }
+  | { type: 'removeBot'; id: string }
+  | { type: 'join'; code: string }
+  | { type: 'leave' }
+  | { type: 'ready'; ready: boolean }
+  | { type: 'setRules'; rules: Rules }
+  | { type: 'nudge'; target: string }
+  | { type: 'start' }
+  | { type: 'draw'; source: 'deck' | 'discard' }
+  | { type: 'buy' }
+  | { type: 'lay'; groups: CardId[][] }
+  | { type: 'add'; meldId: string; cards: CardId[] }
+  | { type: 'discard'; card: CardId }
+  | { type: 'nextReady'; ready: boolean }
+  | { type: 'backToLobby' }
+  | { type: 'chat'; text: string }
+  | { type: 'report'; text: string }
+  | { type: 'ping'; t: number; latency: number | null };
+
+export interface LobbyPlayer {
+  id: string;
+  name: string;
+  host: boolean;
+  ready: boolean;
+  connected: boolean;
+  latency: number | null;
+  bot: boolean;
+}
+
+export interface ChatLine {
+  id: number;
+  from: string;
+  name: string;
+  text: string;
+  at: number;
+}
+
+export interface RoomView {
+  code: string;
+  you: string;
+  hostId: string;
+  status: 'lobby' | 'game';
+  rules: Rules;
+  players: LobbyPlayer[];
+  chat: ChatLine[];
+  game: GameView | null;
+}
+
+export type ServerMsg =
+  | { type: 'welcome'; you: string }
+  | { type: 'room'; room: RoomView | null }
+  | { type: 'error'; message: string }
+  | { type: 'nudged'; from: string }
+  | { type: 'pong'; t: number };
+
+export const MAX_PLAYERS = 4;

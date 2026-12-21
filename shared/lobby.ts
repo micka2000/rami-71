@@ -1,0 +1,418 @@
+// Salles et parties. Tourne dans le navigateur de l'hôte (ou sur un serveur) : c'est la seule
+// source de vérité. Les clients envoient des actions, on vérifie les règles et on diffuse l'état.
+
+import {
+  type Game, GameError, newGame, draw, buy, lay, addToMeld, discard, expireTurn, setNextReady, viewFor,
+} from './game';
+import { botStep, botBuy } from './bot';
+import { MAX_PLAYERS, type ChatLine, type ClientMsg, type RoomView, type Rules, type ServerMsg } from './protocol';
+
+function randomBytes(n: number): Uint8Array {
+  return globalThis.crypto.getRandomValues(new Uint8Array(n));
+}
+function randomHex(n: number): string {
+  return Array.from(randomBytes(n), (b) => b.toString(16).padStart(2, '0')).join('');
+}
+
+const BOT_NAMES = ['Nadia', 'Karim', 'Léo', 'Inès', 'Hugo', 'Yasmine'];
+
+export interface Client {
+  send(msg: ServerMsg): void;
+}
+
+interface Member {
+  id: string;
+  name: string;
+  ready: boolean;
+  latency: number | null;
+  clients: Set<Client>;
+  bot?: boolean;
+}
+
+interface Room {
+  code: string;
+  hostId: string;
+  members: Member[];
+  rules: Rules;
+  game: Game | null;
+  chat: ChatLine[];
+  chatSeq: number;
+  emptySince: number | null;
+}
+
+interface Session {
+  id: string;
+  name: string;
+  room: string | null;
+}
+
+const CODE_CHARS = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+const ROOM_TTL_MS = 30 * 60 * 1000;
+const NAME_MAX = 24;
+const CHAT_MAX = 50;
+
+function cleanName(raw: unknown): string {
+  const s = String(raw ?? '').replace(/\s+/g, ' ').trim().slice(0, NAME_MAX);
+  return s || 'Joueur';
+}
+
+export class Lobby {
+  private rooms = new Map<string, Room>();
+  /** secret du client → session (l'identifiant public n'est jamais le secret). */
+  private sessions = new Map<string, Session>();
+  private clientSecret = new Map<Client, string>();
+  private buyableSeen = new Map<string, { key: string | null; at: number }>();
+
+  private now: () => number;
+  private codeGen?: () => string;
+
+  constructor(opts: { now?: () => number; codeGen?: () => string } = {}) {
+    this.now = opts.now ?? Date.now;
+    this.codeGen = opts.codeGen;
+  }
+
+  private newCode(): string {
+    if (this.codeGen) return this.codeGen();
+    for (;;) {
+      const b = randomBytes(4);
+      const code = 'RMI-' + Array.from(b, (x) => CODE_CHARS[x % CODE_CHARS.length]).join('');
+      if (!this.rooms.has(code)) return code;
+    }
+  }
+
+  connect(client: Client, secret: string, name: string) {
+    let s = this.sessions.get(secret);
+    if (!s) {
+      s = { id: randomHex(6), name: cleanName(name), room: null };
+      this.sessions.set(secret, s);
+    } else if (name) {
+      s.name = cleanName(name);
+    }
+    this.clientSecret.set(client, secret);
+    client.send({ type: 'welcome', you: s.id });
+    const room = s.room ? this.rooms.get(s.room) : undefined;
+    const m = room?.members.find((x) => x.id === s!.id);
+    if (room && m) {
+      m.clients.add(client);
+      m.name = s.name;
+      room.emptySince = null;
+      this.broadcast(room);
+    } else {
+      s.room = null;
+      client.send({ type: 'room', room: null });
+    }
+  }
+
+  disconnect(client: Client) {
+    const secret = this.clientSecret.get(client);
+    this.clientSecret.delete(client);
+    if (!secret) return;
+    const s = this.sessions.get(secret);
+    const room = s?.room ? this.rooms.get(s.room) : undefined;
+    const m = room?.members.find((x) => x.id === s!.id);
+    if (!room || !m) return;
+    m.clients.delete(client);
+    if (room.members.every((x) => x.clients.size === 0)) room.emptySince = this.now();
+    this.broadcast(room);
+  }
+
+  handle(client: Client, msg: ClientMsg) {
+    const secret = this.clientSecret.get(client);
+    const s = secret ? this.sessions.get(secret) : undefined;
+    if (msg.type === 'hello') return this.connect(client, String(msg.secret).slice(0, 64), msg.name);
+    if (!s) return client.send({ type: 'error', message: 'Session inconnue, recharge la page.' });
+    try {
+      this.apply(client, s, msg);
+    } catch (e) {
+      if (e instanceof GameError) client.send({ type: 'error', message: e.message });
+      else {
+        console.error(e);
+        client.send({ type: 'error', message: 'Erreur du serveur.' });
+      }
+    }
+  }
+
+  private apply(client: Client, s: Session, msg: ClientMsg) {
+    const now = this.now();
+    if (msg.type === 'ping') {
+      client.send({ type: 'pong', t: msg.t });
+      const room = s.room ? this.rooms.get(s.room) : undefined;
+      const m = room?.members.find((x) => x.id === s.id);
+      if (m && typeof msg.latency === 'number') m.latency = Math.round(msg.latency);
+      return;
+    }
+    if (msg.type === 'setName') {
+      s.name = cleanName(msg.name);
+      const room = s.room ? this.rooms.get(s.room) : undefined;
+      const m = room?.members.find((x) => x.id === s.id);
+      if (room && m && !room.game) {
+        m.name = s.name;
+        this.broadcast(room);
+      }
+      return;
+    }
+    if (msg.type === 'report') {
+      // Signalements de la bêta : journal du serveur.
+      const text = String(msg.text ?? '').trim().slice(0, 2000);
+      if (text) console.log(`[bug] ${new Date(now).toISOString()} ${s.name} (salle ${s.room ?? '-'}) : ${text}`);
+      return;
+    }
+    if (msg.type === 'solo') {
+      // Partie d'essai : une salle, 3 bots, lancement immédiat.
+      this.leave(s);
+      const room = this.createRoom(s, client);
+      while (room.members.length < MAX_PLAYERS) this.addBot(room);
+      room.game = newGame(room.members.map((x) => ({ id: x.id, name: x.name })), { timer: room.rules.timer, now });
+      this.broadcast(room);
+      return;
+    }
+    if (msg.type === 'create') {
+      this.leave(s);
+      this.createRoom(s, client);
+      return;
+    }
+    if (msg.type === 'join') {
+      const code = String(msg.code ?? '').trim().toUpperCase().replace(/^(RMI)?-?/, 'RMI-');
+      const room = this.rooms.get(code) ?? fail('Aucune salle avec ce code.');
+      if (s.room === code) return this.broadcast(room);
+      const seat = room.members.find((x) => x.id === s.id);
+      if (seat) {
+        // Retour à une partie en cours après avoir quitté.
+        s.room = code;
+        seat.clients.add(client);
+        room.emptySince = null;
+        return this.broadcast(room);
+      }
+      if (room.game) fail('La partie a déjà commencé dans cette salle.');
+      if (room.members.length >= MAX_PLAYERS) fail('La salle est complète.');
+      this.leave(s);
+      this.enter(room, s, client);
+      return;
+    }
+
+    const room = s.room ? this.rooms.get(s.room) : undefined;
+    if (!room) fail('Tu n’es dans aucune salle.');
+    const me = room.members.find((x) => x.id === s.id)!;
+    const isHost = room.hostId === s.id;
+
+    switch (msg.type) {
+      case 'leave':
+        this.leave(s);
+        client.send({ type: 'room', room: null });
+        return;
+      case 'ready':
+        if (room.game) fail('La partie est en cours.');
+        me.ready = !!msg.ready;
+        break;
+      case 'setRules':
+        if (!isHost) fail('Seul l’hôte peut changer les règles.');
+        if (room.game) fail('La partie est en cours.');
+        room.rules = { timer: !!msg.rules?.timer };
+        break;
+      case 'addBot':
+        if (!isHost) fail('Seul l’hôte peut ajouter des bots.');
+        if (room.game) fail('La partie est en cours.');
+        if (room.members.length >= MAX_PLAYERS) fail('La salle est complète.');
+        this.addBot(room);
+        break;
+      case 'removeBot': {
+        if (!isHost) fail('Seul l’hôte peut retirer des bots.');
+        if (room.game) fail('La partie est en cours.');
+        room.members = room.members.filter((x) => !(x.bot && x.id === msg.id));
+        break;
+      }
+      case 'nudge': {
+        const target = room.members.find((x) => x.id === msg.target);
+        if (target) for (const c of target.clients) c.send({ type: 'nudged', from: me.name });
+        return;
+      }
+      case 'start':
+        if (!isHost) fail('Seul l’hôte peut lancer la partie.');
+        if (room.game) fail('La partie est déjà lancée.');
+        if (room.members.length !== MAX_PLAYERS) fail(`Il faut ${MAX_PLAYERS} joueurs pour lancer la partie.`);
+        if (room.members.some((x) => !x.ready && x.id !== room.hostId)) fail('Tous les joueurs ne sont pas prêts.');
+        room.game = newGame(room.members.map((x) => ({ id: x.id, name: x.name })), { timer: room.rules.timer, now });
+        break;
+      case 'draw':
+        draw(needGame(room), s.id, msg.source === 'discard' ? 'discard' : 'deck', now);
+        break;
+      case 'buy':
+        buy(needGame(room), s.id, now);
+        break;
+      case 'lay':
+        lay(needGame(room), s.id, sanitizeGroups(msg.groups), now);
+        break;
+      case 'add':
+        addToMeld(needGame(room), s.id, String(msg.meldId), sanitizeGroups([msg.cards])[0], now);
+        break;
+      case 'discard':
+        discard(needGame(room), s.id, String(msg.card), now);
+        break;
+      case 'nextReady':
+        setNextReady(needGame(room), s.id, !!msg.ready, now);
+        break;
+      case 'backToLobby':
+        if (!isHost) fail('Seul l’hôte peut ramener la salle au salon.');
+        if (room.game?.status !== 'finished') fail('La partie n’est pas terminée.');
+        room.game = null;
+        for (const m of room.members) m.ready = false;
+        break;
+      case 'chat': {
+        const text = String(msg.text ?? '').trim().slice(0, 280);
+        if (!text) return;
+        room.chat.push({ id: ++room.chatSeq, from: s.id, name: me.name, text, at: now });
+        if (room.chat.length > CHAT_MAX) room.chat.shift();
+        break;
+      }
+      default:
+        fail('Action inconnue.');
+    }
+    this.broadcast(room);
+  }
+
+  private createRoom(s: Session, client: Client): Room {
+    const code = this.newCode();
+    const room: Room = { code, hostId: s.id, members: [], rules: { timer: false }, game: null, chat: [], chatSeq: 0, emptySince: null };
+    this.rooms.set(code, room);
+    this.enter(room, s, client);
+    return room;
+  }
+
+  private addBot(room: Room) {
+    const taken = new Set(room.members.map((m) => m.name));
+    const name = BOT_NAMES.find((n) => !taken.has(n)) ?? `Bot ${room.members.length + 1}`;
+    room.members.push({ id: 'bot-' + randomHex(4), name, ready: true, latency: null, clients: new Set(), bot: true });
+  }
+
+  private enter(room: Room, s: Session, client: Client) {
+    s.room = room.code;
+    room.members.push({ id: s.id, name: s.name, ready: false, latency: null, clients: new Set([client]) });
+    // Les autres onglets de la même session suivent aussi.
+    for (const [c, sec] of this.clientSecret) if (this.sessions.get(sec) === s) room.members[room.members.length - 1].clients.add(c);
+    this.broadcast(room);
+  }
+
+  /** Quitter : retiré du salon ; pendant une partie, la place reste (déconnecté) pour pouvoir revenir. */
+  private leave(s: Session) {
+    const room = s.room ? this.rooms.get(s.room) : undefined;
+    s.room = null;
+    if (!room) return;
+    const m = room.members.find((x) => x.id === s.id);
+    if (room.game) {
+      if (m) {
+        for (const c of m.clients) c.send({ type: 'room', room: null });
+        m.clients.clear();
+      }
+    } else {
+      room.members = room.members.filter((x) => x.id !== s.id);
+      if (m) for (const c of m.clients) c.send({ type: 'room', room: null });
+      if (room.hostId === s.id && room.members.length) room.hostId = room.members[0].id;
+    }
+    if (!room.members.length) this.rooms.delete(room.code);
+    else this.broadcast(room);
+  }
+
+  /** Appelé chaque seconde : tours expirés, salles abandonnées. */
+  tick() {
+    const now = this.now();
+    for (const room of this.rooms.values()) {
+      if (room.game && expireTurn(room.game, now)) this.broadcast(room);
+      if (room.game) this.runBots(room, now);
+      if (room.emptySince !== null && now - room.emptySince > ROOM_TTL_MS) {
+        this.rooms.delete(room.code);
+        for (const s of this.sessions.values()) if (s.room === room.code) s.room = null;
+      }
+    }
+  }
+
+  /** Les bots jouent une étape par seconde et se mettent prêts pour la manche suivante. */
+  private runBots(room: Room, now: number) {
+    const g = room.game!;
+    const bots = room.members.filter((m) => m.bot);
+    if (!bots.length) return;
+    try {
+      if (g.status === 'roundOver') {
+        let changed = false;
+        for (const b of bots) if (!g.nextReady.includes(b.id)) {
+          setNextReady(g, b.id, true, now);
+          changed = true;
+        }
+        if (changed) this.broadcast(room);
+        return;
+      }
+      // Achats : on laisse 2,5 s aux humains avant qu'un bot achète la carte.
+      const key = g.buyable ? `${g.buyable.card}/${g.log.length}` : null;
+      const seen = this.buyableSeen.get(room.code);
+      if (key !== seen?.key) this.buyableSeen.set(room.code, { key, at: now });
+      else if (key && now - seen.at >= 2500) {
+        for (const b of bots) if (botBuy(g, b.id, now)) {
+          this.broadcast(room);
+          return;
+        }
+      }
+      const active = g.players[g.active]?.id;
+      if (bots.some((b) => b.id === active) && botStep(g, active, now)) this.broadcast(room);
+    } catch (e) {
+      console.error('bot', e);
+    }
+  }
+
+  /** État complet, pour que l'hôte retrouve sa salle après un rechargement de page. */
+  snapshot(): string {
+    return JSON.stringify({
+      rooms: [...this.rooms.values()].map((r) => ({ ...r, members: r.members.map((m) => ({ ...m, clients: undefined })) })),
+      sessions: [...this.sessions],
+    });
+  }
+
+  restore(json: string) {
+    const data = JSON.parse(json) as { rooms: Room[]; sessions: [string, Session][] };
+    this.sessions = new Map(data.sessions);
+    this.rooms = new Map(data.rooms.map((r) => [r.code, { ...r, emptySince: this.now(), members: r.members.map((m) => ({ ...m, clients: new Set<Client>() })) }]));
+  }
+
+  private viewOf(room: Room, pid: string): RoomView {
+    return {
+      code: room.code,
+      you: pid,
+      hostId: room.hostId,
+      status: room.game ? 'game' : 'lobby',
+      rules: room.rules,
+      players: room.members.map((m) => ({
+        id: m.id, name: m.name, host: m.id === room.hostId, ready: m.id === room.hostId || m.ready,
+        connected: m.bot || m.clients.size > 0, latency: m.latency, bot: !!m.bot,
+      })),
+      chat: room.chat.slice(-20),
+      game: room.game ? viewFor(room.game, pid) : null,
+    };
+  }
+
+  private broadcast(room: Room) {
+    for (const m of room.members) {
+      if (!m.clients.size) continue;
+      const view = this.viewOf(room, m.id);
+      for (const c of m.clients) c.send({ type: 'room', room: view });
+    }
+  }
+
+  /** Pour les tests. */
+  roomCount() {
+    return this.rooms.size;
+  }
+}
+
+function fail(msg: string): never {
+  throw new GameError(msg);
+}
+
+function needGame(room: Room): Game {
+  return room.game ?? fail('La partie n’a pas commencé.');
+}
+
+function sanitizeGroups(groups: unknown): string[][] {
+  if (!Array.isArray(groups) || groups.length > 8) fail('Combinaisons invalides.');
+  return groups.map((g) => {
+    if (!Array.isArray(g) || g.length > 14) fail('Combinaisons invalides.');
+    return g.map((id) => String(id).slice(0, 8));
+  });
+}

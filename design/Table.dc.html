@@ -1,0 +1,610 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<title>Rami 71 · Table de jeu</title>
+<script src="./support.js"></script>
+<link rel="stylesheet" href="ds/mbds/tokens.css">
+<link rel="stylesheet" href="ds/mbds/components/bundle.css">
+<script src="ds/mbds/components/bundle.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<style>
+body{margin:0}
+a{color:var(--fg-accent)}a:hover{color:var(--color-blue-light)}
+</style>
+</helmet>
+<div style="width: 100%; min-height: 1480px; box-sizing: border-box; background: var(--bg-base); color: var(--fg-1); font-family: var(--font-body); display: flex; flex-direction: column;">
+<dc-import name="Header" context="Manche 2 / 7" hint-size="100%,72px"></dc-import>
+<main style="width: 100%; max-width: 1280px; margin: 0 auto; box-sizing: border-box; padding: var(--space-8); display: flex; flex-wrap: wrap; gap: var(--space-6); align-items: flex-start;">
+
+<div style="flex: 999 1 760px; min-width: 0; display: flex; flex-direction: column; gap: var(--space-6);">
+
+<section aria-label="Table de jeu" style="position: relative; padding-bottom: 72px;">
+<div style="background: var(--color-ink-90); border-radius: 258px; padding: 18px; box-shadow: var(--shadow-lg);">
+<div style="position: relative; min-height: 560px; box-sizing: border-box; padding: 28px 40px 104px; border-radius: 240px; background: var(--bg-accent); color: var(--color-white); display: grid; grid-template-columns: minmax(0, 150px) minmax(0, 1fr) minmax(0, 150px); grid-template-rows: auto 1fr; gap: var(--space-4);">
+<span aria-hidden="true" style="position: absolute; inset: 14px; border: 2px solid var(--color-blue-light); border-radius: 226px; pointer-events: none;"></span>
+
+<div style="grid-column: 1 / -1; justify-self: center; display: flex; flex-direction: column; align-items: center; gap: var(--space-2);">
+<div style="display: flex; align-items: center; gap: var(--space-3); padding: 6px 14px 6px 6px; border-radius: var(--radius-pill); background: var(--color-blue-dim); {{ top.ring }}">
+<x-import component-from-global-scope="MBDS.Avatar" name="{{ top.full }}" size="{{ size36 }}" decorative="{{ yes }}"></x-import>
+<div style="display: flex; flex-direction: column;">
+<span class="label" style="font-size: 14px; color: var(--color-white);">{{ top.name }}</span>
+<span class="xs" style="color: var(--color-sky);">{{ top.meta }}</span>
+</div>
+<x-import component-from-global-scope="MBDS.Badge" variant="{{ top.badge }}">{{ top.status }}</x-import>
+</div>
+<div aria-hidden="true" style="display: flex;">
+<sc-for list="{{ top.backs }}" as="b" hint-placeholder-count="14">
+<span style="width: 26px; height: 38px; box-sizing: border-box; margin-left: {{ b.ml }}; border-radius: 3px; border: 2px solid var(--color-white); background: var(--color-olive); box-shadow: var(--shadow-sm);"></span>
+</sc-for>
+</div>
+</div>
+
+<div style="grid-column: 1; grid-row: 2; align-self: center; display: flex; flex-direction: column; align-items: center; gap: var(--space-2); text-align: center;">
+<div style="border-radius: var(--radius-pill); {{ left.ring }}">
+<x-import component-from-global-scope="MBDS.Avatar" name="{{ left.full }}" size="{{ size48 }}" decorative="{{ yes }}"></x-import>
+</div>
+<div style="display: flex; flex-direction: column;">
+<span class="label" style="font-size: 14px; color: var(--color-white);">{{ left.name }}</span>
+<span class="xs" style="color: var(--color-sky);">{{ left.meta }}</span>
+</div>
+<x-import component-from-global-scope="MBDS.Badge" variant="{{ left.badge }}">{{ left.status }}</x-import>
+<div aria-hidden="true" style="display: flex; padding-top: var(--space-1);">
+<sc-for list="{{ left.backs }}" as="b" hint-placeholder-count="12">
+<span style="width: 22px; height: 32px; box-sizing: border-box; margin-left: {{ b.mls }}; border-radius: 3px; border: 2px solid var(--color-white); background: var(--color-olive); box-shadow: var(--shadow-sm);"></span>
+</sc-for>
+</div>
+</div>
+
+<div style="grid-column: 2; grid-row: 2; min-width: 0; display: flex; flex-direction: column; align-items: center; justify-content: space-between; gap: var(--space-6);">
+<div style="width: 100%; display: flex; flex-direction: column; align-items: center; gap: var(--space-3);">
+<span class="label" style="color: var(--color-sky);">Combinaisons posées</span>
+<div style="display: flex; flex-wrap: wrap; justify-content: center; gap: var(--space-3) var(--space-6);">
+<sc-for list="{{ melds }}" as="g" hint-placeholder-count="3">
+<div style="display: flex; flex-direction: column; align-items: center; gap: var(--space-1);">
+<div style="display: flex;">
+<sc-for list="{{ g.cards }}" as="m" hint-placeholder-count="3">
+<span role="img" aria-label="{{ m.aria }}" style="width: 40px; height: 56px; box-sizing: border-box; margin-left: {{ m.ml }}; padding: 4px 5px; border-radius: var(--radius-sm); border: 1px solid var(--color-ink-10); background: var(--color-white); box-shadow: var(--shadow-md); display: flex; flex-direction: column; justify-content: space-between; color: {{ m.color }};">
+<span style="display: flex; flex-direction: column; align-items: center; width: 18px; gap: 1px;">
+<span style="font-family: var(--font-display); font-weight: 800; font-size: 14px; line-height: 1;">{{ m.rank }}</span>
+<span aria-hidden="true" style="font-size: 11px; line-height: 1;">{{ m.suit }}</span>
+</span>
+<span aria-hidden="true" style="align-self: flex-end; font-size: 16px; line-height: 1;">{{ m.suit }}</span>
+</span>
+</sc-for>
+</div>
+<span class="xs" style="color: var(--color-sky);">{{ g.owner }}</span>
+</div>
+</sc-for>
+</div>
+</div>
+
+<div style="display: flex; align-items: flex-start; gap: var(--space-8);">
+<div style="display: flex; flex-direction: column; align-items: center; gap: var(--space-2);">
+<button type="button" aria-label="Piocher une carte, {{ deck }} restantes" disabled="{{ noDraw }}" onClick="{{ drawDeck }}" style="width: 68px; height: 98px; box-sizing: border-box; padding: 4px; border: none; border-radius: var(--radius-md); background: var(--color-white); cursor: pointer; box-shadow: 2px 3px 0 var(--color-ink-10), 4px 6px 0 var(--color-blue-dim), var(--shadow-lg);">
+<span aria-hidden="true" style="width: 100%; height: 100%; box-sizing: border-box; display: flex; align-items: center; justify-content: center; border-radius: var(--radius-sm); background: var(--color-olive); border: 2px solid var(--color-olive-deep); color: var(--color-ink); font-family: var(--font-display); font-weight: 800; font-size: 22px; letter-spacing: -0.03em;">71</span>
+</button>
+<span class="label" style="color: var(--color-sky); padding-top: 6px;">Pioche · {{ deck }}</span>
+</div>
+<div style="display: flex; flex-direction: column; align-items: center; gap: var(--space-2);">
+<sc-if value="{{ hasTop }}" hint-placeholder-val="{{ yes }}">
+<button type="button" aria-label="{{ takeLabel }}" disabled="{{ noTake }}" onClick="{{ takeDiscard }}" style="width: 68px; height: 98px; box-sizing: border-box; padding: 6px 8px; border: 1px solid var(--color-ink-10); border-radius: var(--radius-md); background: var(--color-white); cursor: pointer; box-shadow: var(--shadow-lg); transform: rotate(-4deg); display: flex; flex-direction: column; justify-content: space-between; align-items: flex-start; color: {{ pile.color }};">
+<span style="font-family: var(--font-display); font-weight: 800; font-size: 18px; line-height: 1;">{{ pile.rank }}</span>
+<span aria-hidden="true" style="align-self: center; font-size: 30px; line-height: 1;">{{ pile.suit }}</span>
+<span aria-hidden="true" style="height: 12px;"></span>
+</button>
+</sc-if>
+<sc-if value="{{ noTop }}" hint-placeholder-val="{{ no }}">
+<span style="width: 68px; height: 98px; box-sizing: border-box; border-radius: var(--radius-md); border: 2px dashed var(--color-sky);"></span>
+</sc-if>
+<span class="label" style="color: var(--color-sky); padding-top: 6px;">Défausse</span>
+<x-import component-from-global-scope="MBDS.FilledButton" size="sm" color="olive" disabled="{{ noBuy }}" on-click="{{ buy }}">{{ buyLabel }}</x-import>
+</div>
+</div>
+
+<div style="display: flex; align-items: center; gap: var(--space-2); padding: 8px 18px; border-radius: var(--radius-pill); {{ pillStyle }}">
+<span class="label" style="font-size: 14px;">{{ turnTitle }}</span>
+<span class="label" style="font-size: 14px; font-variant-numeric: tabular-nums;">{{ turnTime }}</span>
+</div>
+</div>
+
+<div style="grid-column: 3; grid-row: 2; align-self: center; display: flex; flex-direction: column; align-items: center; gap: var(--space-2); text-align: center;">
+<div style="border-radius: var(--radius-pill); {{ right.ring }}">
+<x-import component-from-global-scope="MBDS.Avatar" name="{{ right.full }}" size="{{ size48 }}" decorative="{{ yes }}"></x-import>
+</div>
+<div style="display: flex; flex-direction: column;">
+<span class="label" style="font-size: 14px; color: var(--color-white);">{{ right.name }}</span>
+<span class="xs" style="color: var(--color-sky);">{{ right.meta }}</span>
+</div>
+<x-import component-from-global-scope="MBDS.Badge" variant="{{ right.badge }}">{{ right.status }}</x-import>
+<div aria-hidden="true" style="display: flex; padding-top: var(--space-1);">
+<sc-for list="{{ right.backs }}" as="b" hint-placeholder-count="4">
+<span style="width: 22px; height: 32px; box-sizing: border-box; margin-left: {{ b.mls }}; border-radius: 3px; border: 2px solid var(--color-white); background: var(--color-olive); box-shadow: var(--shadow-sm);"></span>
+</sc-for>
+</div>
+</div>
+
+</div>
+</div>
+
+<div role="group" aria-label="Ta main" style="position: absolute; left: 0; right: 0; bottom: 24px; height: 110px; display: flex; justify-content: center; align-items: flex-end;">
+<sc-for list="{{ hand }}" as="c" hint-placeholder-count="12">
+<button type="button" aria-label="{{ c.aria }}" aria-pressed="{{ c.pressed }}" disabled="{{ locked }}" onClick="{{ c.pick }}" style="position: relative; flex-shrink: 0; width: 76px; height: 110px; box-sizing: border-box; padding: 6px 7px; border-radius: var(--radius-md); background: var(--color-white); cursor: pointer; display: flex; flex-direction: column; justify-content: space-between; align-items: flex-start; transition: transform 150ms cubic-bezier(0.25, 0, 0, 1); color: {{ c.color }}; {{ c.fan }} {{ c.lift }}">
+<span style="display: flex; flex-direction: column; align-items: center; gap: 2px;">
+<span style="font-family: var(--font-display); font-weight: 800; font-size: 20px; line-height: 1;">{{ c.rank }}</span>
+<span aria-hidden="true" style="font-size: 14px; line-height: 1;">{{ c.suit }}</span>
+</span>
+<span aria-hidden="true" style="align-self: center; font-size: 32px; line-height: 1; padding-bottom: 14px;">{{ c.suit }}</span>
+</button>
+</sc-for>
+</div>
+</section>
+
+<section aria-label="Ton objectif" style="background: var(--bg-surface); border-radius: var(--radius-lg); box-shadow: var(--shadow-md); padding: var(--space-6); display: flex; flex-direction: column; gap: var(--space-6);">
+<div style="display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--space-4);">
+<div style="display: flex; flex-direction: column; gap: var(--space-1);">
+<h2 class="h3" style="margin: 0;">Objectif : 2 brelans, 1 suite</h2>
+<span class="sm" style="color: var(--fg-3);">{{ handMeta }}</span>
+</div>
+<x-import component-from-global-scope="MBDS.Tabs" variant="pill" label="Trier ta main" tabs="{{ sortTabs }}" active="{{ sort }}" on-change="{{ setSort }}"></x-import>
+</div>
+
+<div style="display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--space-4);">
+<sc-for list="{{ slots }}" as="s" hint-placeholder-count="3">
+<div style="box-sizing: border-box; min-height: 132px; padding: var(--space-3) var(--space-4); border-radius: var(--radius-md); display: flex; flex-direction: column; gap: var(--space-2); {{ s.box }}">
+<div style="display: flex; justify-content: space-between; align-items: baseline; gap: var(--space-2);">
+<span class="label" style="font-size: 14px; color: var(--fg-1);">{{ s.title }}</span>
+<span class="xs" style="color: var(--fg-3);">{{ s.note }}</span>
+</div>
+<sc-if value="{{ s.filled }}" hint-placeholder-val="{{ no }}">
+<div style="display: flex; padding-top: var(--space-1);">
+<sc-for list="{{ s.cards }}" as="m" hint-placeholder-count="3">
+<span role="img" aria-label="{{ m.aria }}" style="width: 40px; height: 56px; box-sizing: border-box; margin-left: {{ m.ml }}; padding: 4px 5px; border-radius: var(--radius-sm); border: 1px solid var(--color-ink-10); background: var(--color-white); box-shadow: var(--shadow-sm); display: flex; flex-direction: column; justify-content: space-between; color: {{ m.color }};">
+<span style="display: flex; flex-direction: column; align-items: center; width: 18px; gap: 1px;">
+<span style="font-family: var(--font-display); font-weight: 800; font-size: 14px; line-height: 1;">{{ m.rank }}</span>
+<span aria-hidden="true" style="font-size: 11px; line-height: 1;">{{ m.suit }}</span>
+</span>
+<span aria-hidden="true" style="align-self: flex-end; font-size: 16px; line-height: 1;">{{ m.suit }}</span>
+</span>
+</sc-for>
+</div>
+<div>
+<x-import component-from-global-scope="MBDS.TextButton" size="sm" color="ink" disabled="{{ s.noUndo }}" on-click="{{ s.undo }}">Remettre en main</x-import>
+</div>
+</sc-if>
+<sc-if value="{{ s.empty }}" hint-placeholder-val="{{ yes }}">
+<span class="sm" style="color: var(--fg-3);">{{ s.empty_text }}</span>
+</sc-if>
+</div>
+</sc-for>
+</div>
+
+<div style="display: flex; flex-wrap: wrap; align-items: flex-end; gap: var(--space-4) var(--space-6);">
+<div style="flex: 1 1 280px; min-width: 0; display: flex; flex-direction: column; gap: var(--space-1);">
+<span class="label" style="color: var(--fg-accent);">{{ selStatus }}</span>
+<span class="sm" style="color: var(--fg-2);">{{ hint }}</span>
+</div>
+<div style="display: flex; flex-wrap: wrap; gap: var(--space-2);">
+<x-import component-from-global-scope="MBDS.OutlinedButton" disabled="{{ noDraw }}" on-click="{{ drawDeck }}">Piocher</x-import>
+<x-import component-from-global-scope="MBDS.TonalButton" disabled="{{ noStage }}" on-click="{{ stage }}">Valider la combinaison</x-import>
+<x-import component-from-global-scope="MBDS.FilledButton" disabled="{{ noLay }}" on-click="{{ lay }}">Poser l’objectif</x-import>
+<x-import component-from-global-scope="MBDS.TextButton" disabled="{{ noDiscard }}" on-click="{{ discardOne }}">Défausser</x-import>
+</div>
+</div>
+
+<div style="display: flex; flex-wrap: wrap; justify-content: space-between; gap: var(--space-2); padding-top: var(--space-4); border-top: 1px solid var(--border-subtle);">
+<x-import component-from-global-scope="MBDS.TextButton" size="sm" color="ink" on-click="{{ reset }}">Rejouer la démo</x-import>
+<x-import component-from-global-scope="MBDS.TextButton" size="sm" trailing-icon="arrow" href="Results.dc.html">Voir la fin de manche</x-import>
+</div>
+</section>
+</div>
+
+<aside style="flex: 1 1 300px; min-width: 0; display: flex; flex-direction: column; gap: var(--space-6);">
+<section style="background: var(--bg-surface); border-radius: var(--radius-md); box-shadow: var(--shadow-md); padding: var(--space-6); display: flex; flex-direction: column; gap: var(--space-3);">
+<h2 class="h4" style="margin: 0;">Scores après la manche 1</h2>
+<table class="sm" style="width: 100%; border-collapse: collapse;">
+<thead>
+<tr>
+<th scope="col" class="label" style="text-align: left; color: var(--fg-3); padding: 6px 0; border-bottom: 1px solid var(--border-subtle);">Joueur</th>
+<th scope="col" class="label" style="text-align: right; color: var(--fg-3); padding: 6px 0; border-bottom: 1px solid var(--border-subtle);">Points</th>
+</tr>
+</thead>
+<tbody>
+<sc-for list="{{ scores }}" as="r" hint-placeholder-count="4">
+<tr>
+<td style="padding: 8px 0; border-bottom: 1px solid var(--border-subtle); color: var(--fg-1);">{{ r.name }}</td>
+<td style="padding: 8px 0; border-bottom: 1px solid var(--border-subtle); text-align: right; color: var(--fg-1); font-variant-numeric: tabular-nums;">{{ r.pts }}</td>
+</tr>
+</sc-for>
+</tbody>
+</table>
+<span class="xs" style="color: var(--fg-3);">As et figures 10, joker 50. Le total le plus bas gagne après 7 manches.</span>
+</section>
+
+<section style="background: var(--bg-surface); border-radius: var(--radius-md); box-shadow: var(--shadow-md); padding: var(--space-6); display: flex; flex-direction: column; gap: var(--space-3);">
+<h2 class="h4" style="margin: 0;">Objectifs des 7 manches</h2>
+<ol style="list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: var(--space-1);">
+<sc-for list="{{ rounds }}" as="o" hint-placeholder-count="7">
+<li style="display: flex; align-items: center; gap: var(--space-3); padding: 6px 10px; border-radius: var(--radius-sm); {{ o.row }}">
+<span class="label" style="width: 18px; color: var(--fg-3); font-variant-numeric: tabular-nums;">{{ o.n }}</span>
+<span class="sm" style="flex: 1; color: var(--fg-1);">{{ o.goal }}</span>
+<span class="xs" style="color: var(--fg-3);">{{ o.cards }}</span>
+</li>
+</sc-for>
+</ol>
+<span class="xs" style="color: var(--fg-3);">Suite : 4 cartes ou plus qui se suivent, même couleur. Brelan : 3 ou 4 cartes de même valeur, couleurs différentes. Une combinaison de chaque type reste sans joker.</span>
+</section>
+
+<section style="background: var(--bg-surface); border-radius: var(--radius-md); box-shadow: var(--shadow-md); padding: var(--space-6); display: flex; flex-direction: column; gap: var(--space-3);">
+<div style="display: flex; justify-content: space-between; align-items: center; gap: var(--space-3);">
+<h2 class="h4" style="margin: 0;">Journal</h2>
+<x-import component-from-global-scope="MBDS.Badge" variant="live">En direct</x-import>
+</div>
+<ol aria-live="polite" style="list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: var(--space-2);">
+<sc-for list="{{ log }}" as="l" hint-placeholder-count="5">
+<li style="display: flex; gap: var(--space-3); align-items: baseline;">
+<span class="xs" style="color: var(--fg-3); font-variant-numeric: tabular-nums; flex-shrink: 0;">{{ l.t }}</span>
+<span class="sm" style="color: var(--fg-1);">{{ l.text }}</span>
+</li>
+</sc-for>
+</ol>
+</section>
+
+<section style="background: var(--bg-surface); border-radius: var(--radius-md); box-shadow: var(--shadow-md); padding: var(--space-6); display: flex; flex-direction: column; gap: var(--space-3);">
+<h2 class="h4" style="margin: 0;">Discussion</h2>
+<div style="display: flex; flex-direction: column; gap: var(--space-2);">
+<p class="sm" style="margin: 0; color: var(--fg-1);"><strong style="font-family: var(--font-label);">Nadia</strong> Objectif posé, à vous de suivre.</p>
+<p class="sm" style="margin: 0; color: var(--fg-1);"><strong style="font-family: var(--font-label);">Karim</strong> Qui garde tous les 8 ?</p>
+</div>
+<div style="display: flex; gap: var(--space-2); align-items: center;">
+<div style="flex: 1; min-width: 0;">
+<x-import component-from-global-scope="MBDS.TextField" label="Message" placeholder="Écris à la table" style="width: 100%;"></x-import>
+</div>
+<x-import component-from-global-scope="MBDS.IconButton" icon="send" label="Envoyer" variant="filled"></x-import>
+</div>
+</section>
+</aside>
+
+</main>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":1480}}'>
+class Component extends DCLogic {
+constructor(props) {
+super(props);
+this.state = this.initial();
+}
+slotDefs() {
+return [
+{ type: 'brelan', joker: true, title: 'Brelan', note: 'joker autorisé' },
+{ type: 'brelan', joker: false, title: 'Brelan', note: 'sans joker' },
+{ type: 'suite', joker: false, title: 'Suite', note: 'sans joker' }
+];
+}
+initial() {
+return {
+hand: ['8S', '8D', '8C', '9C', '10C', 'JC', 'QC', 'KH', 'KS', 'JK1', '3D', '5S'],
+selected: [],
+staged: [null, null, null],
+drew: false,
+laid: false,
+myMelds: [],
+discard: ['JH', '6D'],
+deck: 61,
+drawQueue: ['4S', '2D', 'QH', '9H', '7C'],
+turn: 'me',
+achats: 3,
+minHand: 12,
+boughtTop: false,
+sort: 0,
+log: [
+{ t: '21:14', text: 'Nadia a défaussé le 6♦' },
+{ t: '21:13', text: 'Nadia a posé son objectif : 2 brelans, 1 suite' },
+{ t: '21:12', text: 'Karim a acheté le J♥, 2 achats restants' },
+{ t: '21:12', text: 'Léo a défaussé le J♥' },
+{ t: '21:10', text: 'Manche 2 lancée, objectif : 2 brelans, 1 suite' }
+]
+};
+}
+card(id) {
+const SUITS = { S: ['♠', 'spades', false], H: ['♥', 'hearts', true], D: ['♦', 'diamonds', true], C: ['♣', 'clubs', false] };
+const NAME = { J: 'Jack', Q: 'Queen', K: 'King', A: 'Ace' };
+if (id.indexOf('JK') === 0) {
+return { id: id, joker: true, r: 'JK', s: 'J', rank: 'JK', suit: '★', red: false, value: 50, aria: 'Joker', short: 'joker' };
+}
+const r = id.slice(0, -1);
+const sk = id.slice(-1);
+const s = SUITS[sk];
+const value = NAME[r] ? 10 : parseInt(r, 10);
+return { id: id, joker: false, r: r, s: sk, rank: r, suit: s[0], red: s[2], value: value, aria: (NAME[r] || r) + ' of ' + s[1], short: r + s[0] };
+}
+sortIds(ids, mode) {
+const RO = ['A', '2', '3', '4', '5', '6', '7', '8', '9', '10', 'J', 'Q', 'K'];
+const SO = ['S', 'H', 'C', 'D'];
+const key = (id) => {
+const c = this.card(id);
+if (c.joker) return [99, 99];
+const r = RO.indexOf(c.r);
+const s = SO.indexOf(c.s);
+return mode === 0 ? [s, r] : [r, s];
+};
+return ids.slice().sort((a, b) => {
+const ka = key(a);
+const kb = key(b);
+return ka[0] - kb[0] || ka[1] - kb[1];
+});
+}
+isSuite(ids) {
+if (ids.length < 4 || ids.length > 13) return false;
+const cs = ids.map((id) => this.card(id));
+const nat = cs.filter((c) => !c.joker);
+const j = cs.length - nat.length;
+if (!nat.length) return false;
+if (nat.some((c) => c.s !== nat[0].s)) return false;
+const POS = { J: 11, Q: 12, K: 13 };
+const fits = (aceHigh) => {
+const p = nat.map((c) => c.r === 'A' ? (aceHigh ? 14 : 1) : (POS[c.r] || parseInt(c.r, 10))).sort((a, b) => a - b);
+for (let i = 1; i < p.length; i++) if (p[i] === p[i - 1]) return false;
+const gaps = (p[p.length - 1] - p[0] + 1) - p.length;
+return gaps <= j;
+};
+return fits(false) || fits(true);
+}
+isBrelan(ids) {
+if (ids.length < 3 || ids.length > 4) return false;
+const nat = ids.map((id) => this.card(id)).filter((c) => !c.joker);
+if (!nat.length) return false;
+if (nat.some((c) => c.r !== nat[0].r)) return false;
+const suits = nat.map((c) => c.s);
+return suits.every((s, i) => suits.indexOf(s) === i);
+}
+classify(ids) {
+const st = this.state;
+const defs = this.slotDefs();
+const type = this.isSuite(ids) ? 'suite' : (this.isBrelan(ids) ? 'brelan' : null);
+const hasJ = ids.some((id) => this.card(id).joker);
+if (!type) return { type: null, hasJ: hasJ, slot: -1 };
+const free = defs.map((d, i) => ({ d: d, i: i })).filter((x) => !st.staged[x.i] && x.d.type === type && (x.d.joker || !hasJ));
+free.sort((a, b) => (a.d.joker ? 1 : 0) - (b.d.joker ? 1 : 0));
+return { type: type, hasJ: hasJ, slot: free.length ? free[0].i : -1 };
+}
+handCount() {
+return this.state.hand.length + this.state.staged.reduce((a, g) => a + (g ? g.length : 0), 0);
+}
+stamp() {
+const d = new Date();
+return ('0' + d.getHours()).slice(-2) + ':' + ('0' + d.getMinutes()).slice(-2);
+}
+addLog(lines) {
+const fresh = (Array.isArray(lines) ? lines : [lines]).map((text) => ({ t: this.stamp(), text: text }));
+return fresh.concat(this.state.log).slice(0, 7);
+}
+toggle(id) {
+const st = this.state;
+if (st.turn !== 'me') return;
+const sel = st.selected.indexOf(id) >= 0 ? st.selected.filter((x) => x !== id) : st.selected.concat([id]);
+this.setState({ selected: sel });
+}
+drawDeck() {
+const st = this.state;
+if (st.drew || st.turn !== 'me' || !st.drawQueue.length) return;
+const id = st.drawQueue[0];
+this.setState({ hand: st.hand.concat([id]), drawQueue: st.drawQueue.slice(1), deck: st.deck - 1, drew: true, log: this.addLog('Tu as pioché une carte') });
+}
+takeDiscard() {
+const st = this.state;
+if (st.drew || st.turn !== 'me' || !st.discard.length) return;
+const id = st.discard[st.discard.length - 1];
+this.setState({ hand: st.hand.concat([id]), discard: st.discard.slice(0, -1), drew: true, log: this.addLog('Tu as pris le ' + this.card(id).short + ' dans la défausse') });
+}
+stage() {
+const st = this.state;
+if (st.turn !== 'me' || st.laid || !st.selected.length) return;
+const c = this.classify(st.selected);
+if (c.slot < 0) return;
+const staged = st.staged.slice();
+staged[c.slot] = this.sortIds(st.selected, 0);
+this.setState({ staged: staged, hand: st.hand.filter((id) => st.selected.indexOf(id) < 0), selected: [] });
+}
+unstage(i) {
+const st = this.state;
+if (st.laid || !st.staged[i]) return;
+const staged = st.staged.slice();
+const back = staged[i];
+staged[i] = null;
+this.setState({ staged: staged, hand: st.hand.concat(back) });
+}
+lay() {
+const st = this.state;
+if (st.turn !== 'me' || !st.drew || st.laid || st.staged.some((g) => !g)) return;
+this.setState({ myMelds: st.staged.slice(), staged: [null, null, null], laid: true, log: this.addLog('Tu as posé ton objectif : 2 brelans, 1 suite') });
+}
+discardOne() {
+const st = this.state;
+if (st.turn !== 'me' || !st.drew || st.selected.length !== 1) return;
+const id = st.selected[0];
+if (this.card(id).joker) return;
+const hand = st.hand.filter((x) => x !== id);
+const discard = st.discard.concat([id]);
+if (st.laid && hand.length === 0) {
+this.setState({ hand: hand, discard: discard, selected: [], turn: 'done', log: this.addLog('Tu fermes le jeu avec le ' + this.card(id).short + ' : manche gagnée') });
+return;
+}
+this.setState({
+hand: hand,
+discard: discard.concat(['5H']),
+selected: [],
+turn: 'karim',
+drew: false,
+boughtTop: false,
+deck: st.deck - 2,
+drawQueue: st.drawQueue.slice(1),
+log: this.addLog(['Karim pioche dans le paquet, le 5♥ reste à acheter', 'Léo a défaussé le 5♥', 'Tu as défaussé le ' + this.card(id).short])
+});
+}
+buy() {
+const st = this.state;
+if (st.turn === 'me' || st.turn === 'done' || st.achats < 1 || st.boughtTop || !st.discard.length || !st.drawQueue.length) return;
+const id = st.discard[st.discard.length - 1];
+const extra = st.drawQueue[0];
+const left = st.achats - 1;
+const count = this.handCount() + 2;
+this.setState({
+hand: st.hand.concat([id, extra]),
+discard: st.discard.slice(0, -1),
+drawQueue: st.drawQueue.slice(1),
+deck: st.deck - 1,
+achats: left,
+boughtTop: true,
+minHand: st.laid ? st.minHand : count,
+log: this.addLog('Tu as acheté le ' + this.card(id).short + ' et pioché une carte, ' + left + ' achat' + (left > 1 ? 's' : '') + ' restant' + (left > 1 ? 's' : ''))
+});
+}
+reset() {
+this.setState(this.initial());
+}
+renderVals() {
+const st = this.state;
+const sel = st.selected;
+const myTurn = st.turn === 'me';
+const done = st.turn === 'done';
+const defs = this.slotDefs();
+const cls = this.classify(sel);
+const allStaged = st.staged.every((g) => !!g);
+const canDraw = myTurn && !st.drew;
+const canStage = myTurn && !st.laid && cls.slot >= 0;
+const canLay = myTurn && st.drew && !st.laid && allStaged;
+const selJoker = sel.length === 1 && this.card(sel[0]).joker;
+const canDiscard = myTurn && st.drew && sel.length === 1 && !selJoker;
+const topId = st.discard.length ? st.discard[st.discard.length - 1] : null;
+const topCard = topId ? this.card(topId) : null;
+const canBuy = !myTurn && !done && st.achats > 0 && !st.boughtTop && !!topCard;
+const view = (id, mini, i) => {
+const c = this.card(id);
+const on = !mini && sel.indexOf(id) >= 0;
+return {
+rank: c.rank,
+suit: c.suit,
+aria: c.aria,
+ml: i ? '-12px' : '0',
+color: c.joker ? 'var(--fg-accent-warm)' : (c.red ? '#B3261E' : 'var(--fg-1)'),
+lift: on ? 'border: 2px solid var(--color-blue); box-shadow: 0 0 0 3px var(--color-olive), var(--shadow-lg);' : 'border: 1px solid var(--color-ink-10); box-shadow: var(--shadow-md);',
+pressed: on ? 'true' : 'false',
+pick: () => this.toggle(id)
+};
+};
+const melds = [
+{ owner: 'Nadia', ids: ['9C', '9D', '9H'] },
+{ owner: 'Nadia', ids: ['7S', '7H', 'JK2'] },
+{ owner: 'Nadia', ids: ['10S', 'JS', 'QS', 'KS'] }
+].concat(st.myMelds.map((g) => ({ owner: 'Toi', ids: g }))).map((g) => ({ owner: g.owner, cards: g.ids.map((id, i) => view(id, true, i)) }));
+const seat = (o) => {
+const backs = [];
+for (let i = 0; i < o.count; i++) backs.push({ ml: i === 0 ? '0' : '-17px', mls: i === 0 ? '0' : '-15px' });
+return {
+full: o.full, name: o.name, badge: o.badge, status: o.status, backs: backs,
+meta: o.count + ' cartes · ' + o.achats + ' achat' + (o.achats > 1 ? 's' : ''),
+ring: o.active ? 'box-shadow: 0 0 0 3px var(--color-olive);' : ''
+};
+};
+const handIds = this.sortIds(st.hand, st.sort);
+const mid = (handIds.length - 1) / 2;
+const hand = handIds.map((id, i) => {
+const v = view(id, false, 0);
+const d = i - mid;
+const on = sel.indexOf(id) >= 0;
+const y = Math.round(d * d * 0.5) - (on ? 26 : 0);
+v.fan = 'margin-left: ' + (i === 0 ? '0' : '-30px') + '; transform: translateY(' + y + 'px) rotate(' + (d * 2.2).toFixed(1) + 'deg); transform-origin: 50% 100%; z-index: ' + (i + 1) + ';';
+return v;
+});
+const slots = defs.map((d, i) => {
+const g = st.staged[i] || (st.laid ? st.myMelds[i] : null);
+return {
+title: d.title,
+note: d.note,
+filled: !!g,
+empty: !g,
+empty_text: d.type === 'suite' ? '4 cartes ou plus qui se suivent, même couleur' : '3 ou 4 cartes de même valeur',
+cards: g ? g.map((id, k) => view(id, true, k)) : [],
+box: g ? 'background: var(--bg-accent-subtle); border: 1.5px solid var(--color-blue);' : 'background: var(--bg-surface-2); border: 1.5px dashed var(--border-control);',
+noUndo: st.laid || !st.staged[i],
+undo: () => this.unstage(i)
+};
+});
+let selStatus;
+if (st.laid) selStatus = 'Objectif posé sur la table';
+else if (allStaged) selStatus = 'Objectif complet';
+else if (!sel.length) selStatus = 'Sélectionne une combinaison dans ta main';
+else if (!cls.type) selStatus = 'Ni une suite (4 cartes ou plus), ni un brelan (3 ou 4 cartes)';
+else if (cls.slot < 0) selStatus = cls.hasJ ? (cls.type === 'suite' ? 'Suite avec joker : la suite doit rester sans joker' : 'Brelan avec joker : la place joker est déjà prise') : 'Plus de place pour ce type de combinaison';
+else selStatus = (cls.type === 'suite' ? 'Suite' : 'Brelan') + (cls.hasJ ? ' avec joker' : ' sans joker') + ' : prêt à valider';
+let hint;
+if (done) hint = 'Tu as fermé le jeu avec ta dernière carte : manche gagnée.';
+else if (!myTurn) hint = canBuy ? 'Au tour de Karim. Tu peux acheter le ' + topCard.short + ' : tu le prends avec une carte du paquet, soit 2 cartes de plus.' : 'Au tour de Karim. Ta main est verrouillée jusqu’à ton prochain tour.';
+else if (!st.drew) hint = 'Pioche ou prends la défausse pour commencer. Tu peux déjà préparer tes combinaisons.';
+else if (st.laid) hint = 'Défausse une carte pour finir ton tour. Ta dernière carte fermera le jeu.';
+else if (allStaged) hint = 'Pose ton objectif, puis défausse une carte. Un joker ne se défausse pas.';
+else hint = 'Valide tes combinaisons une par une, puis défausse une carte. Un joker ne se défausse pas.';
+const pts = st.hand.concat(...st.staged.filter((g) => !!g)).reduce((a, id) => a + this.card(id).value, 0);
+const count = this.handCount();
+const rounds = [
+['2 suites', '12'], ['2 brelans, 1 suite', '12'], ['2 suites, 1 brelan', '12'], ['3 suites', '14'],
+['3 brelans, 1 suite', '14'], ['3 suites, 1 brelan', '14'], ['4 suites', '14']
+].map((r, i) => ({ n: String(i + 1), goal: r[0], cards: r[1] + ' cartes', row: i === 1 ? 'background: var(--bg-accent-subtle);' : '' }));
+return {
+yes: true,
+no: false,
+size36: 36,
+size48: 48,
+turnTitle: done ? 'Manche gagnée' : (myTurn ? 'À toi de jouer' : 'Au tour de Karim'),
+turnTime: done ? '' : (myTurn ? '· 32 s' : '· 41 s'),
+pillStyle: myTurn || done ? 'background: var(--color-olive); color: var(--color-ink);' : 'background: var(--color-blue-dim); color: var(--color-white);',
+top: seat({ full: 'Karim Benali', name: 'Karim', count: 14, achats: 2, badge: 'sky', status: 'Pas encore posé', active: st.turn === 'karim' }),
+left: seat({ full: 'Léo Martin', name: 'Léo', count: 12, achats: 3, badge: 'sky', status: 'Pas encore posé', active: false }),
+right: seat({ full: 'Nadia Saïd', name: 'Nadia', count: 4, achats: 3, badge: 'olive', status: 'Objectif posé', active: false }),
+melds: melds,
+deck: st.deck,
+hasTop: !!topCard,
+noTop: !topCard,
+pile: topCard ? view(topId, true, 0) : { rank: '', suit: '', color: 'var(--fg-1)' },
+takeLabel: topCard ? 'Prendre le ' + topCard.short : 'Défausse vide',
+noTake: !canDraw || !topCard,
+buyLabel: 'Acheter · ' + st.achats + ' / 3',
+noBuy: !canBuy,
+buy: () => this.buy(),
+hand: hand,
+locked: !myTurn,
+handMeta: count + ' cartes en main' + (st.laid ? '' : ' · minimum ' + st.minHand) + ' · ' + pts + ' pts si la manche finissait',
+sortTabs: [{ label: 'Par couleur' }, { label: 'Par valeur' }],
+sort: st.sort,
+setSort: (i) => this.setState({ sort: i }),
+slots: slots,
+selStatus: selStatus,
+hint: hint,
+noDraw: !canDraw,
+noStage: !canStage,
+noLay: !canLay,
+noDiscard: !canDiscard,
+drawDeck: () => this.drawDeck(),
+takeDiscard: () => this.takeDiscard(),
+stage: () => this.stage(),
+lay: () => this.lay(),
+discardOne: () => this.discardOne(),
+reset: () => this.reset(),
+scores: [
+{ name: 'Mickaël (toi)', pts: '0' },
+{ name: 'Nadia', pts: '34' },
+{ name: 'Karim', pts: '18' },
+{ name: 'Léo', pts: '62' }
+],
+rounds: rounds,
+log: st.log
+};
+}
+}
+</script>
+</body>
+</html>

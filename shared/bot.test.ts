@@ -1,0 +1,41 @@
+import { describe, expect, it } from 'vitest';
+import { newGame, setNextReady } from './game';
+import { botStep, botBuy, findObjective, chooseDiscard } from './bot';
+import { ROUNDS } from './cards';
+
+function seeded(seed: number) {
+  return () => ((seed = (seed * 16807) % 2147483647) / 2147483647);
+}
+
+describe('bot', () => {
+  it('trouve un objectif « 2 brelans, 1 suite » dans sa main', () => {
+    const hand = ['8S.0', '8D.0', '8C.0', '9C.0', '10C.0', 'JC.0', 'QC.0', 'KH.0', 'KS.0', 'JK.1', '3D.0', '5S.0'];
+    const obj = findObjective(hand, ROUNDS[1]);
+    expect(obj).not.toBeNull();
+    expect(obj!.length).toBe(3);
+  });
+
+  it('ne défausse pas de joker', () => {
+    expect(chooseDiscard(['JK.1', 'KD.0', 'KH.0'])).not.toBe('JK.1');
+  });
+
+  it('4 bots jouent une partie complète de 7 manches sans erreur', () => {
+    for (const seed of [1, 7, 42]) {
+      const rng = seeded(seed);
+      const players = ['a', 'b', 'c', 'd'].map((id) => ({ id, name: id }));
+      const g = newGame(players, { timer: false, now: 0, rng });
+      let steps = 0;
+      while (g.status !== 'finished' && steps < 20_000) {
+        steps++;
+        if (g.status === 'roundOver') {
+          for (const p of players) if (g.status === 'roundOver') setNextReady(g, p.id, true, steps, rng);
+          continue;
+        }
+        for (const p of players) botBuy(g, p.id, steps);
+        botStep(g, g.players[g.active].id, steps);
+      }
+      expect(g.status).toBe('finished');
+      expect(g.players.every((p) => p.scores.length === 7)).toBe(true);
+    }
+  });
+});
