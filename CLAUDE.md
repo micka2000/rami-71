@@ -41,3 +41,18 @@ En `npm run dev` uniquement (absents du build), `window.__rami` permet d'atteind
 - **Versions.** Chaque version qui change le jeu ajoute une entrée en tête de `RELEASES` dans `src/changelog.ts` (écrite pour les joueurs) et met à jour `version` dans `package.json`.
 - **Mise en ligne.** Chaque push sur `main` lance les tests puis publie le site (`.github/workflows/pages.yml`) : ne pas pousser sans accord explicite.
 - **Revues de design.** Les critiques et audits Impeccable sont enregistrés dans `.impeccable/` ; `PRODUCT.md` est lu par Impeccable et par les skills design de gstack.
+
+## Deploy Configuration (configured by /setup-deploy)
+- Platform: GitHub Pages (via GitHub Actions)
+- Production URL: https://micka2000.github.io/rami-71/
+- Deploy workflow: .github/workflows/pages.yml
+- Deploy status command: gh run list --workflow pages.yml --limit 1 --json headSha,status,conclusion
+- Merge method: squash
+- Project type: web app
+- Post-deploy health check: https://micka2000.github.io/rami-71/
+
+### Custom deploy hooks
+- Pre-merge: npm test && npm run build
+- Deploy trigger: automatic on push to main
+- Deploy status: gh run list --workflow pages.yml --limit 1 --json headSha,status,conclusion
+- Health check: https://micka2000.github.io/rami-71/
