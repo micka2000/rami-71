@@ -8,6 +8,14 @@ export interface Release {
 
 export const RELEASES: Release[] = [
   {
+    version: '0.7.6',
+    date: '21 déc. 2026',
+    title: 'Plus rapide, sans Google',
+    changes: [
+      'Le site n’appelle plus Google Fonts : la page s’affiche un peu plus vite et ton adresse IP n’est plus envoyée à Google.',
+    ],
+  },
+  {
     version: '0.7.5',
     date: '21 déc. 2026',
     title: 'Retour à la connexion directe',
