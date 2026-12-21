@@ -46,6 +46,10 @@ export interface Game {
   melds: Meld[];
   /** Dernière carte défaussée, achetable par les autres joueurs tant qu'elle est en haut. */
   buyable: { card: CardId; from: string } | null;
+  /** Joueurs qui ont demandé à acheter la carte, dans l'ordre des clics (la priorité suit l'ordre du tour). */
+  buyRequests: string[];
+  /** Fin du chrono d'achat, lancé par la première demande. */
+  buyEndsAt: number | null;
   timer: boolean;
   turnEndsAt: number | null;
   roundWinner: string | null;
@@ -89,6 +93,8 @@ export function newGame(players: { id: string; name: string }[], opts: { timer: 
     discard: [],
     melds: [],
     buyable: null,
+    buyRequests: [],
+    buyEndsAt: null,
     timer: opts.timer,
     turnEndsAt: null,
     roundWinner: null,
@@ -113,6 +119,7 @@ function startRound(g: Game, idx: number, now: number, rng: Rng) {
   g.deck = shuffle(fullDeck(), rng);
   g.melds = [];
   g.buyable = null;
+  clearBuy(g);
   g.roundWinner = null;
   g.revealed = null;
   g.nextReady = [];
@@ -165,7 +172,9 @@ export function draw(g: Game, pid: string, source: 'deck' | 'discard', now: numb
     const top = g.discard.pop() ?? fail('La défausse est vide.');
     p.hand.push(top);
     if (g.buyable?.card === top) g.buyable = null;
-    log(g, now, `${p.name} a pris le ${card(top).short} dans la défausse`, p.id);
+    const wanted = g.buyRequests.length > 0;
+    clearBuy(g);
+    log(g, now, `${p.name} a pris le ${card(top).short} dans la défausse` + (wanted ? ' : prioritaire, l’achat est annulé' : ''), p.id);
   } else {
     const c = takeFromDeck(g, rng);
     if (!c) {
@@ -179,19 +188,73 @@ export function draw(g: Game, pid: string, source: 'deck' | 'discard', now: numb
   g.phase = 'play';
 }
 
-export function buy(g: Game, pid: string, now: number, rng: Rng = Math.random) {
-  if (g.status !== 'playing') fail('La manche est terminée.');
+/** Durée du chrono d'achat : les autres joueurs peuvent se joindre à la demande. */
+export const BUY_WINDOW_MS = 12000;
+
+function clearBuy(g: Game) {
+  g.buyRequests = [];
+  g.buyEndsAt = null;
+}
+
+/** Pourquoi ce joueur ne peut pas demander à acheter la carte défaussée, ou null. */
+export function buyError(g: Game, pid: string): string | null {
+  if (g.status !== 'playing') return 'La manche est terminée.';
+  const p = g.players.find((x) => x.id === pid);
+  if (!p) return 'Tu ne joues pas à cette table.';
+  if (g.players[g.active].id === pid) return 'C’est ton tour : prends la défausse au lieu de l’acheter.';
+  if (!g.buyable || g.discard[g.discard.length - 1] !== g.buyable.card) return 'Aucune carte à acheter.';
+  if (g.buyable.from === pid) return 'Tu ne peux pas racheter ta propre défausse.';
+  if (p.achats < 1) return 'Tu n’as plus d’achat pour cette manche.';
+  return null;
+}
+
+/** Demande d'achat : la première lance le chrono, les autres s'y joignent. */
+export function requestBuy(g: Game, pid: string, now: number) {
+  const err = buyError(g, pid);
+  if (err) fail(err);
+  if (g.buyRequests.includes(pid)) return;
+  g.buyRequests.push(pid);
+  if (g.buyEndsAt === null) g.buyEndsAt = now + BUY_WINDOW_MS;
+  log(g, now, `${seat(g, pid).name} veut acheter le ${card(g.buyable!.card).short}`, pid);
+}
+
+export function cancelBuy(g: Game, pid: string, now: number) {
+  if (!g.buyRequests.includes(pid)) return;
+  g.buyRequests = g.buyRequests.filter((x) => x !== pid);
+  if (!g.buyRequests.length) g.buyEndsAt = null;
+  log(g, now, `${seat(g, pid).name} renonce à l’achat`, pid);
+}
+
+/**
+ * Attribue l'achat quand le chrono est fini et que le joueur dont c'est le tour a pioché
+ * (il est prioritaire : s'il prend la carte, l'achat est annulé). `force` : il défausse, on attribue tout de suite.
+ * Le gagnant est le demandeur le plus proche dans le sens du tour, pas le plus rapide.
+ */
+export function resolveBuy(g: Game, now: number, force = false, rng: Rng = Math.random): boolean {
+  if (!g.buyRequests.length) return false;
+  if (g.status !== 'playing' || !g.buyable || g.discard[g.discard.length - 1] !== g.buyable.card) {
+    clearBuy(g);
+    return true;
+  }
+  if (!force && (g.phase === 'draw' || g.buyEndsAt === null || now < g.buyEndsAt)) return false;
+  const n = g.players.length;
+  const dist = (id: string) => (g.players.findIndex((x) => x.id === id) - g.active + n) % n;
+  const winner = g.buyRequests.filter((id) => buyError(g, id) === null).sort((a, b) => dist(a) - dist(b))[0];
+  clearBuy(g);
+  if (!winner) return true;
+  buy(g, winner, now, rng);
+  return true;
+}
+
+function buy(g: Game, pid: string, now: number, rng: Rng = Math.random) {
   const p = seat(g, pid);
-  if (g.players[g.active].id === pid) fail('C’est ton tour : prends la défausse au lieu de l’acheter.');
-  if (!g.buyable || g.discard[g.discard.length - 1] !== g.buyable.card) fail('Aucune carte à acheter.');
-  if (g.buyable.from === pid) fail('Tu ne peux pas racheter ta propre défausse.');
-  if (p.achats < 1) fail('Tu n’as plus d’achat pour cette manche.');
   const bought = g.discard.pop()!;
   const extra = takeFromDeck(g, rng);
   p.hand.push(bought);
   if (extra) p.hand.push(extra);
   p.achats--;
   g.buyable = null;
+  clearBuy(g);
   log(g, now, `${p.name} a acheté le ${card(bought).short}, ${plural(p.achats, 'achat')} restant${p.achats > 1 ? 's' : ''}`, p.id);
 }
 
@@ -250,6 +313,8 @@ export function discard(g: Game, pid: string, id: CardId, now: number) {
   requireTurn(g, pid, 'play');
   const p = seat(g, pid);
   if (card(id).joker && p.hand.some((c) => !card(c).joker)) fail('Un joker ne se défausse pas.');
+  // Un achat en attente est attribué avant que la carte soit recouverte.
+  if (g.buyRequests.length) resolveBuy(g, now, true);
   removeFromHand(p, [id]);
   g.discard.push(id);
   g.buyable = { card: id, from: pid };
@@ -283,6 +348,7 @@ function endRound(g: Game, winner: string | null, now: number) {
   g.roundWinner = winner;
   g.turnEndsAt = null;
   g.buyable = null;
+  clearBuy(g);
   g.revealed = {};
   for (const p of g.players) {
     g.revealed[p.id] = p.hand.slice();
@@ -329,6 +395,9 @@ export interface GameView {
   melds: Meld[];
   /** Carte achetable par ce joueur maintenant, sinon null. */
   buyable: CardId | null;
+  /** Joueurs qui veulent acheter la carte défaussée. */
+  buyRequests: string[];
+  buyEndsAt: number | null;
   turnEndsAt: number | null;
   roundWinner: string | null;
   revealed: Record<string, CardId[]> | null;
@@ -353,6 +422,8 @@ export function viewFor(g: Game, pid: string): GameView {
     discardTop: top,
     melds: g.melds,
     buyable: canBuy ? top : null,
+    buyRequests: g.buyRequests.slice(),
+    buyEndsAt: g.buyEndsAt,
     turnEndsAt: g.turnEndsAt,
     roundWinner: g.roundWinner,
     revealed: g.revealed,

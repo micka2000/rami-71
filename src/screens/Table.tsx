@@ -5,8 +5,8 @@ import { Backs, HandCard, MiniRow, PileCard } from '../components/PlayingCard';
 import { send, type NetState } from '../net';
 import { clock, plural } from '../format';
 import { ROUNDS, card, handPoints, hasJoker, jokerCount, meldType, slotDefs, sortHand, type CardId } from '../../shared/cards';
-import type { GameView, Meld, PlayerView } from '../../shared/game';
-import { BOT_BUY_DELAY_MS, type RoomView } from '../../shared/protocol';
+import { BUY_WINDOW_MS, type GameView, type Meld, type PlayerView } from '../../shared/game';
+import type { RoomView } from '../../shared/protocol';
 
 const SORT_TABS = [{ label: 'Par couleur' }, { label: 'Par valeur' }];
 const COACHED_KEY = 'rami71-coached';
@@ -48,7 +48,7 @@ function chime() {
   } catch { /* pas de son disponible */ }
 }
 
-type ActionKey = 'draw' | 'take' | 'buy' | 'stage' | 'lay' | 'discard';
+type ActionKey = 'draw' | 'take' | 'buy' | 'cancel' | 'stage' | 'lay' | 'discard';
 interface Action { key: ActionKey; label: string; enabled: boolean; run: () => void }
 
 /** Écran 2 · Table de jeu. */
@@ -58,7 +58,6 @@ export function Table({ net, room, game }: { net: NetState; room: RoomView; game
   const me = game.players.find((p) => p.id === room.you)!;
   const myTurn = game.activeId === room.you && game.status === 'playing';
   const drew = myTurn && game.phase === 'play';
-  const hasBots = room.players.some((p) => p.bot);
 
   const [selected, setSelected] = useState<CardId[]>([]);
   const [staged, setStaged] = useState<(CardId[] | null)[]>(() => defs.map(() => null));
@@ -163,11 +162,19 @@ export function Table({ net, room, game }: { net: NetState; room: RoomView; game
   const myMelds = game.melds.filter((m) => m.owner === room.you);
   const buyCard = game.buyable ? card(game.buyable).short : '';
   const buysLeft = `${plural(me.achats, 'achat')} restant${me.achats > 1 ? 's' : ''}`;
+  // Achat annoncé : chrono de 12 s, puis attribution dans l'ordre du tour.
+  const requested = game.buyRequests.includes(room.you);
+  const nameOf = (id: string) => (id === room.you ? 'toi' : game.players.find((p) => p.id === id)?.name ?? '?');
+  const askers = game.buyRequests.map(nameOf);
+  const askersText = askers.length > 1 ? `${askers.slice(0, -1).join(', ')} et ${askers.at(-1)}` : askers[0] ?? '';
+  const buySecs = game.buyEndsAt !== null ? Math.max(0, Math.ceil((game.buyEndsAt - now) / 1000)) : null;
+  const wantedCard = askers.length && top ? card(top).short : '';
 
   // Les actions de la phase en cours, la prochaine action utile en premier.
   const actions: Action[] = [];
   if (!myTurn) {
-    if (canBuy) actions.push({ key: 'buy', label: `Acheter le ${buyCard} · +1 carte`, enabled: true, run: () => send({ type: 'buy' }) });
+    if (canBuy && !requested) actions.push({ key: 'buy', label: askers.length ? `Me joindre à l’achat du ${buyCard}` : `Je veux acheter le ${buyCard}`, enabled: true, run: () => send({ type: 'buy' }) });
+    if (requested) actions.push({ key: 'cancel', label: 'Renoncer à l’achat', enabled: true, run: () => send({ type: 'cancelBuy' }) });
   } else if (canDraw) {
     actions.push({ key: 'draw', label: 'Piocher', enabled: true, run: () => draw('deck') });
     if (top) actions.push({ key: 'take', label: `Prendre le ${card(top).short}`, enabled: canTake, run: () => draw('discard') });
@@ -178,16 +185,23 @@ export function Table({ net, room, game }: { net: NetState; room: RoomView; game
     }
     actions.push({ key: 'discard', label: one ? `Défausser le ${one.short}` : 'Défausser', enabled: canDiscard, run: () => { if (one) discard(selected[0]); } });
   }
-  const primary = actions.find((a) => a.enabled) ?? null;
+  const primary = actions.find((a) => a.enabled && a.key !== 'cancel') ?? null;
 
   // Ce qui se passe, puis pourquoi un bouton attend.
   let status: string;
   let hint: string;
   if (!myTurn && !selected.length) {
-    status = canBuy ? `Tu peux acheter le ${buyCard}` : `Au tour de ${active.name}`;
-    hint = canBuy
-      ? `Tu le prends avec une carte du paquet : 2 cartes de plus en main. Il te reste ${plural(me.achats, 'achat')}.`
-      : 'Tu peux déjà préparer tes combinaisons en attendant ton tour.';
+    if (requested) {
+      status = `Achat demandé : le ${buyCard}`;
+      hint = (buySecs ? `Attribution dans ${buySecs} s` : `Attribution dès que ${active.name} a pioché`)
+        + `, au plus proche dans l’ordre du tour (${askersText}). ${active.name} reste prioritaire s’il prend la carte.`;
+    } else if (canBuy) {
+      status = askers.length ? `${askersText} ${askers.length > 1 ? 'veulent' : 'veut'} acheter le ${buyCard}` : `Tu peux acheter le ${buyCard}`;
+      hint = `${askers.length ? 'Tu peux te joindre à l’achat' : 'Annonce-le : un chrono de 12 s laisse les autres se joindre'}. La carte va au plus proche dans l’ordre du tour, pas au plus rapide, avec une carte du paquet en plus. Il te reste ${plural(me.achats, 'achat')}.`;
+    } else {
+      status = `Au tour de ${active.name}`;
+      hint = askers.length ? `${askersText} ${askers.length > 1 ? 'veulent' : 'veut'} acheter le ${wantedCard}.` : 'Tu peux déjà préparer tes combinaisons en attendant ton tour.';
+    }
   } else if (one) {
     status = one.joker && !onlyJokers ? 'Un joker ne se défausse pas' : drew ? `Prêt à défausser le ${one.short}` : `${one.short} sélectionné`;
     hint = drew ? 'La défausse termine ton tour. Sélectionne plusieurs cartes pour former une combinaison.' : 'Sélectionne d’autres cartes pour former une combinaison.';
@@ -203,7 +217,7 @@ export function Table({ net, room, game }: { net: NetState; room: RoomView; game
     else if (allStaged) status = drew ? 'Objectif complet : pose-le' : 'Objectif complet, prêt pour ton tour';
     else status = drew ? 'Sélectionne une combinaison, ou la carte à défausser' : 'Sélectionne une combinaison dans ta main';
     hint = canDraw
-      ? 'Prends une carte du paquet ou la défausse. Tu peux déjà préparer tes combinaisons.'
+      ? (askers.length ? `${askersText} ${askers.length > 1 ? 'veulent' : 'veut'} acheter le ${wantedCard} : prends-le si tu le veux, tu es prioritaire.` : 'Prends une carte du paquet ou la défausse. Tu peux déjà préparer tes combinaisons.')
       : drew
         ? (allStaged ? 'Pose ton objectif, puis défausse une carte. Un joker ne se défausse pas.' : 'Valide tes combinaisons une par une, puis défausse une carte. Tu poseras ton objectif quand il sera complet.')
         : 'Les combinaisons préparées restent prêtes pour ton tour.';
@@ -228,7 +242,7 @@ export function Table({ net, room, game }: { net: NetState; room: RoomView; game
 
   const pts = handPoints(game.hand);
   const mid = (handIds.length - 1) / 2;
-  const announce = myTurn ? 'À toi de jouer' : canBuy ? `Tu peux acheter le ${buyCard}` : '';
+  const announce = myTurn ? 'À toi de jouer' : askers.length ? `${askersText} ${askers.length > 1 ? 'veulent' : 'veut'} acheter le ${wantedCard}` : canBuy ? `Tu peux acheter le ${buyCard}` : '';
 
   return (
     <div className="page">
@@ -270,12 +284,13 @@ export function Table({ net, room, game }: { net: NetState; room: RoomView; game
                       {top
                         ? <PileCard id={top} label={`Prendre le ${card(top).short}`} disabled={!canTake} live={canTake || canBuy} onClick={() => draw('discard')} />
                         : <span style={{ width: 68, height: 98, boxSizing: 'border-box', borderRadius: 'var(--radius-md)', border: '2px dashed var(--color-sky)' }} />}
-                      <span className="label on-felt" style={{ paddingTop: 6 }}>{canBuy ? `À acheter · ${buysLeft}` : 'Défausse'}</span>
-                      {canBuy && hasBots && (
-                        <div className="buy-meter" role="img" aria-label={`Les bots peuvent l’acheter dans ${BOT_BUY_DELAY_MS / 1000} s`}>
-                          <span key={`${game.buyable}-${game.log.length}`} style={{ animation: `drain ${BOT_BUY_DELAY_MS}ms linear forwards` }} />
+                      <span className="label on-felt" style={{ paddingTop: 6 }}>{askers.length ? `Achat${buySecs ? ` · ${buySecs} s` : ''}` : canBuy ? 'À acheter' : 'Défausse'}</span>
+                      {game.buyEndsAt !== null && (
+                        <div className="buy-meter" role="img" aria-label={buySecs ? `Achat attribué dans ${buySecs} secondes` : 'Achat attribué après la pioche'}>
+                          <span key={game.buyEndsAt} style={{ animation: `drain ${BUY_WINDOW_MS}ms linear forwards`, animationDelay: `-${Math.max(0, BUY_WINDOW_MS - (game.buyEndsAt - Date.now()))}ms` }} />
                         </div>
                       )}
+                      {askers.length > 0 && <span className="xs on-felt" style={{ textAlign: 'center', maxWidth: 160 }}>Demandes : {askersText}</span>}
                     </div>
                   </div>
 
@@ -324,7 +339,9 @@ export function Table({ net, room, game }: { net: NetState; room: RoomView; game
               )}
               {actions.map((a) => a === primary
                 ? <FilledButton key={a.key} color={a.key === 'buy' ? 'olive' : undefined} onClick={a.run}>{a.label}</FilledButton>
-                : <OutlinedButton key={a.key} disabled={!a.enabled} onClick={a.run}>{a.label}</OutlinedButton>)}
+                : a.key === 'cancel'
+                  ? <TextButton key={a.key} color="ink" onClick={a.run}>{a.label}</TextButton>
+                  : <OutlinedButton key={a.key} disabled={!a.enabled} onClick={a.run}>{a.label}</OutlinedButton>)}
             </div>
           </section>
 

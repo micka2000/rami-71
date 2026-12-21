@@ -2,7 +2,7 @@
 // source de vérité. Les clients envoient des actions, on vérifie les règles et on diffuse l'état.
 
 import {
-  type Game, GameError, newGame, draw, buy, lay, addToMeld, discard, expireTurn, setNextReady, viewFor,
+  type Game, GameError, newGame, draw, requestBuy, cancelBuy, resolveBuy, lay, addToMeld, discard, expireTurn, setNextReady, viewFor,
 } from './game';
 import { botStep, botBuy } from './bot';
 import { BOT_BUY_DELAY_MS, BOT_STEP_GAP_MS, MAX_PLAYERS, type ChatLine, type ClientMsg, type RoomView, type Rules, type ServerMsg } from './protocol';
@@ -237,7 +237,10 @@ export class Lobby {
         draw(needGame(room), s.id, msg.source === 'discard' ? 'discard' : 'deck', now);
         break;
       case 'buy':
-        buy(needGame(room), s.id, now);
+        requestBuy(needGame(room), s.id, now);
+        break;
+      case 'cancelBuy':
+        cancelBuy(needGame(room), s.id, now);
         break;
       case 'lay':
         lay(needGame(room), s.id, sanitizeGroups(msg.groups), now);
@@ -324,6 +327,7 @@ export class Lobby {
     if (gap < 2000) return;
     for (const room of this.rooms.values()) {
       if (room.game?.turnEndsAt != null) room.game.turnEndsAt += gap;
+      if (room.game?.buyEndsAt != null) room.game.buyEndsAt += gap;
       const seen = this.buyableSeen.get(room.code);
       if (seen) seen.at += gap;
       if (room.game) this.broadcast(room);
@@ -335,6 +339,7 @@ export class Lobby {
     this.resumeFromPause(now);
     for (const room of this.rooms.values()) {
       if (room.game && expireTurn(room.game, now)) this.broadcast(room);
+      if (room.game && resolveBuy(room.game, now)) this.broadcast(room);
       if (room.game) this.runBots(room, now);
       if (room.emptySince !== null && now - room.emptySince > ROOM_TTL_MS) {
         this.rooms.delete(room.code);
@@ -358,8 +363,8 @@ export class Lobby {
         if (changed) this.broadcast(room);
         return;
       }
-      // Achats : on laisse du temps aux humains avant qu'un bot achète la carte.
-      const key = g.buyable ? `${g.buyable.card}/${g.log.length}` : null;
+      // Achats : les bots demandent après un temps de réaction ; l'attribution suit l'ordre du tour.
+      const key = g.buyable ? `${g.buyable.card}/${g.discard.length}` : null;
       const seen = this.buyableSeen.get(room.code);
       if (key !== seen?.key) this.buyableSeen.set(room.code, { key, at: now });
       else if (key && now - seen.at >= BOT_BUY_DELAY_MS) {

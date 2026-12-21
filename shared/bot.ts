@@ -2,7 +2,7 @@
 // chercher l'objectif dans sa main, le poser, compléter les combinaisons, défausser la carte la moins utile.
 
 import { type CardId, type RoundDef, ROUNDS, card, checkObjective, RANKS, SUITS } from './cards';
-import { type Game, addError, draw, lay, addToMeld, discard, buy } from './game';
+import { type Game, addError, buyError, draw, lay, addToMeld, discard, requestBuy } from './game';
 
 const POS: Record<string, number> = Object.fromEntries(RANKS.map((r, i) => [r, i + 1]));
 
@@ -114,7 +114,9 @@ export function botStep(g: Game, botId: string, now: number): boolean {
   const p = g.players[g.active];
   if (g.phase === 'draw') {
     const top = g.discard[g.discard.length - 1];
-    draw(g, botId, top && wantsCard(top, p.hand, ROUNDS[g.roundIdx]) ? 'discard' : 'deck', now);
+    // Objectif posé : la défausse vaut la peine si elle complète une combinaison de la table.
+    const useful = top && (p.laid ? g.melds.some((m) => addError(g, m, [top]) === null) : wantsCard(top, p.hand, ROUNDS[g.roundIdx]));
+    draw(g, botId, useful ? 'discard' : 'deck', now);
     return true;
   }
   if (!p.laid) {
@@ -145,12 +147,12 @@ export function botStep(g: Game, botId: string, now: number): boolean {
 /** Achat par un bot qui n'est pas actif : la carte doit l'aider et il garde un achat de réserve en début de manche. */
 export function botBuy(g: Game, botId: string, now: number): boolean {
   const p = g.players.find((x) => x.id === botId);
-  if (!p || g.status !== 'playing' || g.players[g.active].id === botId || p.laid || p.achats < 1) return false;
-  if (!g.buyable || g.buyable.from === botId || g.discard[g.discard.length - 1] !== g.buyable.card) return false;
+  if (!p || p.laid || buyError(g, botId) !== null || g.buyRequests.includes(botId)) return false;
+  if (!g.buyable) return false;
   const round = ROUNDS[g.roundIdx];
   const need = round.brelans * 3 + round.suites * 4;
   // Sans achat, la manche 7 est impossible (16 cartes pour 15 en main) : on achète dès que ça aide.
   if (!wantsCard(g.buyable.card, p.hand, round) && p.hand.length + 1 >= need) return false;
-  buy(g, botId, now);
+  requestBuy(g, botId, now);
   return true;
 }

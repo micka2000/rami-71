@@ -60,6 +60,11 @@ Chaque push sur `main` lance les tests puis publie sur GitHub Pages
   Si un joueur a posé sans joker, un autre joueur posé peut ajouter un joker à l'une de
   ses combinaisons, tant qu'une combinaison de ce type reste vierge.
 - 3 achats par manche : hors de son tour, on prend la dernière défausse + 1 carte du paquet.
+  On annonce l'achat avec un bouton ; la première demande lance un chrono de 12 s pendant
+  lequel les autres peuvent se joindre. Le joueur dont c'est le tour est prioritaire : s'il
+  prend la carte (il l'absorbe comme une pioche), l'achat est annulé. Sinon, à la fin du
+  chrono et une fois qu'il a pioché, la carte va au demandeur le plus proche dans le sens
+  du tour. S'il défausse avant la fin du chrono, l'achat est attribué juste avant.
 - Après avoir posé son objectif, on peut compléter n'importe quelle combinaison de la table.
 - Un joker ne se défausse pas. Vider sa main termine la manche.
 - Points en main : 2 à 10 à leur valeur, as et figures 10, joker 50. Le total le plus bas gagne.

@@ -68,7 +68,7 @@ export function Header({ net, context }: { net: NetState; context: string }) {
           <li><strong>Suite</strong> : 4 cartes ou plus qui se suivent, même couleur. <strong>Brelan</strong> : 3 ou 4 cartes de même valeur.</li>
           <li>À ton tour : pioche dans le paquet ou prends la défausse, pose si tu peux, puis défausse une carte.</li>
           <li>Un joker au plus par combinaison. Pour chaque type de l’objectif, une combinaison reste sans joker jusqu’à la fin de la manche : personne ne peut y ajouter de joker. Un joker ne se défausse pas.</li>
-          <li><strong>Acheter</strong> : hors de ton tour, prends la carte défaussée avec une carte du paquet. 3 achats par manche.</li>
+          <li><strong>Acheter</strong> : hors de ton tour, touche « Je veux acheter ». Un chrono de 12 s laisse les autres se joindre. Le joueur dont c’est le tour reste prioritaire : s’il prend la carte, l’achat est annulé. Sinon la carte va au plus proche dans l’ordre du tour, pas au plus rapide, avec une carte du paquet en plus. 3 achats par manche.</li>
           <li>Objectif posé, tu peux compléter toutes les combinaisons de la table. Vider ta main termine la manche.</li>
           <li>Points restants en main : as et figures 10, joker 50, les autres à leur valeur. Le total le plus bas gagne.</li>
         </ul>

@@ -28,6 +28,7 @@ export type ClientMsg =
   | { type: 'nextReady'; ready: boolean }
   | { type: 'backToLobby' }
   | { type: 'chat'; text: string }
+  | { type: 'cancelBuy' }
   | { type: 'report'; text: string }
   | { type: 'ping'; t: number; latency: number | null };
 
@@ -69,8 +70,8 @@ export type ServerMsg =
 
 export const MAX_PLAYERS = 4;
 
-/** Délai laissé aux humains avant qu'un bot achète la carte défaussée. */
-export const BOT_BUY_DELAY_MS = 5000;
+/** Temps de réaction d'un bot avant de demander à acheter (l'ordre du tour décide, pas la vitesse). */
+export const BOT_BUY_DELAY_MS = 2000;
 
 /** Pause minimale entre deux coups de bot, pour que les humains puissent suivre. */
 export const BOT_STEP_GAP_MS = 1500;

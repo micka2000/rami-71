@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { newGame, setNextReady } from './game';
 import { botStep, botBuy, findObjective, chooseDiscard } from './bot';
 import { ROUNDS } from './cards';
@@ -22,6 +22,8 @@ describe('bot', () => {
   it('4 bots jouent une partie complète de 7 manches sans erreur', () => {
     for (const seed of [1, 7, 42]) {
       const rng = seeded(seed);
+      // Le remélange de la défausse utilise Math.random : on le fixe pour que la partie soit reproductible.
+      const random = vi.spyOn(Math, 'random').mockImplementation(seeded(seed + 1000));
       const players = ['a', 'b', 'c', 'd'].map((id) => ({ id, name: id }));
       const g = newGame(players, { timer: false, now: 0, rng });
       let steps = 0;
@@ -34,6 +36,7 @@ describe('bot', () => {
         for (const p of players) botBuy(g, p.id, steps);
         botStep(g, g.players[g.active].id, steps);
       }
+      random.mockRestore();
       expect(g.status).toBe('finished');
       expect(g.players.every((p) => p.scores.length === 7)).toBe(true);
     }

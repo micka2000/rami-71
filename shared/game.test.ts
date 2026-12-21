@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { addToMeld, buy, discard, draw, expireTurn, lay, newGame, setNextReady, viewFor, type Game } from './game';
+import { BUY_WINDOW_MS, addToMeld, discard, requestBuy, resolveBuy, draw, expireTurn, lay, newGame, setNextReady, viewFor, type Game } from './game';
 
 const P = [{ id: 'a', name: 'Ana' }, { id: 'b', name: 'Bob' }, { id: 'c', name: 'Cléo' }, { id: 'd', name: 'Dan' }];
 
@@ -33,20 +33,55 @@ describe('partie', () => {
     expect(g.discard[g.discard.length - 1]).toBe(card);
   });
 
-  it('achat : carte de la défausse + une du paquet, 3 par manche', () => {
+  /** A défausse ; B joue ensuite ; C et D peuvent acheter. */
+  function abcd() {
     const g = setup();
-    const p = g.players[g.active];
-    draw(g, p.id, 'deck', 1);
-    discard(g, p.id, p.hand.find((c) => !c.startsWith('JK'))!, 2);
-    const next = g.players[g.active];
-    const buyer = g.players.find((x) => x.id !== next.id && x.id !== p.id)!;
-    expect(() => buy(g, p.id, 3)).toThrow(/propre/);
-    expect(() => buy(g, next.id, 3)).toThrow(/ton tour/);
-    const before = buyer.hand.length;
-    buy(g, buyer.id, 3);
-    expect(buyer.hand.length).toBe(before + 2);
-    expect(buyer.achats).toBe(2);
-    expect(() => buy(g, next.id, 4)).toThrow();
+    const n = g.players.length;
+    const [A, B, C, D] = [0, 1, 2, 3].map((k) => g.players[(g.active + k) % n]);
+    draw(g, A.id, 'deck', 1);
+    const x = A.hand.find((c) => !c.startsWith('JK'))!;
+    discard(g, A.id, x, 2);
+    return { g, A, B, C, D, x };
+  }
+
+  it('achat : chrono de 12 s, priorité à l’ordre du tour et non au plus rapide (C avant D)', () => {
+    const { g, A, B, C, D, x } = abcd();
+    expect(() => requestBuy(g, A.id, 3)).toThrow(/propre/);
+    expect(() => requestBuy(g, B.id, 3)).toThrow(/ton tour/);
+    requestBuy(g, D.id, 3); // D clique en premier
+    expect(g.buyEndsAt).toBe(3 + BUY_WINDOW_MS);
+    requestBuy(g, C.id, 5); // C se joint
+    draw(g, B.id, 'deck', 6); // B n'en veut pas
+    expect(resolveBuy(g, 7)).toBe(false); // chrono pas fini
+    const [c0, d0] = [C.hand.length, D.hand.length];
+    expect(resolveBuy(g, 3 + BUY_WINDOW_MS)).toBe(true);
+    expect(C.hand).toContain(x);
+    expect(C.hand.length).toBe(c0 + 2);
+    expect(C.achats).toBe(2);
+    expect(D.hand.length).toBe(d0);
+    expect(D.achats).toBe(3);
+    expect(g.buyRequests).toEqual([]);
+  });
+
+  it('achat : B est prioritaire, s’il prend la carte elle est absorbée et l’achat annulé', () => {
+    const { g, B, C, D, x } = abcd();
+    requestBuy(g, C.id, 3);
+    requestBuy(g, D.id, 3);
+    draw(g, B.id, 'discard', 4);
+    expect(B.hand).toContain(x);
+    expect(g.buyRequests).toEqual([]);
+    expect(C.achats).toBe(3);
+    expect(D.achats).toBe(3);
+  });
+
+  it('achat : le chrono fini attend la décision de B ; si B défausse avant, l’achat est attribué d’abord', () => {
+    const { g, B, D, x } = abcd();
+    requestBuy(g, D.id, 3);
+    expect(resolveBuy(g, 3 + BUY_WINDOW_MS + 1000)).toBe(false); // B n'a pas encore pioché
+    draw(g, B.id, 'deck', 4);
+    discard(g, B.id, B.hand.find((c) => !c.startsWith('JK') && c !== x)!, 5); // avant la fin du chrono
+    expect(D.hand).toContain(x);
+    expect(D.achats).toBe(2);
   });
 
   it('refuse un objectif où les deux suites ont un joker, accepte s’il en reste une sans joker', () => {
