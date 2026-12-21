@@ -105,6 +105,10 @@ function receive(msg: ServerMsg) {
   }
 }
 
+// Erreurs du service de mise en relation (PeerJS), souvent passagères sur mobile.
+const SIGNAL_ERRORS: string[] = ['network', 'server-error', 'socket-error', 'socket-closed'];
+const SIGNAL_RETRIES = 4;
+
 // ── Hôte ──
 
 let peer: Peer | null = null;
@@ -149,9 +153,13 @@ function startHost(first: ClientMsg, restore?: { code: string; snapshot: string 
       if (restore && attempt < 10) return void setTimeout(() => startHost(first, restore, attempt + 1), 1500);
       if (!restore) return startHost(first, undefined, attempt + 1);
     }
-    if (e.type === 'network' || e.type === 'server-error' || e.type === 'socket-error') {
-      notify({ variant: 'ink', title: 'Service de mise en relation injoignable', message: 'Vérifie ta connexion, puis réessaie.' });
-      if (!lobby) teardown();
+    if (SIGNAL_ERRORS.includes(e.type)) {
+      // Déjà hôte : la partie continue, on se reconnecte au service sans bruit (iPhone qui change d'appli, réseau mobile).
+      if (lobby) return void setTimeout(() => { if (peer === p && p.disconnected && !p.destroyed) p.reconnect(); }, 1500);
+      // Pas encore ouverte : on réessaie quelques fois avant d'abandonner.
+      if (attempt < SIGNAL_RETRIES) return void setTimeout(() => { if (peer === p) startHost(first, restore, attempt + 1); }, 1000 * 2 ** attempt);
+      notify({ variant: 'ink', title: 'Service de mise en relation injoignable', message: `Vérifie ta connexion, puis réessaie. (${e.type})` });
+      teardown();
     } else if (e.type === 'browser-incompatible') {
       notify({ variant: 'ink', title: 'Navigateur incompatible', message: 'Le jeu en ligne demande un navigateur récent (WebRTC).' });
       teardown();
@@ -164,6 +172,7 @@ function startHost(first: ClientMsg, restore?: { code: string; snapshot: string 
 let conn: DataConnection | null = null;
 let everConnected = false;
 let lostRetries = 0;
+let signalFails = 0;
 let pingTimer: number | undefined;
 
 function startGuest(code: string, isRetry = false) {
@@ -171,12 +180,14 @@ function startGuest(code: string, isRetry = false) {
   if (!isRetry) {
     everConnected = false;
     lostRetries = 0;
+    signalFails = 0;
   }
   set({ role: 'guest', status: 'connecting', latency: null });
   const p = new Peer(PEER_OPTIONS);
   peer = p;
   p.on('open', () => {
     if (peer !== p) return;
+    signalFails = 0;
     const c = p.connect(PEER_PREFIX + code, { reliable: true, serialization: 'json' });
     conn = c;
     // Sans réponse, les deux réseaux bloquent sans doute la connexion directe : le dire au lieu d'attendre indéfiniment.
@@ -203,7 +214,10 @@ function startGuest(code: string, isRetry = false) {
     if (e.type === 'peer-unavailable' && !everConnected) {
       notify({ variant: 'ink', title: 'Aucune salle avec ce code', message: 'Vérifie le code, et que l’hôte a bien la page ouverte.' });
       teardown();
-    } else if (['peer-unavailable', 'network', 'server-error', 'socket-error'].includes(e.type)) {
+    } else if (SIGNAL_ERRORS.includes(e.type) && !everConnected && !p.open && ++signalFails > SIGNAL_RETRIES) {
+      notify({ variant: 'ink', title: 'Service de mise en relation injoignable', message: `Ton réseau bloque la connexion au jeu. Essaie en Wi-Fi. (${e.type})` });
+      teardown();
+    } else if (e.type === 'peer-unavailable' || SIGNAL_ERRORS.includes(e.type)) {
       lost(conn, code);
     }
   });
@@ -299,12 +313,23 @@ function resume() {
   }
 }
 
+// Retour dans le navigateur (iPhone qui revient de WhatsApp) : on rétablit la liaison tout de suite.
+function onVisible() {
+  if (document.visibilityState !== 'visible' || !peer || peer.destroyed) return;
+  if (peer.disconnected) peer.reconnect();
+  const r = sessionStorage.getItem(ROLE_KEY);
+  if (state.role === 'guest' && !conn && r) {
+    try { startGuest((JSON.parse(r) as { code: string }).code, true); } catch { /* rien */ }
+  }
+}
+
 let started = false;
 export function useNet(): NetState {
   if (!started) {
     started = true;
     resume();
     window.addEventListener('beforeunload', saveSnapshot);
+    document.addEventListener('visibilitychange', onVisible);
   }
   return useSyncExternalStore(
     (l) => {

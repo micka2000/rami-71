@@ -74,6 +74,7 @@ export function Home({ net }: { net: NetState }) {
               <OutlinedButton size="lg" icon="add" disabled={!nameOk} onClick={create}>Créer une salle</OutlinedButton>
               <TextButton size="lg" disabled={!nameOk} onClick={() => { commitName(); send({ type: 'solo' }); }}>Jouer contre des bots</TextButton>
             </div>
+            <span className="sm" style={{ color: 'var(--fg-3)' }}>Un ami a déjà créé la salle ? Ouvre son lien ou entre son code plus haut : ne crée pas de nouvelle salle.</span>
           </div>
         </section>
 
