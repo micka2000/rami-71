@@ -60,6 +60,47 @@ describe('partie', () => {
     expect(p.laid).toBe(true);
     expect(g.melds[0].cards).toEqual(['3H.0', 'JK.2', '5H.0', '6H.0']);
   });
+
+  it('jokers : un seul par combinaison, à la pose comme en complétant', () => {
+    const g = setup();
+    const p = g.players[g.active];
+    p.hand = ['3H.0', 'JK.2', 'JK.3', '6H.0', '7H.0', '5H.0', '9S.0', '10S.0', 'JS.0', 'QS.0', 'KD.0'];
+    draw(g, p.id, 'deck', 1);
+    expect(() => lay(g, p.id, [['3H.0', 'JK.2', 'JK.3', '6H.0', '7H.0'], ['9S.0', '10S.0', 'JS.0', 'QS.0']], 2)).toThrow(/Un seul joker/);
+    lay(g, p.id, [['JK.2', '5H.0', '6H.0', '7H.0'], ['9S.0', '10S.0', 'JS.0', 'QS.0']], 2);
+    const withJoker = g.melds.find((m) => m.cards.includes('JK.2'))!;
+    expect(() => addToMeld(g, p.id, withJoker.id, ['JK.3'], 3)).toThrow(/en a déjà un/);
+  });
+
+  it('la combinaison vierge reste sans joker jusqu’à la fin de la manche, pour tous les joueurs', () => {
+    const g = setup();
+    const a = g.players[g.active];
+    a.hand = ['3H.0', 'JK.2', '5H.0', '6H.0', '9S.0', '10S.0', 'JS.0', 'QS.0', 'KD.0', '2C.0', '4C.0'];
+    draw(g, a.id, 'deck', 1);
+    lay(g, a.id, [['3H.0', 'JK.2', '5H.0', '6H.0'], ['9S.0', '10S.0', 'JS.0', 'QS.0']], 2);
+    const clean = g.melds.find((m) => m.cards.includes('9S.0'))!;
+    a.hand.push('JK.3', 'KS.0');
+    expect(() => addToMeld(g, a.id, clean.id, ['JK.3'], 3)).toThrow(/rester sans joker/);
+    addToMeld(g, a.id, clean.id, ['KS.0'], 3);
+    expect(clean.cards).toContain('KS.0');
+  });
+
+  it('objectif posé sans joker : un autre joueur posé peut compléter une des combinaisons avec un joker, pas les deux', () => {
+    const g = setup();
+    const a = g.players[g.active];
+    a.hand = ['3H.0', '4H.0', '5H.0', '6H.0', '9S.0', '10S.0', 'JS.0', 'QS.0', 'KD.0', '2C.0', '4C.0'];
+    draw(g, a.id, 'deck', 1);
+    lay(g, a.id, [['3H.0', '4H.0', '5H.0', '6H.0'], ['9S.0', '10S.0', 'JS.0', 'QS.0']], 2);
+    discard(g, a.id, 'KD.0', 3);
+    const b = g.players[g.active];
+    b.hand = ['3D.0', '4D.0', '5D.0', '6D.0', '9C.0', '10C.0', 'JC.0', 'QC.0', 'JK.0', 'JK.1', '2S.0'];
+    draw(g, b.id, 'deck', 4);
+    lay(g, b.id, [['3D.0', '4D.0', '5D.0', '6D.0'], ['9C.0', '10C.0', 'JC.0', 'QC.0']], 5);
+    const [h, s] = g.melds.filter((m) => m.owner === a.id);
+    addToMeld(g, b.id, h.id, ['JK.0'], 6);
+    expect(h.cards).toContain('JK.0');
+    expect(() => addToMeld(g, b.id, s.id, ['JK.1'], 7)).toThrow(/rester sans joker/);
+  });
 });
 
 describe('fin de manche', () => {

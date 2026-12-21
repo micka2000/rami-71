@@ -55,7 +55,10 @@ Chaque push sur `main` lance les tests puis publie sur GitHub Pages
 - 12 cartes en manches 1 à 3, 14 ensuite.
 - Suite : 4 cartes ou plus qui se suivent, même couleur, as en bas ou en haut.
   Brelan : 3 ou 4 cartes de même valeur, couleurs différentes.
-- Pour chaque type de l'objectif, une combinaison reste sans joker.
+- Un joker au plus par combinaison. Pour chaque type de l'objectif, une combinaison reste
+  sans joker jusqu'à la fin de la manche : personne ne peut y ajouter de joker ensuite.
+  Si un joueur a posé sans joker, un autre joueur posé peut ajouter un joker à l'une de
+  ses combinaisons, tant qu'une combinaison de ce type reste vierge.
 - 3 achats par manche : hors de son tour, on prend la dernière défausse + 1 carte du paquet.
 - Après avoir posé son objectif, on peut compléter n'importe quelle combinaison de la table.
 - Un joker ne se défausse pas. Vider sa main termine la manche.
@@ -64,7 +67,6 @@ Chaque push sur `main` lance les tests puis publie sur GitHub Pages
 
 Hypothèses à valider, non précisées par le design :
 
-- Une combinaison doit compter plus de cartes naturelles que de jokers.
 - On ne peut pas racheter sa propre défausse ; la carte reste achetable tant
   qu'elle est en haut de la défausse, même après une pioche dans le paquet.
 - La manche 7 (4 suites, 16 cartes) demande au moins un achat.

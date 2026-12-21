@@ -4,7 +4,7 @@ import { Header } from '../components/Header';
 import { Backs, HandCard, MiniRow, PileCard } from '../components/PlayingCard';
 import { send, type NetState } from '../net';
 import { clock, plural } from '../format';
-import { ROUNDS, card, handPoints, hasJoker, meldType, slotDefs, sortHand, type CardId } from '../../shared/cards';
+import { ROUNDS, card, handPoints, hasJoker, jokerCount, meldType, slotDefs, sortHand, type CardId } from '../../shared/cards';
 import type { GameView, Meld, PlayerView } from '../../shared/game';
 import { BOT_BUY_DELAY_MS, type RoomView } from '../../shared/protocol';
 
@@ -106,7 +106,7 @@ export function Table({ net, room, game }: { net: NetState; room: RoomView; game
   const selType = selected.length ? meldType(selected) : null;
   const selJ = hasJoker(selected);
   const freeSlot = (() => {
-    if (!selType) return -1;
+    if (!selType || jokerCount(selected) > 1) return -1;
     const free = defs.map((d, i) => ({ d, i })).filter((x) => !staged[x.i] && x.d.type === selType && (x.d.joker || !selJ));
     free.sort((a, b) => Number(a.d.joker) - Number(b.d.joker));
     return free.length ? free[0].i : -1;
@@ -196,6 +196,7 @@ export function Table({ net, room, game }: { net: NetState; room: RoomView; game
     hint = drew ? 'Complète les combinaisons posées si tu peux, puis défausse une carte. Ta dernière carte fermera le jeu.' : 'Ton objectif est posé : complète les combinaisons de la table à ton tour.';
   } else {
     if (selected.length && !selType) status = 'Ni une suite (4 cartes ou plus), ni un brelan (3 ou 4 cartes)';
+    else if (selected.length && jokerCount(selected) > 1) status = 'Un seul joker par combinaison';
     else if (selected.length && freeSlot < 0) status = selJ ? (selType === 'suite' ? 'Suite avec joker : une suite doit rester sans joker' : 'Brelan avec joker : la place joker est déjà prise') : 'Plus de place pour ce type de combinaison';
     else if (selected.length) status = (selType === 'suite' ? 'Suite' : 'Brelan') + (selJ ? ' avec joker' : ' sans joker') + ' : prêt à valider';
     else if (canDraw) status = 'Commence par piocher';
@@ -343,7 +344,7 @@ export function Table({ net, room, game }: { net: NetState; room: RoomView; game
                   <div key={i} style={{ boxSizing: 'border-box', minHeight: 112, padding: 'var(--space-3) var(--space-4)', borderRadius: 'var(--radius-md)', display: 'flex', flexDirection: 'column', gap: 'var(--space-2)', ...(g ? { background: 'var(--bg-accent-subtle)' } : { border: '1.5px dashed var(--border-control)' }) }}>
                     <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'baseline', gap: 'var(--space-2)' }}>
                       <span className="label" style={{ fontSize: 14, color: 'var(--fg-1)' }}>{d.type === 'suite' ? 'Suite' : 'Brelan'}</span>
-                      <span className="xs" style={{ color: 'var(--fg-2)' }}>{d.joker ? 'joker autorisé' : 'sans joker'}</span>
+                      <span className="xs" style={{ color: 'var(--fg-2)' }}>{d.joker ? '1 joker autorisé' : 'sans joker'}</span>
                     </div>
                     {g ? (
                       <>
@@ -383,7 +384,7 @@ export function Table({ net, room, game }: { net: NetState; room: RoomView; game
                 );
               })}
             </ol>
-            <span className="xs" style={{ color: 'var(--fg-3)' }}>Suite : 4 cartes ou plus qui se suivent, même couleur. Brelan : 3 ou 4 cartes de même valeur, couleurs différentes. Une combinaison de chaque type reste sans joker.</span>
+            <span className="xs" style={{ color: 'var(--fg-3)' }}>Suite : 4 cartes ou plus qui se suivent, même couleur. Brelan : 3 ou 4 cartes de même valeur, couleurs différentes. Un joker au plus par combinaison ; une combinaison de chaque type reste sans joker.</span>
           </section>
 
           {game.roundIdx > 0 && (

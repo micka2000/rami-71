@@ -2,7 +2,7 @@
 // Pur et synchrone : le serveur l'appelle, les tests aussi.
 
 import {
-  type CardId, type MeldType, ROUNDS, card, fullDeck, handPoints, arrangeMeld, checkObjective,
+  type CardId, type MeldType, ROUNDS, card, fullDeck, handPoints, arrangeMeld, checkObjective, hasJoker, jokerCount,
   isBrelan, arrangeSuite,
 } from './cards';
 
@@ -212,15 +212,33 @@ export function lay(g: Game, pid: string, groups: CardId[][], now: number) {
   if (!p.hand.length) endRound(g, pid, now);
 }
 
+/**
+ * Pourquoi ces cartes ne peuvent pas compléter cette combinaison, ou null si c'est permis.
+ * Jokers : un seul par combinaison, et pour chaque type, une combinaison de l'objectif du joueur
+ * qui l'a posée reste vierge (sans joker) jusqu'à la fin de la manche.
+ */
+export function addError(g: Game, m: Meld, ids: CardId[]): string | null {
+  if (!ids.length) return 'Sélectionne au moins une carte.';
+  const next = m.cards.concat(ids);
+  const ok = m.type === 'suite' ? !!arrangeSuite(next) : isBrelan(next);
+  if (!ok) return m.type === 'suite' ? 'Ces cartes ne prolongent pas cette suite.' : 'Ces cartes ne complètent pas ce brelan.';
+  const jk = jokerCount(ids);
+  if (!jk) return null;
+  const kind = m.type === 'suite' ? 'suite' : 'brelan';
+  if (jk > 1 || hasJoker(m.cards)) return `Un seul joker par combinaison : ce${kind === 'suite' ? 'tte' : ''} ${kind} en a déjà un.`;
+  const otherClean = g.melds.some((x) => x !== m && x.owner === m.owner && x.type === m.type && !hasJoker(x.cards));
+  if (!otherClean) return `Ce${kind === 'suite' ? 'tte' : ''} ${kind} doit rester sans joker jusqu’à la fin de la manche.`;
+  return null;
+}
+
 export function addToMeld(g: Game, pid: string, meldId: string, ids: CardId[], now: number) {
   requireTurn(g, pid, 'play');
   const p = seat(g, pid);
   if (!p.laid) fail('Pose d’abord ton objectif avant de compléter les combinaisons.');
-  if (!ids.length) fail('Sélectionne au moins une carte.');
   const m = g.melds.find((x) => x.id === meldId) ?? fail('Combinaison introuvable.');
+  const err = addError(g, m, ids);
+  if (err) fail(err);
   const next = m.cards.concat(ids);
-  const ok = m.type === 'suite' ? !!arrangeSuite(next) : isBrelan(next);
-  if (!ok) fail(m.type === 'suite' ? 'Ces cartes ne prolongent pas cette suite.' : 'Ces cartes ne complètent pas ce brelan.');
   removeFromHand(p, ids);
   m.cards = arrangeMeld(m.type, next);
   const owner = g.players.find((x) => x.id === m.owner);

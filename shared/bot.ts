@@ -1,8 +1,8 @@
 // Joueur automatique, pour tester le jeu seul. Stratégie simple mais complète :
 // chercher l'objectif dans sa main, le poser, compléter les combinaisons, défausser la carte la moins utile.
 
-import { type CardId, type RoundDef, ROUNDS, card, checkObjective, arrangeSuite, isBrelan, RANKS, SUITS } from './cards';
-import { type Game, draw, lay, addToMeld, discard, buy } from './game';
+import { type CardId, type RoundDef, ROUNDS, card, checkObjective, RANKS, SUITS } from './cards';
+import { type Game, addError, draw, lay, addToMeld, discard, buy } from './game';
 
 const POS: Record<string, number> = Object.fromEntries(RANKS.map((r, i) => [r, i + 1]));
 
@@ -128,7 +128,7 @@ export function botStep(g: Game, botId: string, now: number): boolean {
     while (added && p.hand.length > 1 && g.status === 'playing') {
       added = false;
       for (const id of p.hand.slice()) {
-        const m = g.melds.find((x) => (x.type === 'suite' ? !!arrangeSuite([...x.cards, id]) : isBrelan([...x.cards, id])));
+        const m = g.melds.find((x) => addError(g, x, [id]) === null);
         if (m) {
           addToMeld(g, botId, m.id, [id], now);
           added = true;

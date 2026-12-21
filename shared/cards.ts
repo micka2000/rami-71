@@ -175,8 +175,13 @@ export function slotDefs(round: RoundDef): SlotDef[] {
   return out;
 }
 
+export function jokerCount(ids: CardId[]): number {
+  return ids.filter((id) => card(id).joker).length;
+}
+
 /** Vérifie qu'un ensemble de combinaisons remplit l'objectif de la manche. Renvoie un message d'erreur ou null. */
 export function checkObjective(round: RoundDef, groups: CardId[][]): string | null {
+  if (groups.some((g) => jokerCount(g) > 1)) return 'Un seul joker par combinaison.';
   const count = { suite: 0, brelan: 0 };
   const clean = { suite: 0, brelan: 0 };
   for (const g of groups) {
