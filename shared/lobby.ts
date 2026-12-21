@@ -216,9 +216,12 @@ export class Lobby {
         this.addBot(room);
         break;
       case 'removeBot': {
-        if (!isHost) fail('Seul l’hôte peut retirer des bots.');
+        if (!isHost) fail('Seul l’hôte peut retirer un joueur.');
         if (room.game) fail('La partie est en cours.');
-        room.members = room.members.filter((x) => !(x.bot && x.id === msg.id));
+        // Un bot, ou un joueur déconnecté qui bloquerait sa place ; jamais un joueur en ligne ni l'hôte.
+        room.members = room.members.filter(
+          (x) => !(x.id === msg.id && x.id !== room.hostId && (x.bot || x.clients.size === 0)),
+        );
         break;
       }
       case 'nudge': {

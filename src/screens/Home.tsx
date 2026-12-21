@@ -245,7 +245,7 @@ function RoomPanel({ room }: { room: RoomView }) {
               <span className="xs" style={{ color: 'var(--fg-2)' }}>{p.bot ? 'Bot' : p.host ? 'Hôte' : presence(p)}</span>
             </div>
             <Badge variant={p.bot ? 'olive' : p.ready ? 'blue' : 'outline'}>{p.bot ? 'Prêt' : p.ready ? 'Prêt' : 'En attente'}</Badge>
-            {p.bot && isHost && <TextButton size="sm" color="ink" icon="close" aria-label={`Retirer ${p.name}`} onClick={() => send({ type: 'removeBot', id: p.id })}>Retirer</TextButton>}
+            {(p.bot || !p.connected) && !p.host && isHost && <TextButton size="sm" color="ink" icon="close" aria-label={`Retirer ${p.name}`} onClick={() => send({ type: 'removeBot', id: p.id })}>Retirer</TextButton>}
           </li>
         ))}
         {Array.from({ length: free }, (_, i) => (
