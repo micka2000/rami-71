@@ -8,6 +8,17 @@ export interface Release {
 
 export const RELEASES: Release[] = [
   {
+    version: '0.7.7',
+    date: '21 déc. 2026',
+    title: 'Une table plus lisible',
+    changes: [
+      'Sur téléphone, le coût d’un achat s’affiche en premier : une carte cachée en plus, et tes achats restants.',
+      'Le nombre de combinaisons posées est indiqué, et tu vois à qui est chacune.',
+      'Le joueur d’en face a le même cadre que les autres.',
+      'Classement mieux aligné et « Détail » plus facile à toucher sur téléphone.',
+    ],
+  },
+  {
     version: '0.7.6',
     date: '21 déc. 2026',
     title: 'Plus rapide, sans Google',
