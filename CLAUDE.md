@@ -2,7 +2,7 @@
 
 This file provides guidance to Claude Code (claude.ai/code) when working with code in this repository.
 
-Rami 71 : jeu de cartes multijoueur (4 joueurs, 7 manches) en React + Vite + TypeScript, sans serveur, publié sur GitHub Pages (https://micka2000.github.io/rami-71/). Contexte produit, public et principes dans `PRODUCT.md`. Règles du jeu implémentées et hypothèses ouvertes dans `README.md`.
+Rami 71 : jeu de cartes multijoueur (4 joueurs, 7 manches) en React + Vite + TypeScript, sans serveur, publié sur GitHub Pages (https://micka2000.github.io/rami-71/). Contexte produit, public et principes dans `PRODUCT.md`. Règles du jeu, cas particuliers et points ouverts dans `REGLES.md` (la référence).
 
 ## Commandes
 
@@ -38,7 +38,7 @@ En `npm run dev` uniquement (absents du build), `window.__rami` permet d'atteind
 - **Design system.** MBDS est copié dans `src/ds/mbds/` et ne se modifie jamais à la main. Les surcharges vont dans `src/styles.css` (c'est là, par exemple, que sont déclarées les polices WOFF2 de `src/assets/fonts/`). L'import Google Fonts de MBDS est retiré au build par un petit plugin dans `vite.config.ts`. Les maquettes de référence sont dans `design/*.dc.html`.
 - **Ordinateur et téléphone sont deux cibles de référence.** Tout changement d'interface se vérifie dans le navigateur à 1440×1000 et à 390×844 (pas de défilement horizontal, cibles tactiles de 44 px sur téléphone, main du joueur visible).
 - **Textes.** Interface en français, tutoiement, phrases courtes, vocabulaire du jeu : salle, hôte, manche, objectif, suite, brelan, joker, pioche, défausse, achat, poser, fermer le jeu.
-- **Règles du jeu.** Avant de coder un changement de règle, reformuler sa compréhension et la faire valider ; ensuite mettre à jour le moteur, les bots, les tests, le README et la fenêtre « Règles » de `src/components/Header.tsx`.
+- **Règles du jeu.** Avant de coder un changement de règle, reformuler sa compréhension et la faire valider ; ensuite mettre à jour le moteur, les bots, les tests, `REGLES.md` et la fenêtre « Règles » de `src/components/Header.tsx`.
 - **Versions.** Chaque version qui change le jeu ajoute une entrée en tête de `RELEASES` dans `src/changelog.ts` (écrite pour les joueurs) et met à jour `version` dans `package.json`.
 - **Mise en ligne.** Chaque push sur `main` lance les tests puis publie le site (`.github/workflows/pages.yml`) : ne pas pousser sans accord explicite.
 - **Revues de design.** Les critiques et audits Impeccable sont enregistrés dans `.impeccable/` ; `PRODUCT.md` est lu par Impeccable et par les skills design de gstack.
