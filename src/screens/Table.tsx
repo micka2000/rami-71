@@ -369,10 +369,10 @@ export function Table({ net, room, game }: { net: NetState; room: RoomView; game
                 <SideSeat room={room} p={at(1)} active={game.activeId === at(1).id} side="left" move={lastMove(game, at(1), now)} />
 
                 <div className="table-center">
-                  <div style={{ width: '100%', display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 'var(--space-3)' }}>
+                  <div className="melds-zone">
                     {game.melds.length > 0 && <span className="label on-felt">Combinaisons posées</span>}
                     {game.melds.length === 0 && !(canDraw && !coached) && <span className="xs on-felt melds-empty">Les combinaisons posées apparaîtront ici</span>}
-                    <div style={{ display: 'flex', flexWrap: 'wrap', justifyContent: 'center', gap: 'var(--space-3) var(--space-6)' }}>
+                    <div className="melds" tabIndex={game.melds.length > 0 ? 0 : -1} aria-label="Combinaisons posées sur la table">
                       {game.melds.map((m) => {
                         const owner = m.owner === room.you ? 'Toi' : (room.players.find((p) => p.id === m.owner)?.name ?? '?');
                         const inner = <><MiniRow ids={m.cards} /><span className="xs on-felt">{owner}</span></>;

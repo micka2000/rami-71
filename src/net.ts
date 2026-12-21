@@ -406,6 +406,19 @@ if (import.meta.env.DEV) {
     peer: () => peer,
     onVisible,
     /** Termine la manche (ou la partie avec final=true), gagnée par le joueur d'indice `winner` (-1 : personne). */
+    // Remplit la table de combinaisons factices (taille de la zone, défilement).
+    fillMelds: (count = 8) => {
+      const l = lobby as unknown as { rooms: Map<string, { game: Game | null }>; broadcast: (r: unknown) => void } | null;
+      const room = l ? [...l.rooms.values()][0] : null;
+      const g = room?.game;
+      if (!l || !room || !g) return 'pas de partie';
+      for (let i = 0; i < count; i++) {
+        const p = g.players[i % g.players.length];
+        g.melds.push({ id: `fake${i}`, owner: p.id, type: 'suite', cards: p.hand.slice(0, 4 + (i % 3)) });
+      }
+      l.broadcast(room);
+      return g.melds.length;
+    },
     endRound: (final = false, winner = 1) => {
       const l = lobby as unknown as { rooms: Map<string, { game: Game | null }>; broadcast: (r: unknown) => void } | null;
       const room = l ? [...l.rooms.values()][0] : null;

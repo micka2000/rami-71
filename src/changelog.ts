@@ -13,6 +13,7 @@ export const RELEASES: Release[] = [
     title: 'Des sons, et un vrai écran de fin',
     changes: [
       'Effets sonores : pioche, défausse, pose, achat, ton tour et fin de manche. Un bouton les coupe.',
+      'Les combinaisons posées défilent dans leur propre zone : la table ne grandit plus, ta main ne bouge plus et tu n’as plus à faire défiler la page pour jouer.',
       'Sur téléphone, ta main reste toujours visible au-dessus des boutons, même quand la table se remplit.',
       'Fin de manche : le classement, ce que tu as marqué et ta place, en une phrase.',
       'Fin de partie : un classement final, et « Rejouer avec cette table » pour l’hôte.',
