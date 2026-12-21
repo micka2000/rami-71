@@ -8,6 +8,15 @@ export interface Release {
 
 export const RELEASES: Release[] = [
   {
+    version: '0.7.2',
+    date: '21 déc. 2026',
+    title: 'Plus de place bloquée dans la salle',
+    changes: [
+      'Si un joueur se déconnecte avant le lancement, l’hôte peut maintenant libérer sa place avec « Retirer ».',
+      'Les annonces, comme le début d’une manche, restent affichées le temps de les lire.',
+    ],
+  },
+  {
     version: '0.7.1',
     date: '21 déc. 2026',
     title: 'Plus confortable au doigt',
