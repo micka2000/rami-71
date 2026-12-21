@@ -14,6 +14,11 @@ function randomHex(n: number): string {
   return Array.from(randomBytes(n), (b) => b.toString(16).padStart(2, '0')).join('');
 }
 
+/** Messages par seconde au-delà desquels un client est ignoré : un invité ne peut pas saturer l'hôte. */
+const MSG_PER_SECOND = 20;
+/** Délai minimal entre deux relances du même joueur par le même joueur (comme dans l'interface). */
+const NUDGE_COOLDOWN_MS = 30_000;
+
 const BOT_NAMES = ['Nadia', 'Karim', 'Léo', 'Inès', 'Hugo', 'Yasmine'];
 
 export interface Client {
@@ -62,6 +67,8 @@ export class Lobby {
   private sessions = new Map<string, Session>();
   private clientSecret = new Map<Client, string>();
   private buyableSeen = new Map<string, { key: string | null; at: number }>();
+  private rate = new WeakMap<Client, { start: number; count: number }>();
+  private nudgedAt = new Map<string, number>();
 
   private now: () => number;
   private codeGen?: () => string;
@@ -116,7 +123,14 @@ export class Lobby {
     this.broadcast(room);
   }
 
-  handle(client: Client, msg: ClientMsg) {
+  handle(client: Client, raw: unknown) {
+    // Les invités sont des pairs non fiables : forme du message et débit vérifiés avant tout.
+    if (!raw || typeof raw !== 'object' || typeof (raw as { type?: unknown }).type !== 'string') return;
+    const t = this.now();
+    const r = this.rate.get(client);
+    if (!r || t - r.start >= 1000) this.rate.set(client, { start: t, count: 1 });
+    else if (++r.count > MSG_PER_SECOND) return;
+    const msg = raw as ClientMsg;
     const secret = this.clientSecret.get(client);
     const s = secret ? this.sessions.get(secret) : undefined;
     if (msg.type === 'hello') return this.connect(client, String(msg.secret).slice(0, 64), msg.name);
@@ -216,16 +230,23 @@ export class Lobby {
         this.addBot(room);
         break;
       case 'removeBot': {
+        // Avant le lancement, l'hôte retire n'importe quel joueur sauf lui-même : bot, place fantôme ou inconnu.
         if (!isHost) fail('Seul l’hôte peut retirer un joueur.');
         if (room.game) fail('La partie est en cours.');
-        // Un bot, ou un joueur déconnecté qui bloquerait sa place ; jamais un joueur en ligne ni l'hôte.
-        room.members = room.members.filter(
-          (x) => !(x.id === msg.id && x.id !== room.hostId && (x.bot || x.clients.size === 0)),
-        );
+        const target = room.members.find((x) => x.id === msg.id && x.id !== room.hostId);
+        if (!target) return;
+        const session = target.bot ? undefined : [...this.sessions.values()].find((x) => x.id === target.id && x.room === room.code);
+        for (const c of target.clients) c.send({ type: 'error', message: 'L’hôte t’a retiré de la salle.' });
+        if (session) return this.leave(session);
+        for (const c of target.clients) c.send({ type: 'room', room: null });
+        room.members = room.members.filter((x) => x !== target);
         break;
       }
       case 'nudge': {
         const target = room.members.find((x) => x.id === msg.target);
+        const key = `${s.id}>${msg.target}`;
+        if (now - (this.nudgedAt.get(key) ?? -Infinity) < NUDGE_COOLDOWN_MS) return;
+        this.nudgedAt.set(key, now);
         if (target) for (const c of target.clients) c.send({ type: 'nudged', from: me.name });
         return;
       }

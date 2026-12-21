@@ -105,7 +105,7 @@ function receive(msg: ServerMsg) {
     case 'error':
       // Refus d'entrer dans une salle (complète, déjà commencée) : affiché sous le champ du code.
       if (state.role === 'guest' && !state.room) set({ joinError: msg.message });
-      else notify({ variant: 'ink', title: msg.message });
+      else notify({ variant: 'sky', title: msg.message });
       break;
     case 'nudged':
       notify({ variant: 'olive', title: `${msg.from} te relance`, message: `${msg.from} attend que tu sois prêt pour lancer la partie.` });
@@ -180,7 +180,7 @@ function startHost(first: ClientMsg, restore?: { code: string; snapshot: string;
   p.on('connection', (c) => {
     const client: Client = { send: (m) => { if (c.open) c.send(m); } };
     guests.add(c);
-    c.on('data', (d) => lobby?.handle(client, d as ClientMsg));
+    c.on('data', (d) => lobby?.handle(client, d));
     const gone = () => { guests.delete(c); lobby?.disconnect(client); };
     c.on('close', gone);
     c.on('error', gone);

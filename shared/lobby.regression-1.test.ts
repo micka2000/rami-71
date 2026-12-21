@@ -18,7 +18,7 @@ function client() {
 }
 
 describe('salle : place d’un joueur déconnecté', () => {
-  it('l’hôte retire un joueur déconnecté, mais pas un joueur en ligne', () => {
+  it('l’hôte retire un joueur déconnecté, un joueur en ligne (prévenu), jamais lui-même', () => {
     const lobby = new Lobby();
     const [host, bob, cleo] = ['Ana', 'Bob', 'Cléo'].map((n) => {
       const c = client();
@@ -39,6 +39,16 @@ describe('salle : place d’un joueur déconnecté', () => {
     expect(host.room!.players.map((p) => p.id)).not.toContain(bobId);
 
     lobby.handle(host, { type: 'removeBot', id: cleoId });
-    expect(host.room!.players.map((p) => p.id)).toContain(cleoId);
+    expect(host.room!.players.map((p) => p.id)).not.toContain(cleoId);
+    expect(cleo.room).toBeNull();
+    expect(cleo.errors.at(-1)).toMatch(/retiré/);
+
+    lobby.handle(host, { type: 'removeBot', id: host.room!.you });
+    expect(host.room!.players.map((p) => p.id)).toContain(host.room!.you);
+
+    lobby.handle(bob, { type: 'join', code });
+    lobby.handle(host, { type: 'start' });
+    lobby.handle(cleo, { type: 'join', code });
+    expect(host.room!.players).toHaveLength(2);
   });
 });
