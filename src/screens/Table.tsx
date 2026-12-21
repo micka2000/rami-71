@@ -332,7 +332,7 @@ export function Table({ net, room, game }: { net: NetState; room: RoomView; game
   const actionBar = (
     <section aria-label="Actions du tour" className="action-bar">
       <div className="action-bar__text">
-        <span className="turn-chip"><Badge variant={myTurn ? 'olive' : 'outline'}>{myTurn ? 'À toi de jouer' : `Tour de ${active.name}`}</Badge></span>
+        {status !== `Au tour de ${active.name}` && <span className="turn-chip"><Badge variant={myTurn ? 'olive' : 'outline'}>{myTurn ? 'À toi de jouer' : `Tour de ${active.name}`}</Badge></span>}
         <span className="label" role="status" style={{ color: 'var(--fg-accent)', fontSize: 15 }}>{status}</span>
         {hint && <span className="sm action-bar__hint" style={{ color: 'var(--fg-2)' }}>{hint}</span>}
         {!me.laid && staged.some(Boolean) && (
