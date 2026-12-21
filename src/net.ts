@@ -175,6 +175,12 @@ function startGuest(code: string, isRetry = false) {
     if (peer !== p) return;
     const c = p.connect(PEER_PREFIX + code, { reliable: true, serialization: 'json' });
     conn = c;
+    // Sans réponse, les deux réseaux bloquent sans doute la connexion directe : le dire au lieu d'attendre indéfiniment.
+    if (!everConnected) setTimeout(() => {
+      if (conn !== c || everConnected || peer !== p) return;
+      notify({ variant: 'ink', title: 'Impossible de joindre l’hôte', message: 'Vos deux réseaux bloquent la connexion directe (fréquent en 4G/5G ou au travail). Essayez tous les deux en Wi-Fi.' });
+      teardown();
+    }, 20000);
     c.on('open', () => {
       everConnected = true;
       lostRetries = 0;

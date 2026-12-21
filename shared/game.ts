@@ -30,6 +30,8 @@ export interface Meld {
 export interface LogLine {
   at: number;
   text: string;
+  /** Joueur qui a fait le coup, pour l'afficher à côté de son siège. */
+  who?: string;
 }
 
 export interface Game {
@@ -99,8 +101,8 @@ export function newGame(players: { id: string; name: string }[], opts: { timer: 
   return g;
 }
 
-function log(g: Game, now: number, text: string) {
-  g.log.unshift({ at: now, text });
+function log(g: Game, now: number, text: string, who?: string) {
+  g.log.unshift(who ? { at: now, text, who } : { at: now, text });
   if (g.log.length > LOG_MAX) g.log.length = LOG_MAX;
 }
 
@@ -163,7 +165,7 @@ export function draw(g: Game, pid: string, source: 'deck' | 'discard', now: numb
     const top = g.discard.pop() ?? fail('La défausse est vide.');
     p.hand.push(top);
     if (g.buyable?.card === top) g.buyable = null;
-    log(g, now, `${p.name} a pris le ${card(top).short} dans la défausse`);
+    log(g, now, `${p.name} a pris le ${card(top).short} dans la défausse`, p.id);
   } else {
     const c = takeFromDeck(g, rng);
     if (!c) {
@@ -172,7 +174,7 @@ export function draw(g: Game, pid: string, source: 'deck' | 'discard', now: numb
       return;
     }
     p.hand.push(c);
-    log(g, now, g.buyable ? `${p.name} pioche dans le paquet, le ${card(g.buyable.card).short} reste à acheter` : `${p.name} a pioché une carte`);
+    log(g, now, g.buyable ? `${p.name} pioche dans le paquet, le ${card(g.buyable.card).short} reste à acheter` : `${p.name} a pioché une carte`, p.id);
   }
   g.phase = 'play';
 }
@@ -190,7 +192,7 @@ export function buy(g: Game, pid: string, now: number, rng: Rng = Math.random) {
   if (extra) p.hand.push(extra);
   p.achats--;
   g.buyable = null;
-  log(g, now, `${p.name} a acheté le ${card(bought).short}, ${plural(p.achats, 'achat')} restant${p.achats > 1 ? 's' : ''}`);
+  log(g, now, `${p.name} a acheté le ${card(bought).short}, ${plural(p.achats, 'achat')} restant${p.achats > 1 ? 's' : ''}`, p.id);
 }
 
 export function lay(g: Game, pid: string, groups: CardId[][], now: number) {
@@ -206,7 +208,7 @@ export function lay(g: Game, pid: string, groups: CardId[][], now: number) {
     g.melds.push({ id: `m${++g.meldSeq}`, owner: pid, type, cards: arrangeMeld(type, grp) });
   }
   p.laid = true;
-  log(g, now, `${p.name} a posé son objectif : ${def.goal}`);
+  log(g, now, `${p.name} a posé son objectif : ${def.goal}`, p.id);
   if (!p.hand.length) endRound(g, pid, now);
 }
 
@@ -222,7 +224,7 @@ export function addToMeld(g: Game, pid: string, meldId: string, ids: CardId[], n
   removeFromHand(p, ids);
   m.cards = arrangeMeld(m.type, next);
   const owner = g.players.find((x) => x.id === m.owner);
-  log(g, now, `${p.name} a ajouté ${ids.map((id) => card(id).short).join(' ')} ${owner?.id === pid ? 'à sa combinaison' : `à la combinaison de ${owner?.name ?? '?'}`}`);
+  log(g, now, `${p.name} a ajouté ${ids.map((id) => card(id).short).join(' ')} ${owner?.id === pid ? 'à sa combinaison' : `à la combinaison de ${owner?.name ?? '?'}`}`, p.id);
   if (!p.hand.length) endRound(g, pid, now);
 }
 
@@ -234,11 +236,11 @@ export function discard(g: Game, pid: string, id: CardId, now: number) {
   g.discard.push(id);
   g.buyable = { card: id, from: pid };
   if (!p.hand.length) {
-    log(g, now, `${p.name} ferme le jeu avec le ${card(id).short}`);
+    log(g, now, `${p.name} ferme le jeu avec le ${card(id).short}`, p.id);
     endRound(g, pid, now);
     return;
   }
-  log(g, now, `${p.name} a défaussé le ${card(id).short}`);
+  log(g, now, `${p.name} a défaussé le ${card(id).short}`, p.id);
   g.active = (g.active + 1) % g.players.length;
   g.phase = 'draw';
   g.turnEndsAt = g.timer ? now + TURN_SECONDS * 1000 : null;

@@ -1,23 +1,35 @@
-import { Avatar, Badge, TextButton } from '../ds';
+import { useState } from 'react';
+import { Avatar, Badge, FilledButton, Modal, TextButton } from '../ds';
 import { send, type NetState } from '../net';
+import { ROUNDS } from '../../shared/cards';
 
 const ISSUES_URL = 'https://github.com/micka2000/rami-71/issues/new';
 
 /** En-tête partagé : marque, salle, connexion, joueurs, actions. */
 export function Header({ net, context }: { net: NetState; context: string }) {
   const room = net.room;
+  const [confirm, setConfirm] = useState(false);
+  const [rules, setRules] = useState(false);
+  const host = net.role === 'host';
+  const inGame = room?.status === 'game';
+
   let conn = null;
   if (net.status === 'connecting') conn = <Badge variant="outline">Connexion…</Badge>;
   else if (net.status === 'closed') conn = <Badge variant="outline">Hôte injoignable, reconnexion…</Badge>;
-  else if (net.role === 'host') conn = <Badge variant="live">Tu héberges la salle</Badge>;
+  else if (host) conn = <Badge variant="blue">Tu héberges la salle</Badge>;
   else if (net.role === 'guest') conn = <Badge variant="live">{net.latency !== null ? `Connecté · ${net.latency} ms` : 'Connecté'}</Badge>;
 
   const bugUrl = `${ISSUES_URL}?title=${encodeURIComponent('Bug : ')}&body=${encodeURIComponent(
     `Ce qui s’est passé :\n\nCe que j’attendais :\n\n---\n${context}${room ? ` · salle ${room.code}` : ''} · ${navigator.userAgent}`,
   )}`;
 
+  function leave() {
+    setConfirm(false);
+    send({ type: 'leave' });
+  }
+
   return (
-    <header style={{ width: '100%', minHeight: 72, boxSizing: 'border-box', padding: 'var(--space-3) var(--space-8)', display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: 'var(--space-4) var(--space-6)', background: 'var(--bg-surface)', borderBottom: '1px solid var(--border-subtle)', color: 'var(--fg-1)', fontFamily: 'var(--font-body)' }}>
+    <header className="app-header" style={{ width: '100%', minHeight: 72, boxSizing: 'border-box', padding: 'var(--space-3) var(--space-8)', display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: 'var(--space-4) var(--space-6)', background: 'var(--bg-surface)', borderBottom: '1px solid var(--border-subtle)', color: 'var(--fg-1)', fontFamily: 'var(--font-body)' }}>
       <div style={{ display: 'flex', alignItems: 'center', gap: 'var(--space-3)' }}>
         <span aria-hidden="true" style={{ width: 40, height: 40, display: 'flex', alignItems: 'center', justifyContent: 'center', background: 'var(--color-blue)', color: 'var(--color-white)', fontFamily: 'var(--font-display)', fontWeight: 800, fontSize: 18, letterSpacing: '-0.03em' }}>71</span>
         <span className="h4" style={{ margin: 0 }}>Rami 71</span>
@@ -27,14 +39,40 @@ export function Header({ net, context }: { net: NetState; context: string }) {
       <div style={{ flex: '1 1 0', minWidth: 0 }} />
       {conn}
       {room && (
-        <div style={{ display: 'flex', gap: 'var(--space-1)' }}>
+        <div className="hdr-avatars" style={{ display: 'flex', gap: 'var(--space-1)' }}>
           {room.players.map((p) => <Avatar key={p.id} name={p.name} size={32} />)}
         </div>
       )}
-      <div style={{ display: 'flex', gap: 'var(--space-1)' }}>
+      <div style={{ display: 'flex', flexWrap: 'wrap', gap: 'var(--space-1)' }}>
+        <TextButton size="sm" color="ink" onClick={() => setRules(true)}>Règles</TextButton>
         <TextButton size="sm" color="ink" href={bugUrl} target="_blank" rel="noopener">Signaler un bug</TextButton>
-        {room && <TextButton size="sm" color="ink" icon="close" onClick={() => send({ type: 'leave' })}>Quitter</TextButton>}
+        {room && <TextButton size="sm" color="ink" icon="close" onClick={() => setConfirm(true)}>Quitter</TextButton>}
       </div>
+
+      <Modal open={confirm} onClose={() => setConfirm(false)} title={host ? 'Fermer la salle ?' : 'Quitter la salle ?'}
+        footer={<>
+          <TextButton color="ink" onClick={() => setConfirm(false)}>Rester</TextButton>
+          <FilledButton onClick={leave}>{host ? 'Fermer la salle' : 'Quitter'}</FilledButton>
+        </>}>
+        <p className="md" style={{ margin: 0 }}>
+          {host
+            ? `Tu héberges la salle ${room?.code ?? ''} : si tu pars, ${inGame ? 'la partie s’arrête' : 'la salle se ferme'} pour tout le monde.`
+            : inGame ? 'Tu quittes la partie en cours. Ta place reste vide jusqu’à la fin.' : `Tu quittes la salle ${room?.code ?? ''}.`}
+        </p>
+      </Modal>
+
+      <Modal open={rules} onClose={() => setRules(false)} title="Règles du Rami 71"
+        footer={<FilledButton onClick={() => setRules(false)}>J’ai compris</FilledButton>}>
+        <ul className="rules sm">
+          <li>7 manches, chacune avec un objectif à poser : {ROUNDS.map((r) => r.goal).join(' ; ')}.</li>
+          <li><strong>Suite</strong> : 4 cartes ou plus qui se suivent, même couleur. <strong>Brelan</strong> : 3 ou 4 cartes de même valeur.</li>
+          <li>À ton tour : pioche dans le paquet ou prends la défausse, pose si tu peux, puis défausse une carte.</li>
+          <li>Pour chaque type de l’objectif, une combinaison reste sans joker. Un joker ne se défausse pas.</li>
+          <li><strong>Acheter</strong> : hors de ton tour, prends la carte défaussée avec une carte du paquet. 3 achats par manche.</li>
+          <li>Objectif posé, tu peux compléter toutes les combinaisons de la table. Vider ta main termine la manche.</li>
+          <li>Points restants en main : as et figures 10, joker 50, les autres à leur valeur. Le total le plus bas gagne.</li>
+        </ul>
+      </Modal>
     </header>
   );
 }

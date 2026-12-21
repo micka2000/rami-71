@@ -5,7 +5,7 @@ import {
   type Game, GameError, newGame, draw, buy, lay, addToMeld, discard, expireTurn, setNextReady, viewFor,
 } from './game';
 import { botStep, botBuy } from './bot';
-import { MAX_PLAYERS, type ChatLine, type ClientMsg, type RoomView, type Rules, type ServerMsg } from './protocol';
+import { BOT_BUY_DELAY_MS, BOT_STEP_GAP_MS, MAX_PLAYERS, type ChatLine, type ClientMsg, type RoomView, type Rules, type ServerMsg } from './protocol';
 
 function randomBytes(n: number): Uint8Array {
   return globalThis.crypto.getRandomValues(new Uint8Array(n));
@@ -340,18 +340,19 @@ export class Lobby {
         if (changed) this.broadcast(room);
         return;
       }
-      // Achats : on laisse 2,5 s aux humains avant qu'un bot achète la carte.
+      // Achats : on laisse du temps aux humains avant qu'un bot achète la carte.
       const key = g.buyable ? `${g.buyable.card}/${g.log.length}` : null;
       const seen = this.buyableSeen.get(room.code);
       if (key !== seen?.key) this.buyableSeen.set(room.code, { key, at: now });
-      else if (key && now - seen.at >= 2500) {
+      else if (key && now - seen.at >= BOT_BUY_DELAY_MS) {
         for (const b of bots) if (botBuy(g, b.id, now)) {
           this.broadcast(room);
           return;
         }
       }
       const active = g.players[g.active]?.id;
-      if (bots.some((b) => b.id === active) && botStep(g, active, now)) this.broadcast(room);
+      const quiet = now - (g.log[0]?.at ?? 0) >= BOT_STEP_GAP_MS;
+      if (quiet && bots.some((b) => b.id === active) && botStep(g, active, now)) this.broadcast(room);
     } catch (e) {
       console.error('bot', e);
     }
