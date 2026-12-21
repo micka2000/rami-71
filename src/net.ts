@@ -32,9 +32,13 @@ const ROLE_KEY = 'rami71.role';
 const SNAPSHOT_KEY = 'rami71.snapshot';
 const PEER_PREFIX = 'rami71-v1-';
 const CODE_CHARS = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+// Serveur relais (TURN), fourni au build : indispensable quand un joueur est sur réseau mobile.
+const TURN_URLS = (import.meta.env.VITE_TURN_URLS ?? '').split(',').map((u: string) => u.trim()).filter(Boolean);
+const ICE_SERVERS: RTCIceServer[] = [{ urls: 'stun:stun.l.google.com:19302' }, { urls: 'stun:stun.cloudflare.com:3478' }];
+if (TURN_URLS.length) ICE_SERVERS.push({ urls: TURN_URLS, username: import.meta.env.VITE_TURN_USERNAME, credential: import.meta.env.VITE_TURN_CREDENTIAL });
 const PEER_OPTIONS = {
   debug: 0 as const,
-  config: { iceServers: [{ urls: 'stun:stun.l.google.com:19302' }, { urls: 'stun:stun.cloudflare.com:3478' }] },
+  config: { iceServers: ICE_SERVERS },
 };
 
 function secret(): string {
