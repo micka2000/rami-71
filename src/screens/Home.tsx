@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { Avatar, Badge, FilledButton, OutlinedButton, Progress, Switch, TextButton, TextField, TonalButton } from '../ds';
 import { Header } from '../components/Header';
-import { notify, savedName, send, setName, type NetState } from '../net';
+import { clearJoinError, notify, savedName, send, setName, type NetState } from '../net';
 import { presence } from '../format';
 import { RELEASES, VERSION } from '../changelog';
 import { MAX_PLAYERS, type RoomView } from '../../shared/protocol';
@@ -71,7 +71,7 @@ export function Home({ net }: { net: NetState }) {
     <div className="page">
       <Header net={net} context="" />
       <main className="home-main" style={{ width: '100%', maxWidth: 1280, margin: '0 auto', boxSizing: 'border-box', padding: 'var(--space-16) var(--space-8)', display: 'flex', flexWrap: 'wrap', gap: 'var(--space-12)', alignItems: 'flex-start' }}>
-        <section style={{ flex: '1 1 440px', minWidth: 0, display: 'flex', flexDirection: 'column', gap: 'var(--space-4)', alignItems: 'flex-start' }}>
+        <section className="home-hero" style={{ flex: '1 1 440px', minWidth: 0, display: 'flex', flexDirection: 'column', gap: 'var(--space-4)', alignItems: 'flex-start' }}>
           <Badge variant="olive">{invited ? `Invitation · salle ${fromLink}` : `Bêta publique · v${VERSION}`}</Badge>
           <h1 className="display" style={{ margin: 0 }}>{invited ? 'On t’attend pour une partie de Rami 71.' : 'Rami 71, à plusieurs et en ligne.'}</h1>
           <p className="body" style={{ margin: 0, color: 'var(--fg-2)', maxWidth: 520 }}>{invited
@@ -98,12 +98,14 @@ export function Home({ net }: { net: NetState }) {
             <>
               <div style={{ display: 'flex', flexWrap: 'wrap', gap: 'var(--space-3)', alignItems: 'flex-start' }}>
                 <div style={{ flex: '1 1 220px', minWidth: 0 }}>
-                  <TextField label="Code de la salle" placeholder="RMI-XXXX" value={code} onChange={setCode}
+                  <TextField label="Code de la salle" placeholder="RMI-XXXX" value={code} onChange={(v: string) => { setCode(v); clearJoinError(); }}
                     error={!!net.joinError} errorText={net.joinError ?? undefined}
                     inputProps={{ autoCapitalize: 'characters', onKeyDown: onEnter }} />
                 </div>
                 <div style={{ paddingTop: 6 }}>
-                  <FilledButton size="lg" trailingIcon={joining ? undefined : 'arrow'} disabled={!code.trim() || joining} onClick={join}>{joining ? 'Connexion…' : 'Rejoindre'}</FilledButton>
+                  {code.trim()
+                    ? <FilledButton size="lg" trailingIcon={joining ? undefined : 'arrow'} disabled={joining} onClick={join}>{joining ? 'Connexion…' : 'Rejoindre'}</FilledButton>
+                    : <OutlinedButton size="lg" disabled>Rejoindre</OutlinedButton>}
                 </div>
               </div>
               <div style={{ display: 'flex', alignItems: 'center', gap: 'var(--space-4)' }}>
@@ -112,8 +114,10 @@ export function Home({ net }: { net: NetState }) {
                 <div className="rule" />
               </div>
               <div style={{ display: 'flex', flexWrap: 'wrap', gap: 'var(--space-3)', alignItems: 'center' }}>
-                <OutlinedButton size="lg" icon="add" onClick={create}>Créer une salle</OutlinedButton>
-                <TextButton size="lg" onClick={solo}>Jouer contre des bots</TextButton>
+                {code.trim()
+                  ? <OutlinedButton size="lg" icon="add" onClick={create}>Créer une salle</OutlinedButton>
+                  : <FilledButton size="lg" icon="add" onClick={create}>Créer une salle</FilledButton>}
+                <TonalButton size="lg" onClick={solo}>Jouer contre des bots</TonalButton>
               </div>
               <span className="sm" style={{ color: 'var(--fg-3)' }}>Un ami a déjà créé la salle ? Ouvre son lien ou entre son code : ne crée pas de nouvelle salle.</span>
             </>

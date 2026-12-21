@@ -131,6 +131,5 @@
 .xs { font-family: var(--font-body); font-size: 12px; font-weight: 400; }
 .label { font-family: var(--font-label); font-size: 12px; font-weight: 600; }
 .code { font-family: var(--font-mono); font-size: 14px; font-weight: 400; }
-@font-face { font-family: 'Bricolage Grotesque'; src: url('assets/fonts/BricolageGrotesque-Variable.ttf'); font-weight: 100 900; font-style: normal; font-display: swap; }
-@font-face { font-family: 'Roboto'; src: url('assets/fonts/Roboto-Variable.ttf'); font-weight: 100 900; font-style: normal; font-display: swap; }
-@font-face { font-family: 'Roboto'; src: url('assets/fonts/Roboto-Italic-Variable.ttf'); font-weight: 100 900; font-style: italic; font-display: swap; }
+@font-face { font-family: 'Bricolage Grotesque'; src: url('assets/fonts/BricolageGrotesque-Variable.woff2') format('woff2'); font-weight: 100 900; font-style: normal; font-display: swap; }
+@font-face { font-family: 'Roboto'; src: url('assets/fonts/Roboto-Variable.woff2') format('woff2'); font-weight: 100 900; font-style: normal; font-display: swap; }

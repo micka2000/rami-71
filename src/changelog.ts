@@ -8,6 +8,22 @@ export interface Release {
 
 export const RELEASES: Release[] = [
   {
+    version: '0.7',
+    date: '21 déc. 2026',
+    title: 'Des sons, et un vrai écran de fin',
+    changes: [
+      'Effets sonores : pioche, défausse, pose, achat, ton tour et fin de manche. Un bouton les coupe.',
+      'Sur téléphone, ta main reste toujours visible au-dessus des boutons, même quand la table se remplit.',
+      'Fin de manche : le classement, ce que tu as marqué et ta place, en une phrase.',
+      'Fin de partie : un classement final, et « Rejouer avec cette table » pour l’hôte.',
+      'On voit qui n’est pas encore prêt. Si un joueur s’est déconnecté, l’hôte peut lancer sans lui.',
+      'Le bouton « Retour au salon » qui fermait la salle pour tout le monde a disparu : « Quitter » demande toujours confirmation.',
+      'Chaque nouvelle manche est annoncée avec son objectif.',
+      'Le jeu se charge plus vite : les polices pèsent 6 fois moins lourd.',
+      'Après avoir quitté une salle, le lien d’invitation ne t’y renvoie plus.',
+    ],
+  },
+  {
     version: '0.6',
     date: '21 déc. 2026',
     title: 'Un salon plus clair',

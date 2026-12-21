@@ -2,7 +2,8 @@ import { useEffect, useMemo, useRef, useState, type FormEvent, type ReactNode } 
 import { Avatar, Badge, FilledButton, IconButton, OutlinedButton, Tabs, TextButton, TextField } from '../ds';
 import { Header } from '../components/Header';
 import { Backs, HandCard, MiniRow, PileCard } from '../components/PlayingCard';
-import { send, type NetState } from '../net';
+import { notify, send, type NetState } from '../net';
+import { play, setSoundOn, soundOn, type Sfx } from '../sound';
 import { clock, plural } from '../format';
 import { ROUNDS, arrangeSuite, card, handPoints, hasJoker, jokerCount, meldType, slotDefs, sortHand, type CardId } from '../../shared/cards';
 import { BUY_WINDOW_MS, type GameView, type Meld, type PlayerView } from '../../shared/game';
@@ -10,7 +11,7 @@ import type { RoomView } from '../../shared/protocol';
 
 const SORT_TABS = [{ label: 'Par couleur' }, { label: 'Par valeur' }];
 const COACHED_KEY = 'rami71-coached';
-const SOUND_KEY = 'rami71-sound';
+let announced = -1;
 
 function useNow(active: boolean) {
   const [now, setNow] = useState(Date.now());
@@ -41,25 +42,6 @@ function store(key: string, on: boolean) {
   try { localStorage.setItem(key, on ? '1' : '0'); } catch { /* navigation privée */ }
 }
 
-/** Deux notes courtes quand ton tour commence. */
-function chime() {
-  try {
-    const ctx = new AudioContext();
-    [660, 880].forEach((f, i) => {
-      const o = ctx.createOscillator();
-      const g = ctx.createGain();
-      o.frequency.value = f;
-      g.gain.setValueAtTime(0.0001, ctx.currentTime + i * 0.12);
-      g.gain.exponentialRampToValueAtTime(0.12, ctx.currentTime + i * 0.12 + 0.02);
-      g.gain.exponentialRampToValueAtTime(0.0001, ctx.currentTime + i * 0.12 + 0.25);
-      o.connect(g).connect(ctx.destination);
-      o.start(ctx.currentTime + i * 0.12);
-      o.stop(ctx.currentTime + i * 0.12 + 0.3);
-    });
-    setTimeout(() => ctx.close(), 800);
-  } catch { /* pas de son disponible */ }
-}
-
 type ActionKey = 'draw' | 'take' | 'buy' | 'cancel' | 'stage' | 'lay' | 'discard';
 interface Action { key: ActionKey; label: string; enabled: boolean; run: () => void }
 
@@ -76,11 +58,18 @@ export function Table({ net, room, game }: { net: NetState; room: RoomView; game
   const [sort, setSort] = useState(0);
   const [fresh, setFresh] = useState<CardId[]>([]);
   const [coached, setCoached] = useState(() => stored(COACHED_KEY));
-  const [sound, setSound] = useState(() => stored(SOUND_KEY));
+  const [sound, setSound] = useState(soundOn);
   const [allRounds, setAllRounds] = useState(false);
   const [notice, setNotice] = useState<string | null>(null);
   const [fullLog, setFullLog] = useState(false);
   const narrow = useNarrow();
+  // Annonce de la nouvelle manche, une fois, à l'arrivée sur la table.
+  useEffect(() => {
+    if (announced === game.roundIdx || game.roundIdx === 0) { announced = game.roundIdx; return; }
+    announced = game.roundIdx;
+    const r = ROUNDS[game.roundIdx];
+    notify({ variant: 'blue', title: `Manche ${game.roundIdx + 1} sur ${ROUNDS.length} : ${r.goal}`, message: `${r.cards} cartes en main, 3 achats.` });
+  }, [game.roundIdx]);
 
   // Nouvelle manche : on vide la préparation.
   useEffect(() => {
@@ -130,10 +119,26 @@ export function Table({ net, room, game }: { net: NetState; room: RoomView; game
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [mineRequested]);
 
+  // Effets sonores : un son par coup joué à la table (plus discret pour les coups des autres).
+  const lastLog = useRef(game.log[0]?.at ?? 0);
+  useEffect(() => {
+    const fresh = game.log.filter((l) => l.at > lastLog.current);
+    if (!fresh.length) return;
+    lastLog.current = game.log[0].at;
+    const l = fresh[fresh.length - 1];
+    const t = l.text;
+    const fx: Sfx | null = /a acheté/.test(t) ? 'buy'
+      : /a posé son objectif|a ajouté/.test(t) ? 'lay'
+      : /a défaussé|ferme le jeu/.test(t) ? 'discard'
+      : /pioche|a pioché|a pris le/.test(t) ? 'draw' : null;
+    if (fx) play(fx, { soft: l.who !== room.you });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [game.log[0]?.at, game.log[0]?.text]);
+
   // Ton tour : titre de l'onglet et son, pour le remarquer depuis un autre onglet.
   useEffect(() => {
     document.title = myTurn ? '● À toi de jouer · Rami 71' : 'Rami 71 · Bêta';
-    if (myTurn && sound) chime();
+    if (myTurn) play('turn');
     return () => { document.title = 'Rami 71 · Bêta'; };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [myTurn]);
@@ -191,7 +196,7 @@ export function Table({ net, room, game }: { net: NetState; room: RoomView; game
     setSelected([]);
   }
   function toggleSound() {
-    setSound((s) => { store(SOUND_KEY, !s); if (!s) chime(); return !s; });
+    setSound((s) => { setSoundOn(!s); if (!s) play('turn'); return !s; });
   }
 
   // Sièges dans le sens horaire à partir de moi : gauche, en face, droite.
@@ -299,6 +304,57 @@ export function Table({ net, room, game }: { net: NetState; room: RoomView; game
   const mid = (handIds.length - 1) / 2;
   const announce = myTurn ? 'À toi de jouer' : askers.length ? `${askersText} ${askers.length > 1 ? 'veulent' : 'veut'} acheter le ${wantedCard}` : canBuy ? `Tu peux acheter le ${buyCard}` : '';
 
+  const handEl = (
+    <div role="group" aria-label="Ta main" className={narrow ? 'hand hand--rows' : 'hand'}>
+      {(narrow ? [handIds.slice(0, Math.ceil(handIds.length / 2)), handIds.slice(Math.ceil(handIds.length / 2))] : [handIds]).map((row, r) => (
+        <div key={r} className="hand__row">
+          {row.map((id, i) => {
+            const d = narrow ? 0 : i - mid;
+            const on = selected.includes(id);
+            const lift = on ? (narrow ? 10 : 22) : fresh.includes(id) ? (narrow ? 5 : 10) : 0;
+            const y = Math.round(d * d * 0.5) - lift;
+            const c = card(id);
+            return (
+              <HandCard key={id} id={id} selected={on} fresh={fresh.includes(id)} disabled={false} onPick={() => toggle(id)}
+                onDouble={drew && on && (!c.joker || onlyJokers) ? () => discard(id) : undefined}
+                style={{ marginLeft: i === 0 ? 0 : 'var(--card-overlap)', transform: `translateY(${y}px) rotate(${(d * 2.2).toFixed(1)}deg)`, transformOrigin: '50% 100%', zIndex: i + 1 }} />
+            );
+          })}
+        </div>
+      ))}
+    </div>
+  );
+  const actionBar = (
+    <section aria-label="Actions du tour" className="action-bar">
+      <div className="action-bar__text">
+        <span className="turn-chip"><Badge variant={myTurn ? 'olive' : 'outline'}>{myTurn ? 'À toi de jouer' : `Tour de ${active.name}`}</Badge></span>
+        <span className="label" role="status" style={{ color: 'var(--fg-accent)', fontSize: 15 }}>{status}</span>
+        {hint && <span className="sm action-bar__hint" style={{ color: 'var(--fg-2)' }}>{hint}</span>}
+        {!me.laid && staged.some(Boolean) && (
+          <div className="prep" aria-label="Combinaisons préparées">
+            {defs.map((d, i) => staged[i]
+              ? <button key={i} type="button" className="prep__chip is-done" onClick={() => unstage(i)} aria-label={`${d.type === 'suite' ? 'Suite' : 'Brelan'} préparé : ${staged[i]!.map((id) => card(id).short).join(' ')}. Remettre en main`}>
+                  {d.type === 'suite' ? 'Suite' : 'Brelan'} · {staged[i]!.map((id) => card(id).short).join(' ')} <span aria-hidden="true">×</span>
+                </button>
+              : <span key={i} className="prep__chip">{d.type === 'suite' ? 'Suite' : 'Brelan'} · à préparer</span>)}
+          </div>
+        )}
+      </div>
+      <div className="action-bar__buttons">
+        {secs !== null && myTurn && <span className={`timer${secs <= 10 ? ' is-low' : ''}`} aria-label={`${secs} secondes restantes`}>{secs} s</span>}
+        {selected.length > 0 && <span className="hide-sm"><TextButton size="sm" color="ink" onClick={() => setSelected([])}>Tout désélectionner</TextButton></span>}
+        {!me.laid && selected.length > 0 && !drew && (
+          <OutlinedButton disabled={!canStage} onClick={stage}>Valider la combinaison</OutlinedButton>
+        )}
+        {shown.map((a) => a === primary
+          ? <FilledButton key={a.key} color={a.key === 'buy' ? 'olive' : undefined} onClick={a.run}>{a.label}{a.key === 'draw' ? <kbd className="kbd-hint">P</kbd> : a === keyPrimary ? <kbd className="kbd-hint">Entrée</kbd> : null}</FilledButton>
+          : a.key === 'cancel'
+            ? <TextButton key={a.key} color="ink" onClick={a.run}>{a.label}</TextButton>
+            : <OutlinedButton key={a.key} disabled={!a.enabled} onClick={a.run}>{a.label}</OutlinedButton>)}
+      </div>
+    </section>
+  );
+
   return (
     <div className="page">
       <Header net={net} context={`Manche ${game.roundIdx + 1} / ${ROUNDS.length}`} alert={myTurn ? 'À toi de jouer' : canBuy ? `Achat possible : le ${buyCard}` : null} />
@@ -361,24 +417,7 @@ export function Table({ net, room, game }: { net: NetState; room: RoomView; game
               </div>
             </div>
 
-            <div role="group" aria-label="Ta main" className={narrow ? 'hand hand--rows' : 'hand'}>
-              {(narrow ? [handIds.slice(0, Math.ceil(handIds.length / 2)), handIds.slice(Math.ceil(handIds.length / 2))] : [handIds]).map((row, r) => (
-                <div key={r} className="hand__row">
-                  {row.map((id, i) => {
-                    const d = narrow ? 0 : i - mid;
-                    const on = selected.includes(id);
-                    const lift = on ? (narrow ? 10 : 22) : fresh.includes(id) ? (narrow ? 5 : 10) : 0;
-                    const y = Math.round(d * d * 0.5) - lift;
-                    const c = card(id);
-                    return (
-                      <HandCard key={id} id={id} selected={on} fresh={fresh.includes(id)} disabled={false} onPick={() => toggle(id)}
-                        onDouble={drew && on && (!c.joker || onlyJokers) ? () => discard(id) : undefined}
-                        style={{ marginLeft: i === 0 ? 0 : 'var(--card-overlap)', transform: `translateY(${y}px) rotate(${(d * 2.2).toFixed(1)}deg)`, transformOrigin: '50% 100%', zIndex: i + 1 }} />
-                    );
-                  })}
-                </div>
-              ))}
-            </div>
+            {!narrow && handEl}
             <div className="my-plate-wrap">
               <div className="my-plate">
                 <span className="label" style={{ color: 'var(--fg-1)' }}>Toi</span>
@@ -388,33 +427,7 @@ export function Table({ net, room, game }: { net: NetState; room: RoomView; game
             </div>
           </section>
 
-          <section aria-label="Actions du tour" className="action-bar">
-            <div className="action-bar__text">
-              <span className="label" role="status" style={{ color: 'var(--fg-accent)', fontSize: 15 }}>{status}</span>
-              {hint && <span className="sm action-bar__hint" style={{ color: 'var(--fg-2)' }}>{hint}</span>}
-              {!me.laid && staged.some(Boolean) && (
-                <div className="prep" aria-label="Combinaisons préparées">
-                  {defs.map((d, i) => staged[i]
-                    ? <button key={i} type="button" className="prep__chip is-done" onClick={() => unstage(i)} aria-label={`${d.type === 'suite' ? 'Suite' : 'Brelan'} préparé : ${staged[i]!.map((id) => card(id).short).join(' ')}. Remettre en main`}>
-                        {d.type === 'suite' ? 'Suite' : 'Brelan'} · {staged[i]!.map((id) => card(id).short).join(' ')} <span aria-hidden="true">×</span>
-                      </button>
-                    : <span key={i} className="prep__chip">{d.type === 'suite' ? 'Suite' : 'Brelan'} · à préparer</span>)}
-                </div>
-              )}
-            </div>
-            <div className="action-bar__buttons">
-              {secs !== null && myTurn && <span className={`timer${secs <= 10 ? ' is-low' : ''}`} aria-label={`${secs} secondes restantes`}>{secs} s</span>}
-              {selected.length > 0 && <span className="hide-sm"><TextButton size="sm" color="ink" onClick={() => setSelected([])}>Tout désélectionner</TextButton></span>}
-              {!me.laid && selected.length > 0 && !drew && (
-                <OutlinedButton disabled={!canStage} onClick={stage}>Valider la combinaison</OutlinedButton>
-              )}
-              {shown.map((a) => a === primary
-                ? <FilledButton key={a.key} color={a.key === 'buy' ? 'olive' : undefined} onClick={a.run}>{a.label}{a.key === 'draw' ? <kbd className="kbd-hint">P</kbd> : a === keyPrimary ? <kbd className="kbd-hint">Entrée</kbd> : null}</FilledButton>
-                : a.key === 'cancel'
-                  ? <TextButton key={a.key} color="ink" onClick={a.run}>{a.label}</TextButton>
-                  : <OutlinedButton key={a.key} disabled={!a.enabled} onClick={a.run}>{a.label}</OutlinedButton>)}
-            </div>
-          </section>
+          {narrow ? <div className="dock">{handEl}{actionBar}</div> : actionBar}
 
           <section aria-label="Ton objectif" className="panel" style={{ borderRadius: 'var(--radius-lg)', padding: 'var(--space-6)', gap: 'var(--space-5, 20px)' }}>
             <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'space-between', gap: 'var(--space-4)' }}>
@@ -448,7 +461,7 @@ export function Table({ net, room, game }: { net: NetState; room: RoomView; game
             </div>
             <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'space-between', gap: 'var(--space-3)' }}>
               <span className="xs keys"><kbd>P</kbd> piocher · <kbd>Entrée</kbd> action principale · <kbd>Échap</kbd> désélectionner · double-clic sur une carte sélectionnée pour la défausser</span>
-              <TextButton size="sm" color="ink" onClick={toggleSound} aria-pressed={sound}>{sound ? 'Son au début de ton tour : activé' : 'Son au début de ton tour : coupé'}</TextButton>
+              <TextButton size="sm" color="ink" onClick={toggleSound} aria-pressed={sound}>{sound ? 'Effets sonores : activés' : 'Effets sonores : coupés'}</TextButton>
             </div>
           </section>
         </div>

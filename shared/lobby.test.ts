@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { Lobby, type Client } from './lobby';
+import { endRoundNow, type Game } from './game';
 import type { RoomView, ServerMsg } from './protocol';
 
 function client() {
@@ -91,5 +92,27 @@ describe('salle', () => {
     const after = cs[0].room!.game!;
     expect(after.activeId).toBe(active);
     expect(after.turnEndsAt! - t).toBeGreaterThan(left - 2000);
+  });
+  it('fin de manche : un joueur déconnecté bloque, l’hôte lance sans lui', () => {
+    const lobby = new Lobby();
+    const cs = ['Ana', 'Bob', 'Cléo', 'Dan'].map((n) => {
+      const c = client();
+      lobby.handle(c, { type: 'hello', secret: n, name: n });
+      return c;
+    });
+    lobby.handle(cs[0], { type: 'create' });
+    for (const c of cs.slice(1)) lobby.handle(c, { type: 'join', code: cs[0].room!.code });
+    for (const c of cs.slice(1)) lobby.handle(c, { type: 'ready', ready: true });
+    lobby.handle(cs[0], { type: 'start' });
+    const room = [...(lobby as unknown as { rooms: Map<string, { game: Game }> }).rooms.values()][0];
+    endRoundNow(room.game, room.game.players[0].id, Date.now());
+    lobby.disconnect(cs[3]);
+    for (const c of cs.slice(0, 3)) lobby.handle(c, { type: 'nextReady', ready: true });
+    expect(room.game.status).toBe('roundOver');
+    lobby.handle(cs[1], { type: 'skipAbsent' });
+    expect(cs[1].errors.at(-1)).toMatch(/hôte/);
+    lobby.handle(cs[0], { type: 'skipAbsent' });
+    expect(room.game.status).toBe('playing');
+    expect(room.game.roundIdx).toBe(1);
   });
 });

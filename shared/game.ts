@@ -360,6 +360,11 @@ function endRound(g: Game, winner: string | null, now: number) {
   log(g, now, w ? `${w} a vidé sa main : fin de la manche ${g.roundIdx + 1}` : `Fin de la manche ${g.roundIdx + 1}`);
 }
 
+/** Outil de développement : termine la manche en cours (pour voir l'écran des résultats). */
+export function endRoundNow(g: Game, winner: string | null, now: number) {
+  endRound(g, winner, now);
+}
+
 export function setNextReady(g: Game, pid: string, ready: boolean, now: number, rng: Rng = Math.random) {
   if (g.status !== 'roundOver') fail('Aucune manche à lancer.');
   seat(g, pid);

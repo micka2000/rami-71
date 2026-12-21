@@ -251,6 +251,16 @@ export class Lobby {
       case 'discard':
         discard(needGame(room), s.id, String(msg.card), now);
         break;
+      case 'skipAbsent': {
+        // L'hôte lance la manche suivante sans attendre les joueurs déconnectés.
+        if (!isHost) fail('Seul l’hôte peut lancer sans attendre.');
+        const g = needGame(room);
+        if (g.status !== 'roundOver') fail('La manche n’est pas terminée.');
+        const absent = room.members.filter((m) => !m.bot && m.clients.size === 0 && !g.nextReady.includes(m.id));
+        if (!absent.length) fail('Personne n’est déconnecté.');
+        for (const m of absent) setNextReady(g, m.id, true, now);
+        break;
+      }
       case 'nextReady':
         setNextReady(needGame(room), s.id, !!msg.ready, now);
         break;

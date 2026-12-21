@@ -6,6 +6,7 @@ import { useSyncExternalStore } from 'react';
 import Peer, { type DataConnection } from 'peerjs';
 import { Lobby, type Client } from '../shared/lobby';
 import type { ClientMsg, RoomView, ServerMsg } from '../shared/protocol';
+import { endRoundNow, type Game } from '../shared/game';
 
 export interface Notice {
   id: number;
@@ -72,8 +73,14 @@ const listeners = new Set<() => void>();
 let noticeSeq = 0;
 
 function set(patch: Partial<NetState>) {
+  // On quitte une salle (départ ou salle fermée) : le lien d'invitation ne doit plus nous y renvoyer.
+  if (patch.room === null && state.room && location.search.includes('salle=')) history.replaceState(null, '', location.pathname);
   state = { ...state, ...patch };
   for (const l of listeners) l();
+}
+
+export function clearJoinError() {
+  if (state.joinError) set({ joinError: null });
 }
 
 export function notify(n: Omit<Notice, 'id'>) {
@@ -394,4 +401,20 @@ export function useNet(): NetState {
 }
 
 // Tests manuels en développement uniquement : simuler une coupure de la liaison.
-if (import.meta.env.DEV) (window as unknown as { __rami: unknown }).__rami = { peer: () => peer, onVisible };
+if (import.meta.env.DEV) {
+  (window as unknown as { __rami: unknown }).__rami = {
+    peer: () => peer,
+    onVisible,
+    /** Termine la manche (ou la partie avec final=true), gagnée par le joueur d'indice `winner` (-1 : personne). */
+    endRound: (final = false, winner = 1) => {
+      const l = lobby as unknown as { rooms: Map<string, { game: Game | null }>; broadcast: (r: unknown) => void } | null;
+      const room = l ? [...l.rooms.values()][0] : null;
+      const g = room?.game;
+      if (!l || !room || !g) return 'pas de partie';
+      if (final) g.roundIdx = 6;
+      endRoundNow(g, winner >= 0 ? g.players[winner].id : null, Date.now());
+      l.broadcast(room);
+      return g.status;
+    },
+  };
+}

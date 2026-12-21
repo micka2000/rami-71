@@ -26,6 +26,7 @@ export type ClientMsg =
   | { type: 'add'; meldId: string; cards: CardId[] }
   | { type: 'discard'; card: CardId }
   | { type: 'nextReady'; ready: boolean }
+  | { type: 'skipAbsent' }
   | { type: 'backToLobby' }
   | { type: 'chat'; text: string }
   | { type: 'cancelBuy' }
