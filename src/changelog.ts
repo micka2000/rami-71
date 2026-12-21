@@ -8,6 +8,16 @@ export interface Release {
 
 export const RELEASES: Release[] = [
   {
+    version: '0.7.4',
+    date: '21 déc. 2026',
+    title: 'Ton adresse IP reste privée',
+    changes: [
+      'En ligne, la partie passe par un relais : les autres joueurs ne voient plus ton adresse IP.',
+      'Avant de rejoindre, ton navigateur vérifie que c’est bien l’hôte de ta salle qui répond. Personne ne peut se faire passer pour lui et prendre ta place.',
+      'Une ligne « Confidentialité » dans les règles explique qui voit quoi.',
+    ],
+  },
+  {
     version: '0.7.3',
     date: '21 déc. 2026',
     title: 'Une salle mieux protégée',
