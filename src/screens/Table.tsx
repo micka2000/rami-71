@@ -251,7 +251,8 @@ export function Table({ net, room, game }: { net: NetState; room: RoomView; game
         + `, au plus proche dans l’ordre du tour (${askersText}). ${active.name} reste prioritaire s’il prend la carte.`;
     } else if (canBuy) {
       status = askers.length ? `${askersText} ${askers.length > 1 ? 'veulent' : 'veut'} acheter le ${buyCard}` : `Tu peux acheter le ${buyCard}`;
-      hint = `${askers.length ? 'Tu peux te joindre à l’achat' : 'Annonce-le : un chrono de 12 s laisse les autres se joindre'}. La carte va au plus proche dans l’ordre du tour, pas au plus rapide. Tu prends aussi une carte cachée du paquet, donc deux cartes de plus en main. Il te reste ${plural(me.achats, 'achat')}.`;
+      // Le coût d'abord : sur téléphone, seules les deux premières lignes se voient.
+      hint = `Tu prends aussi une carte cachée du paquet : deux cartes de plus en main. Il te reste ${plural(me.achats, 'achat')}. ${askers.length ? 'Tu peux te joindre à l’achat' : 'Un chrono de 12 s laisse les autres se joindre'}. La carte va au plus proche dans l’ordre du tour, pas au plus rapide.`;
     } else {
       status = `Au tour de ${active.name}`;
       hint = askers.length ? `${askersText} ${askers.length > 1 ? 'veulent' : 'veut'} acheter le ${wantedCard}.` : 'Tu peux déjà préparer tes combinaisons en attendant ton tour.';

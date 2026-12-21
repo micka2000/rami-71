@@ -156,7 +156,6 @@ button.prep__chip { cursor: pointer; }
   .dock { position: sticky; bottom: 0; z-index: var(--z-sticky); margin: 0 calc(-1 * var(--space-3)) calc(-1 * var(--space-4)); background: var(--bg-surface); border-radius: var(--radius-lg) var(--radius-lg) 0 0; box-shadow: 0 -6px 24px rgba(0, 0, 0, 0.12); padding-top: var(--space-3); }
   .dock .hand { margin-top: 0; }
   .dock .action-bar { position: static; box-shadow: none; border-radius: 0; background: transparent; }
-  .dock .action-bar__hint { -webkit-line-clamp: 1; }
   .action-bar { padding: var(--space-3) var(--space-4); border-radius: var(--radius-md) var(--radius-md) 0 0; }
   .turn-chip { display: inline-flex; }
   .keys, .kbd-hint { display: none; }
