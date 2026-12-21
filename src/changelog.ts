@@ -8,6 +8,16 @@ export interface Release {
 
 export const RELEASES: Release[] = [
   {
+    version: '0.7.3',
+    date: '21 déc. 2026',
+    title: 'Une salle mieux protégée',
+    changes: [
+      'Avant le lancement, l’hôte peut retirer n’importe quel joueur de sa salle, par exemple un inconnu arrivé par un lien transféré.',
+      'Un joueur ne peut plus inonder la partie de messages ni relancer quelqu’un en boucle : l’hôte reste fluide.',
+      'Les messages de refus s’affichent avec une icône d’information au lieu d’une coche.',
+    ],
+  },
+  {
     version: '0.7.2',
     date: '21 déc. 2026',
     title: 'Plus de place bloquée dans la salle',
