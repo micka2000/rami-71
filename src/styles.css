@@ -210,6 +210,10 @@ button.prep__chip { cursor: pointer; }
 @media (max-width: 720px) {
   .score-table { display: none; }
   .score-list { display: block; }
+  .score-list li { padding-bottom: 0; }
+  .score-list__more { margin-top: 0; }
+  .score-list__more[open] { padding-bottom: var(--space-3); }
+  .score-list__more summary { min-height: 44px; }
   .results-main { gap: var(--space-5, 20px) !important; padding-bottom: 96px !important; }
   .results-title { font-size: 34px; }
   .results-buttons { position: fixed; left: 0; right: 0; bottom: 0; z-index: var(--z-sticky); padding: var(--space-3) var(--space-4) var(--space-4); background: var(--bg-surface); border-radius: var(--radius-lg) var(--radius-lg) 0 0; box-shadow: 0 -6px 24px rgba(0, 0, 0, 0.12); }
