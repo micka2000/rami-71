@@ -376,7 +376,7 @@ export function Table({ net, room, game }: { net: NetState; room: RoomView; game
 
                 <div className="table-center">
                   <div className="melds-zone">
-                    {game.melds.length > 0 && <span className="label on-felt">Combinaisons posées</span>}
+                    {game.melds.length > 0 && <span className="label on-felt">Combinaisons posées · {game.melds.length}</span>}
                     {game.melds.length === 0 && !(canDraw && !coached) && <span className="xs on-felt melds-empty">Les combinaisons posées apparaîtront ici</span>}
                     <div className="melds" tabIndex={game.melds.length > 0 ? 0 : -1} aria-label="Combinaisons posées sur la table">
                       {game.melds.map((m) => {
