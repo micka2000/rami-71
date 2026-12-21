@@ -22,6 +22,18 @@ function useNow(active: boolean) {
   return now;
 }
 
+function useNarrow() {
+  const q = '(max-width: 720px)';
+  const [narrow, setNarrow] = useState(() => typeof matchMedia !== 'undefined' && matchMedia(q).matches);
+  useEffect(() => {
+    const m = matchMedia(q);
+    const on = () => setNarrow(m.matches);
+    m.addEventListener('change', on);
+    return () => m.removeEventListener('change', on);
+  }, []);
+  return narrow;
+}
+
 function stored(key: string): boolean {
   try { return localStorage.getItem(key) === '1'; } catch { return false; }
 }
@@ -66,6 +78,8 @@ export function Table({ net, room, game }: { net: NetState; room: RoomView; game
   const [coached, setCoached] = useState(() => stored(COACHED_KEY));
   const [sound, setSound] = useState(() => stored(SOUND_KEY));
   const [allRounds, setAllRounds] = useState(false);
+  const [notice, setNotice] = useState<string | null>(null);
+  const narrow = useNarrow();
 
   // Nouvelle manche : on vide la préparation.
   useEffect(() => {
@@ -89,6 +103,31 @@ export function Table({ net, room, game }: { net: NetState; room: RoomView; game
     const t = setTimeout(() => setFresh([]), 2500);
     return () => clearTimeout(t);
   }, [game.hand]);
+
+  // Fin de mon achat annoncé : dire à l'acheteur ce qui s'est passé.
+  const wasRequested = useRef(false);
+  const cancelledByMe = useRef(false);
+  const mineRequested = game.buyRequests.includes(room.you);
+  useEffect(() => {
+    const was = wasRequested.current;
+    wasRequested.current = mineRequested;
+    if (!was || mineRequested) return;
+    if (cancelledByMe.current) { cancelledByMe.current = false; return; }
+    const meName = game.players.find((p) => p.id === room.you)?.name ?? '';
+    const recent = game.log.filter((l) => Date.now() - l.at < 5000);
+    const won = recent.find((l) => l.who === room.you && / a acheté le /.test(l.text));
+    const other = recent.find((l) => l.who !== room.you && / a acheté le /.test(l.text));
+    const taken = recent.find((l) => /prioritaire, l’achat est annulé/.test(l.text));
+    let text: string | null = null;
+    if (won) text = `Tu as acheté le ${won.text.split(' a acheté le ')[1]?.split(',')[0]} et une carte cachée du paquet.`;
+    else if (taken) text = `${taken.text.split(' a pris le ')[0]} a pris la carte : ton achat est annulé, tu gardes tes achats.`;
+    else if (other) text = `${other.text.split(' a acheté le ')[0]} était plus proche dans l’ordre du tour : ton achat est annulé, tu gardes tes achats.`;
+    if (!text || !meName) return;
+    setNotice(text);
+    const t = setTimeout(() => setNotice(null), 7000);
+    return () => clearTimeout(t);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [mineRequested]);
 
   // Ton tour : titre de l'onglet et son, pour le remarquer depuis un autre onglet.
   useEffect(() => {
@@ -173,8 +212,8 @@ export function Table({ net, room, game }: { net: NetState; room: RoomView; game
   // Les actions de la phase en cours, la prochaine action utile en premier.
   const actions: Action[] = [];
   if (!myTurn) {
-    if (canBuy && !requested) actions.push({ key: 'buy', label: askers.length ? `Me joindre à l’achat du ${buyCard}` : `Je veux acheter le ${buyCard}`, enabled: true, run: () => send({ type: 'buy' }) });
-    if (requested) actions.push({ key: 'cancel', label: 'Renoncer à l’achat', enabled: true, run: () => send({ type: 'cancelBuy' }) });
+    if (canBuy && !requested) actions.push({ key: 'buy', label: askers.length ? `Me joindre à l’achat du ${buyCard}` : `Je veux acheter le ${buyCard}`, enabled: true, run: () => { setNotice(null); send({ type: 'buy' }); } });
+    if (requested) actions.push({ key: 'cancel', label: 'Renoncer à l’achat', enabled: true, run: () => { cancelledByMe.current = true; send({ type: 'cancelBuy' }); } });
   } else if (canDraw) {
     actions.push({ key: 'draw', label: 'Piocher', enabled: true, run: () => draw('deck') });
     if (top) actions.push({ key: 'take', label: `Prendre le ${card(top).short}`, enabled: canTake, run: () => draw('discard') });
@@ -185,7 +224,10 @@ export function Table({ net, room, game }: { net: NetState; room: RoomView; game
     }
     actions.push({ key: 'discard', label: one ? `Défausser le ${one.short}` : 'Défausser', enabled: canDiscard, run: () => { if (one) discard(selected[0]); } });
   }
-  const primary = actions.find((a) => a.enabled && a.key !== 'cancel') ?? null;
+  const shown = actions.filter((a) => a.enabled);
+  const primary = shown.find((a) => a.key !== 'cancel') ?? null;
+  // Entrée ne lance jamais un achat : il faut le choisir.
+  const keyPrimary = primary && primary.key !== 'buy' ? primary : null;
 
   // Ce qui se passe, puis pourquoi un bouton attend.
   let status: string;
@@ -197,7 +239,7 @@ export function Table({ net, room, game }: { net: NetState; room: RoomView; game
         + `, au plus proche dans l’ordre du tour (${askersText}). ${active.name} reste prioritaire s’il prend la carte.`;
     } else if (canBuy) {
       status = askers.length ? `${askersText} ${askers.length > 1 ? 'veulent' : 'veut'} acheter le ${buyCard}` : `Tu peux acheter le ${buyCard}`;
-      hint = `${askers.length ? 'Tu peux te joindre à l’achat' : 'Annonce-le : un chrono de 12 s laisse les autres se joindre'}. La carte va au plus proche dans l’ordre du tour, pas au plus rapide, avec une carte du paquet en plus. Il te reste ${plural(me.achats, 'achat')}.`;
+      hint = `${askers.length ? 'Tu peux te joindre à l’achat' : 'Annonce-le : un chrono de 12 s laisse les autres se joindre'}. La carte va au plus proche dans l’ordre du tour, pas au plus rapide. Tu prends aussi une carte cachée du paquet, donc deux cartes de plus en main. Il te reste ${plural(me.achats, 'achat')}.`;
     } else {
       status = `Au tour de ${active.name}`;
       hint = askers.length ? `${askersText} ${askers.length > 1 ? 'veulent' : 'veut'} acheter le ${wantedCard}.` : 'Tu peux déjà préparer tes combinaisons en attendant ton tour.';
@@ -211,6 +253,7 @@ export function Table({ net, room, game }: { net: NetState; room: RoomView; game
   } else {
     if (selected.length && !selType) status = 'Ni une suite (4 cartes ou plus), ni un brelan (3 ou 4 cartes)';
     else if (selected.length && jokerCount(selected) > 1) status = 'Un seul joker par combinaison';
+    else if (selected.length && selType && !defs.some((d) => d.type === selType)) status = `Pas de ${selType} dans cette manche : l’objectif est ${round.goal}`;
     else if (selected.length && freeSlot < 0) status = selJ ? (selType === 'suite' ? 'Suite avec joker : une suite doit rester sans joker' : 'Brelan avec joker : la place joker est déjà prise') : 'Plus de place pour ce type de combinaison';
     else if (selected.length) status = (selType === 'suite' ? 'Suite' : 'Brelan') + (selJ ? ' avec joker' : ' sans joker') + ' : prêt à valider';
     else if (canDraw) status = 'Commence par piocher';
@@ -223,9 +266,11 @@ export function Table({ net, room, game }: { net: NetState; room: RoomView; game
         : 'Les combinaisons préparées restent prêtes pour ton tour.';
   }
 
+  if (notice && !myTurn) { status = notice; hint = ''; }
+
   // Raccourcis : P piocher, Entrée action principale, Échap désélectionner.
-  const keyState = useRef({ canDraw, primary, selected });
-  keyState.current = { canDraw, primary, selected };
+  const keyState = useRef({ canDraw, primary: keyPrimary, selected });
+  keyState.current = { canDraw, primary: keyPrimary, selected };
   useEffect(() => {
     function onKey(e: KeyboardEvent) {
       const t = e.target instanceof Element ? e.target : null;
@@ -285,12 +330,14 @@ export function Table({ net, room, game }: { net: NetState; room: RoomView; game
                         ? <PileCard id={top} label={`Prendre le ${card(top).short}`} disabled={!canTake} live={canTake || canBuy} onClick={() => draw('discard')} />
                         : <span style={{ width: 68, height: 98, boxSizing: 'border-box', borderRadius: 'var(--radius-md)', border: '2px dashed var(--color-sky)' }} />}
                       <span className="label on-felt" style={{ paddingTop: 6 }}>{askers.length ? `Achat${buySecs ? ` · ${buySecs} s` : ''}` : canBuy ? 'À acheter' : 'Défausse'}</span>
-                      {game.buyEndsAt !== null && (
-                        <div className="buy-meter" role="img" aria-label={buySecs ? `Achat attribué dans ${buySecs} secondes` : 'Achat attribué après la pioche'}>
-                          <span key={game.buyEndsAt} style={{ animation: `drain ${BUY_WINDOW_MS}ms linear forwards`, animationDelay: `-${Math.max(0, BUY_WINDOW_MS - (game.buyEndsAt - Date.now()))}ms` }} />
-                        </div>
-                      )}
-                      {askers.length > 0 && <span className="xs on-felt" style={{ textAlign: 'center', maxWidth: 160 }}>Demandes : {askersText}</span>}
+                      <div className="pile-extra">
+                        {game.buyEndsAt !== null && (
+                          <div className="buy-meter" role="img" aria-label={buySecs ? `Achat attribué dans ${buySecs} secondes` : 'Achat attribué après la pioche'}>
+                            <span key={game.buyEndsAt} style={{ animation: `drain ${BUY_WINDOW_MS}ms linear forwards`, animationDelay: `-${Math.max(0, BUY_WINDOW_MS - (game.buyEndsAt - Date.now()))}ms` }} />
+                          </div>
+                        )}
+                        {askers.length > 0 && <span className="xs on-felt">Demandes : {askersText}</span>}
+                      </div>
                     </div>
                   </div>
 
@@ -304,18 +351,23 @@ export function Table({ net, room, game }: { net: NetState; room: RoomView; game
               </div>
             </div>
 
-            <div role="group" aria-label="Ta main" className="hand">
-              {handIds.map((id, i) => {
-                const d = i - mid;
-                const on = selected.includes(id);
-                const y = Math.round(d * d * 0.5) - (on ? 22 : fresh.includes(id) ? 10 : 0);
-                const c = card(id);
-                return (
-                  <HandCard key={id} id={id} selected={on} fresh={fresh.includes(id)} disabled={false} onPick={() => toggle(id)}
-                    onDouble={drew && (!c.joker || onlyJokers) ? () => discard(id) : undefined}
-                    style={{ marginLeft: i === 0 ? 0 : 'var(--card-overlap)', transform: `translateY(${y}px) rotate(${(d * 2.2).toFixed(1)}deg)`, transformOrigin: '50% 100%', zIndex: i + 1 }} />
-                );
-              })}
+            <div role="group" aria-label="Ta main" className={narrow ? 'hand hand--rows' : 'hand'}>
+              {(narrow ? [handIds.slice(0, Math.ceil(handIds.length / 2)), handIds.slice(Math.ceil(handIds.length / 2))] : [handIds]).map((row, r) => (
+                <div key={r} className="hand__row">
+                  {row.map((id, i) => {
+                    const d = narrow ? 0 : i - mid;
+                    const on = selected.includes(id);
+                    const lift = on ? (narrow ? 10 : 22) : fresh.includes(id) ? (narrow ? 5 : 10) : 0;
+                    const y = Math.round(d * d * 0.5) - lift;
+                    const c = card(id);
+                    return (
+                      <HandCard key={id} id={id} selected={on} fresh={fresh.includes(id)} disabled={false} onPick={() => toggle(id)}
+                        onDouble={drew && on && (!c.joker || onlyJokers) ? () => discard(id) : undefined}
+                        style={{ marginLeft: i === 0 ? 0 : 'var(--card-overlap)', transform: `translateY(${y}px) rotate(${(d * 2.2).toFixed(1)}deg)`, transformOrigin: '50% 100%', zIndex: i + 1 }} />
+                    );
+                  })}
+                </div>
+              ))}
             </div>
             <div className="my-plate-wrap">
               <div className="my-plate">
@@ -328,16 +380,25 @@ export function Table({ net, room, game }: { net: NetState; room: RoomView; game
 
           <section aria-label="Actions du tour" className="action-bar">
             <div className="action-bar__text">
-              <span className="label" style={{ color: 'var(--fg-accent)', fontSize: 15 }}>{status}</span>
-              <span className="sm action-bar__hint" style={{ color: 'var(--fg-2)' }}>{hint}</span>
+              <span className="label" role="status" style={{ color: 'var(--fg-accent)', fontSize: 15 }}>{status}</span>
+              {hint && <span className="sm action-bar__hint" style={{ color: 'var(--fg-2)' }}>{hint}</span>}
+              {!me.laid && staged.some(Boolean) && (
+                <div className="prep" aria-label="Combinaisons préparées">
+                  {defs.map((d, i) => staged[i]
+                    ? <button key={i} type="button" className="prep__chip is-done" onClick={() => unstage(i)} aria-label={`${d.type === 'suite' ? 'Suite' : 'Brelan'} préparé : ${staged[i]!.map((id) => card(id).short).join(' ')}. Remettre en main`}>
+                        {d.type === 'suite' ? 'Suite' : 'Brelan'} · {staged[i]!.map((id) => card(id).short).join(' ')} <span aria-hidden="true">×</span>
+                      </button>
+                    : <span key={i} className="prep__chip">{d.type === 'suite' ? 'Suite' : 'Brelan'} · à préparer</span>)}
+                </div>
+              )}
             </div>
             <div className="action-bar__buttons">
               {secs !== null && myTurn && <span className={`timer${secs <= 10 ? ' is-low' : ''}`} aria-label={`${secs} secondes restantes`}>{secs} s</span>}
-              {selected.length > 0 && <TextButton size="sm" color="ink" onClick={() => setSelected([])}>Tout désélectionner</TextButton>}
+              {selected.length > 0 && <span className="hide-sm"><TextButton size="sm" color="ink" onClick={() => setSelected([])}>Tout désélectionner</TextButton></span>}
               {!me.laid && selected.length > 0 && !drew && (
                 <OutlinedButton disabled={!canStage} onClick={stage}>Valider la combinaison</OutlinedButton>
               )}
-              {actions.map((a) => a === primary
+              {shown.map((a) => a === primary
                 ? <FilledButton key={a.key} color={a.key === 'buy' ? 'olive' : undefined} onClick={a.run}>{a.label}</FilledButton>
                 : a.key === 'cancel'
                   ? <TextButton key={a.key} color="ink" onClick={a.run}>{a.label}</TextButton>
@@ -376,7 +437,7 @@ export function Table({ net, room, game }: { net: NetState; room: RoomView; game
               })}
             </div>
             <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'space-between', gap: 'var(--space-3)' }}>
-              <span className="xs keys"><kbd>P</kbd> piocher · <kbd>Entrée</kbd> action principale · <kbd>Échap</kbd> désélectionner · double-clic sur une carte pour la défausser</span>
+              <span className="xs keys"><kbd>P</kbd> piocher · <kbd>Entrée</kbd> action principale · <kbd>Échap</kbd> désélectionner · double-clic sur une carte sélectionnée pour la défausser</span>
               <TextButton size="sm" color="ink" onClick={toggleSound} aria-pressed={sound}>{sound ? 'Son au début de ton tour : activé' : 'Son au début de ton tour : coupé'}</TextButton>
             </div>
           </section>
@@ -436,7 +497,7 @@ export function Table({ net, room, game }: { net: NetState; room: RoomView; game
               {game.log.slice(0, 7).map((l, i) => (
                 <li key={`${l.at}-${i}`} style={{ display: 'flex', gap: 'var(--space-3)', alignItems: 'baseline' }}>
                   <span className="xs" style={{ color: 'var(--fg-3)', fontVariantNumeric: 'tabular-nums', flexShrink: 0 }}>{clock(l.at)}</span>
-                  <span className="sm">{l.text}</span>
+                  <span className="sm">{l.who === room.you && l.text.startsWith(me.name + ' ') ? <><strong style={{ fontFamily: 'var(--font-label)' }}>Toi</strong> · {l.text.slice(me.name.length + 1)}</> : l.text}</span>
                 </li>
               ))}
             </ol>
@@ -464,7 +525,7 @@ function Move({ move }: { move: { at: number; text: string } | null }) {
 
 function seatInfo(room: RoomView, p: PlayerView) {
   const lp = room.players.find((x) => x.id === p.id);
-  const meta = `${plural(p.count, 'carte')} · ${plural(p.achats, 'achat')}` + (lp && !lp.connected ? ' · déconnecté' : '');
+  const meta = `${plural(p.count, 'carte')} · ${plural(p.achats, 'achat')} restant${p.achats > 1 ? 's' : ''}` + (lp && !lp.connected ? ' · déconnecté' : '');
   const status: ReactNode = p.laid
     ? <><span className="seat__long">Objectif posé</span><span className="seat__short">Posé</span></>
     : <><span className="seat__long">Pas encore posé</span><span className="seat__short">Pas posé</span></>;

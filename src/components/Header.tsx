@@ -16,7 +16,7 @@ export function Header({ net, context }: { net: NetState; context: string }) {
   let conn = null;
   if (net.status === 'connecting') conn = <Badge variant="outline">Connexion…</Badge>;
   else if (net.status === 'closed') conn = <Badge variant="outline">Hôte injoignable, reconnexion…</Badge>;
-  else if (host) conn = <Badge variant="blue">Tu héberges la salle</Badge>;
+  else if (host) conn = <span className={inGame ? "hide-sm" : undefined}><Badge variant="blue">Tu héberges la salle</Badge></span>;
   else if (net.role === 'guest') conn = <Badge variant="live">{net.latency !== null ? `Connecté · ${net.latency} ms` : 'Connecté'}</Badge>;
 
   const bugUrl = `${ISSUES_URL}?title=${encodeURIComponent('Bug : ')}&body=${encodeURIComponent(
@@ -45,14 +45,14 @@ export function Header({ net, context }: { net: NetState; context: string }) {
       )}
       <div style={{ display: 'flex', flexWrap: 'wrap', gap: 'var(--space-1)' }}>
         <TextButton size="sm" color="ink" onClick={() => setRules(true)}>Règles</TextButton>
-        <TextButton size="sm" color="ink" href={bugUrl} target="_blank" rel="noopener">Signaler un bug</TextButton>
+        <span className={inGame ? "hide-sm" : undefined}><TextButton size="sm" color="ink" href={bugUrl} target="_blank" rel="noopener">Signaler un bug</TextButton></span>
         {room && <TextButton size="sm" color="ink" icon="close" onClick={() => setConfirm(true)}>Quitter</TextButton>}
       </div>
 
       <Modal open={confirm} onClose={() => setConfirm(false)} title={host ? 'Fermer la salle ?' : 'Quitter la salle ?'}
         footer={<>
-          <TextButton color="ink" onClick={() => setConfirm(false)}>Rester</TextButton>
-          <FilledButton onClick={leave}>{host ? 'Fermer la salle' : 'Quitter'}</FilledButton>
+          <TextButton color="ink" onClick={leave}>{host ? 'Fermer la salle' : 'Quitter'}</TextButton>
+          <FilledButton onClick={() => setConfirm(false)}>Rester</FilledButton>
         </>}>
         <p className="md" style={{ margin: 0 }}>
           {host
@@ -65,10 +65,10 @@ export function Header({ net, context }: { net: NetState; context: string }) {
         footer={<FilledButton onClick={() => setRules(false)}>J’ai compris</FilledButton>}>
         <ul className="rules sm">
           <li>7 manches, chacune avec un objectif à poser : {ROUNDS.map((r) => r.goal).join(' ; ')}.</li>
-          <li><strong>Suite</strong> : 4 cartes ou plus qui se suivent, même couleur. <strong>Brelan</strong> : 3 ou 4 cartes de même valeur.</li>
+          <li><strong>Suite</strong> : 4 cartes ou plus qui se suivent, même couleur. <strong>Brelan</strong> : 3 ou 4 cartes de même valeur, couleurs différentes.</li>
           <li>À ton tour : pioche dans le paquet ou prends la défausse, pose si tu peux, puis défausse une carte.</li>
           <li>Un joker au plus par combinaison. Pour chaque type de l’objectif, une combinaison reste sans joker jusqu’à la fin de la manche : personne ne peut y ajouter de joker. Un joker ne se défausse pas.</li>
-          <li><strong>Acheter</strong> : hors de ton tour, touche « Je veux acheter ». Un chrono de 12 s laisse les autres se joindre. Le joueur dont c’est le tour reste prioritaire : s’il prend la carte, l’achat est annulé. Sinon la carte va au plus proche dans l’ordre du tour, pas au plus rapide, avec une carte du paquet en plus. 3 achats par manche.</li>
+          <li><strong>Acheter</strong> : hors de ton tour, touche « Je veux acheter ». Un chrono de 12 s laisse les autres se joindre. Le joueur dont c’est le tour reste prioritaire : s’il prend la carte, l’achat est annulé. Sinon la carte va au plus proche dans l’ordre du tour, pas au plus rapide, et l’acheteur prend aussi une carte cachée du paquet. 3 achats par manche.</li>
           <li>Objectif posé, tu peux compléter toutes les combinaisons de la table. Vider ta main termine la manche.</li>
           <li>Points restants en main : as et figures 10, joker 50, les autres à leur valeur. Le total le plus bas gagne.</li>
         </ul>
