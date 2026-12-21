@@ -5,6 +5,12 @@ import { Home } from './screens/Home';
 import { Table } from './screens/Table';
 import { Results } from './screens/Results';
 
+/** Temps d'affichage d'une notification : 4 s au moins, 400 ms par mot + 2,5 s pour finir de lire. */
+function readingTime(n: { title?: string; message?: string }) {
+  const words = `${n.title ?? ''} ${n.message ?? ''}`.trim().split(/\s+/).filter(Boolean).length;
+  return Math.max(4000, words * 400 + 2500);
+}
+
 export function App() {
   const net = useNet();
   const room = net.room;
@@ -32,7 +38,7 @@ export function App() {
       {screen}
       {n && (
         <div className="toast-host">
-          <Toast key={n.id} variant={n.variant} title={n.title} message={n.message} duration={4000} onClose={close} />
+          <Toast key={n.id} variant={n.variant} title={n.title} message={n.message} duration={readingTime(n)} onClose={close} />
         </div>
       )}
     </>
