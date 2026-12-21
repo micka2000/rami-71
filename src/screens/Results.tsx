@@ -200,7 +200,7 @@ export function Results({ net, room, game }: { net: NetState; room: RoomView; ga
                 </span>
                 {isHost && (
                   <div className="results-buttons">
-                    <FilledButton trailingIcon="arrow" onClick={() => send({ type: 'backToLobby' })}>Rejouer avec cette table<kbd className="kbd-hint">Entrée</kbd></FilledButton>
+                    <FilledButton onClick={() => send({ type: 'backToLobby' })}>Rejouer avec cette table<kbd className="kbd-hint">Entrée</kbd></FilledButton>
                   </div>
                 )}
               </section>
