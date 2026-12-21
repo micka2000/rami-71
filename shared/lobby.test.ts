@@ -47,7 +47,7 @@ describe('salle', () => {
     lobby.handle(me, { type: 'solo' });
     const before = me.room!.game!.log.length;
     expect(me.room!.players.filter((p) => p.bot)).toHaveLength(3);
-    for (let i = 0; i < 20 && me.room!.game!.activeId !== me.room!.you; i++) {
+    for (let i = 0; i < 60 && me.room!.game!.activeId !== me.room!.you; i++) {
       t += 1000;
       lobby.tick();
     }

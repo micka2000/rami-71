@@ -5,7 +5,7 @@ import {
   type Game, GameError, newGame, draw, requestBuy, cancelBuy, resolveBuy, lay, addToMeld, discard, expireTurn, setNextReady, viewFor,
 } from './game';
 import { botStep, botBuy } from './bot';
-import { BOT_BUY_DELAY_MS, BOT_STEP_GAP_MS, MAX_PLAYERS, type ChatLine, type ClientMsg, type RoomView, type Rules, type ServerMsg } from './protocol';
+import { BOT_BUY_DELAY_MS, BOT_DRAW_GAP_MS, BOT_STEP_GAP_MS, MAX_PLAYERS, type ChatLine, type ClientMsg, type RoomView, type Rules, type ServerMsg } from './protocol';
 
 function randomBytes(n: number): Uint8Array {
   return globalThis.crypto.getRandomValues(new Uint8Array(n));
@@ -374,7 +374,7 @@ export class Lobby {
         }
       }
       const active = g.players[g.active]?.id;
-      const quiet = now - (g.log[0]?.at ?? 0) >= BOT_STEP_GAP_MS;
+      const quiet = now - (g.log[0]?.at ?? 0) >= (g.phase === 'draw' ? BOT_DRAW_GAP_MS : BOT_STEP_GAP_MS);
       if (quiet && bots.some((b) => b.id === active) && botStep(g, active, now)) this.broadcast(room);
     } catch (e) {
       console.error('bot', e);

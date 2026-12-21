@@ -74,4 +74,6 @@ export const MAX_PLAYERS = 4;
 export const BOT_BUY_DELAY_MS = 2000;
 
 /** Pause minimale entre deux coups de bot, pour que les humains puissent suivre. */
-export const BOT_STEP_GAP_MS = 1500;
+export const BOT_STEP_GAP_MS = 2500;
+/** Après une défausse, le bot suivant attend plus longtemps : le temps de voir la carte et d'annoncer un achat. */
+export const BOT_DRAW_GAP_MS = 4000;
