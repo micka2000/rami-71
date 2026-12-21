@@ -73,7 +73,7 @@ export function Home({ net }: { net: NetState }) {
       <main className="home-main" style={{ width: '100%', maxWidth: 1280, margin: '0 auto', boxSizing: 'border-box', padding: 'var(--space-16) var(--space-8)', display: 'flex', flexWrap: 'wrap', gap: 'var(--space-12)', alignItems: 'flex-start' }}>
         <section className="home-hero" style={{ flex: '1 1 440px', minWidth: 0, display: 'flex', flexDirection: 'column', gap: 'var(--space-4)', alignItems: 'flex-start' }}>
           <Badge variant="olive">{invited ? `Invitation · salle ${fromLink}` : `Bêta publique · v${VERSION}`}</Badge>
-          <h1 className="display" style={{ margin: 0 }}>{invited ? 'On t’attend pour une partie de Rami 71.' : 'Rami 71, à plusieurs et en ligne.'}</h1>
+          <h1 className="display" style={{ margin: 0 }}>{invited ? 'On t’attend pour une partie de Rami 71.' : 'Rami 71, à\u00a0plusieurs et en ligne.'}</h1>
           <p className="body" style={{ margin: 0, color: 'var(--fg-2)', maxWidth: 520 }}>{invited
             ? 'Entre ton prénom puis touche Rejoindre. Le code de la salle est déjà rempli.'
             : 'Crée une salle, partage le lien et joue en temps réel à 4. Sept manches, un objectif de suites et de brelans par manche, trois achats pour t’aider.'}</p>
