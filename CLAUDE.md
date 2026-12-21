@@ -57,3 +57,8 @@ En `npm run dev` uniquement (absents du build), `window.__rami` permet d'atteind
 - Deploy trigger: automatic on push to main
 - Deploy status: gh run list --workflow pages.yml --limit 1 --json headSha,status,conclusion
 - Health check: https://micka2000.github.io/rami-71/
+
+## Health Stack
+
+- typecheck: npx tsc --noEmit
+- test: npx vitest run
