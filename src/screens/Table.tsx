@@ -79,6 +79,7 @@ export function Table({ net, room, game }: { net: NetState; room: RoomView; game
   const [sound, setSound] = useState(() => stored(SOUND_KEY));
   const [allRounds, setAllRounds] = useState(false);
   const [notice, setNotice] = useState<string | null>(null);
+  const [fullLog, setFullLog] = useState(false);
   const narrow = useNarrow();
 
   // Nouvelle manche : on vide la préparation.
@@ -251,7 +252,7 @@ export function Table({ net, room, game }: { net: NetState; room: RoomView; game
     status = canAdd ? 'Touche une combinaison de la table pour y ajouter ta sélection' : drew ? 'Choisis la carte à défausser' : canDraw ? 'Pioche pour commencer' : 'Objectif posé';
     hint = drew ? 'Complète les combinaisons posées si tu peux, puis défausse une carte. Ta dernière carte fermera le jeu.' : 'Ton objectif est posé : complète les combinaisons de la table à ton tour.';
   } else {
-    if (selected.length && !selType) status = 'Ni une suite (4 cartes ou plus), ni un brelan (3 ou 4 cartes)';
+    if (selected.length && !selType) status = whyInvalid(selected);
     else if (selected.length && jokerCount(selected) > 1) status = 'Un seul joker par combinaison';
     else if (selected.length && selType && !defs.some((d) => d.type === selType)) status = `Pas de ${selType} dans cette manche : l’objectif est ${round.goal}`;
     else if (selected.length && freeSlot < 0) status = selJ ? (selType === 'suite' ? 'Suite avec joker : une suite doit rester sans joker' : 'Brelan avec joker : la place joker est déjà prise') : 'Plus de place pour ce type de combinaison';
@@ -277,6 +278,13 @@ export function Table({ net, room, game }: { net: NetState; room: RoomView; game
       if (e.metaKey || e.ctrlKey || e.altKey || (t && t.closest('input, textarea, select, [contenteditable="true"], [role="dialog"]'))) return;
       const s = keyState.current;
       if (e.key === 'Escape' && s.selected.length) { setSelected([]); return; }
+      if ((e.key === 'ArrowLeft' || e.key === 'ArrowRight') && t && t.closest('.hand')) {
+        const cards = [...document.querySelectorAll<HTMLButtonElement>('.hand .pcard--hand')];
+        const i = cards.indexOf(t.closest('.pcard--hand') as HTMLButtonElement);
+        const next = cards[Math.min(cards.length - 1, Math.max(0, i + (e.key === 'ArrowRight' ? 1 : -1)))];
+        if (next) { e.preventDefault(); next.focus(); }
+        return;
+      }
       if ((e.key === 'p' || e.key === 'P') && s.canDraw) { e.preventDefault(); draw('deck'); return; }
       if (e.key === 'Enter' && s.primary && !(t && t.closest('button, a'))) { e.preventDefault(); s.primary.run(); }
     }
@@ -291,7 +299,7 @@ export function Table({ net, room, game }: { net: NetState; room: RoomView; game
 
   return (
     <div className="page">
-      <Header net={net} context={`Manche ${game.roundIdx + 1} / ${ROUNDS.length}`} />
+      <Header net={net} context={`Manche ${game.roundIdx + 1} / ${ROUNDS.length}`} alert={myTurn ? 'À toi de jouer' : canBuy ? `Achat possible : le ${buyCard}` : null} />
       <div className="mb-visually-hidden" aria-live="polite">{announce}</div>
       <main className="main-pad" style={{ width: '100%', maxWidth: 1280, margin: '0 auto', boxSizing: 'border-box', padding: 'var(--space-6) var(--space-8)', display: 'flex', flexWrap: 'wrap', gap: 'var(--space-6)', alignItems: 'flex-start' }}>
         <div style={{ flex: '999 1 760px', minWidth: 0, display: 'flex', flexDirection: 'column', gap: 'var(--space-5, 20px)' }}>
@@ -304,8 +312,8 @@ export function Table({ net, room, game }: { net: NetState; room: RoomView; game
 
                 <div className="table-center">
                   <div style={{ width: '100%', display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 'var(--space-3)' }}>
-                    <span className={`label on-felt${game.melds.length ? '' : ' hide-sm'}`}>Combinaisons posées</span>
-                    {game.melds.length === 0 && <span className="xs on-felt">Aucune pour l’instant</span>}
+                    {game.melds.length > 0 && <span className="label on-felt">Combinaisons posées</span>}
+                    {game.melds.length === 0 && !(canDraw && !coached) && <span className="xs on-felt melds-empty">Les combinaisons posées apparaîtront ici</span>}
                     <div style={{ display: 'flex', flexWrap: 'wrap', justifyContent: 'center', gap: 'var(--space-3) var(--space-6)' }}>
                       {game.melds.map((m) => {
                         const owner = m.owner === room.you ? 'Toi' : (room.players.find((p) => p.id === m.owner)?.name ?? '?');
@@ -373,7 +381,7 @@ export function Table({ net, room, game }: { net: NetState; room: RoomView; game
               <div className="my-plate">
                 <span className="label" style={{ color: 'var(--fg-1)' }}>Toi</span>
                 <span className="xs" style={{ color: 'var(--fg-2)' }}>{plural(game.hand.length, 'carte')} · {buysLeft}</span>
-                <Badge variant={me.laid ? 'olive' : 'outline'}>{me.laid ? 'Objectif posé' : 'Pas encore posé'}</Badge>
+                {me.laid && <Badge variant="olive">Objectif posé</Badge>}
               </div>
             </div>
           </section>
@@ -399,7 +407,7 @@ export function Table({ net, room, game }: { net: NetState; room: RoomView; game
                 <OutlinedButton disabled={!canStage} onClick={stage}>Valider la combinaison</OutlinedButton>
               )}
               {shown.map((a) => a === primary
-                ? <FilledButton key={a.key} color={a.key === 'buy' ? 'olive' : undefined} onClick={a.run}>{a.label}</FilledButton>
+                ? <FilledButton key={a.key} color={a.key === 'buy' ? 'olive' : undefined} onClick={a.run}>{a.label}{a.key === 'draw' ? <kbd className="kbd-hint">P</kbd> : a === keyPrimary ? <kbd className="kbd-hint">Entrée</kbd> : null}</FilledButton>
                 : a.key === 'cancel'
                   ? <TextButton key={a.key} color="ink" onClick={a.run}>{a.label}</TextButton>
                   : <OutlinedButton key={a.key} disabled={!a.enabled} onClick={a.run}>{a.label}</OutlinedButton>)}
@@ -446,13 +454,13 @@ export function Table({ net, room, game }: { net: NetState; room: RoomView; game
         <aside style={{ flex: '1 1 300px', minWidth: 0, display: 'flex', flexDirection: 'column', gap: 'var(--space-6)' }}>
           <section className="panel" style={{ padding: 'var(--space-6)', gap: 'var(--space-3)' }}>
             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'baseline', gap: 'var(--space-3)' }}>
-              <h2 className="h4" style={{ margin: 0 }}>{allRounds ? 'Objectifs des 7 manches' : `Manche ${game.roundIdx + 1} sur 7`}</h2>
-              <TextButton size="sm" color="ink" aria-expanded={allRounds} onClick={() => setAllRounds((v) => !v)}>{allRounds ? 'Réduire' : 'Les 7 manches'}</TextButton>
+              <h2 className="h4" style={{ margin: 0 }}>Les 7 manches</h2>
+              <TextButton size="sm" color="ink" aria-expanded={allRounds} onClick={() => setAllRounds((v) => !v)}>{allRounds ? 'Masquer' : 'Afficher'}</TextButton>
             </div>
             <ol style={{ listStyle: 'none', margin: 0, padding: 0, display: 'flex', flexDirection: 'column', gap: 'var(--space-1)' }}>
               {ROUNDS.map((r, i) => {
                 const cur = i === game.roundIdx;
-                if (!allRounds && !cur) return null;
+                if (!allRounds) return null;
                 return (
                   <li key={i} aria-current={cur ? 'step' : undefined} style={{ display: 'flex', alignItems: 'center', gap: 'var(--space-3)', padding: '6px 10px', borderRadius: 'var(--radius-sm)', background: cur ? 'var(--bg-accent-subtle)' : undefined }}>
                     <span className="label" style={{ width: 18, color: cur ? 'var(--fg-accent)' : 'var(--fg-3)', fontVariantNumeric: 'tabular-nums' }}>{i + 1}</span>
@@ -493,14 +501,15 @@ export function Table({ net, room, game }: { net: NetState; room: RoomView; game
               <h2 className="h4" style={{ margin: 0 }}>Journal</h2>
               <Badge variant="live">En direct</Badge>
             </div>
-            <ol style={{ listStyle: 'none', margin: 0, padding: 0, display: 'flex', flexDirection: 'column', gap: 'var(--space-2)' }}>
-              {game.log.slice(0, 7).map((l, i) => (
+            <ol className={fullLog ? 'log is-full' : 'log'} style={{ listStyle: 'none', margin: 0, padding: 0, display: 'flex', flexDirection: 'column', gap: 'var(--space-2)' }}>
+              {game.log.slice(0, fullLog ? undefined : 7).map((l, i) => (
                 <li key={`${l.at}-${i}`} style={{ display: 'flex', gap: 'var(--space-3)', alignItems: 'baseline' }}>
                   <span className="xs" style={{ color: 'var(--fg-3)', fontVariantNumeric: 'tabular-nums', flexShrink: 0 }}>{clock(l.at)}</span>
                   <span className="sm">{l.who === room.you && l.text.startsWith(me.name + ' ') ? <><strong style={{ fontFamily: 'var(--font-label)' }}>Toi</strong> · {l.text.slice(me.name.length + 1)}</> : l.text}</span>
                 </li>
               ))}
             </ol>
+            {game.log.length > 7 && <div><TextButton size="sm" color="ink" aria-expanded={fullLog} onClick={() => setFullLog((v) => !v)}>{fullLog ? 'Voir moins' : `Tout le journal (${game.log.length})`}</TextButton></div>}
           </section>
 
           <Chat room={room} />
@@ -508,6 +517,18 @@ export function Table({ net, room, game }: { net: NetState; room: RoomView; game
       </main>
     </div>
   );
+}
+
+/** Pourquoi une sélection ne forme ni suite ni brelan. */
+function whyInvalid(ids: CardId[]): string {
+  const cs = ids.map(card).filter((c) => !c.joker);
+  if (ids.length < 3) return 'Il faut au moins 3 cartes : un brelan (3 ou 4), une suite (4 ou plus)';
+  const suits = new Set(cs.map((c) => c.suit));
+  const ranks = new Set(cs.map((c) => c.rank));
+  if (ranks.size === 1) return 'Un brelan a 3 ou 4 cartes de couleurs différentes';
+  if (suits.size > 1) return 'Une suite est d’une seule couleur, un brelan d’une seule valeur';
+  if (ids.length < 4) return 'Une suite demande au moins 4 cartes';
+  return 'Ces cartes ne se suivent pas : il manque une carte, ou il y en a une en double';
 }
 
 /** Dernier coup d'un adversaire, affiché quelques secondes à côté de son siège. */
@@ -542,7 +563,7 @@ function TopSeat({ room, p, active, move }: { room: RoomView; p: PlayerView; act
           <span className="label" style={{ fontSize: 14, color: 'var(--color-white)' }}>{p.name}</span>
           <span className="xs on-felt">{s.meta}</span>
         </div>
-        <Badge variant={s.badge}>{s.status}</Badge>
+        {p.laid && <Badge variant={s.badge}>{s.status}</Badge>}
       </div>
       <Backs count={p.count} w={26} hgt={38} overlap={17} />
       <Move move={move} />
@@ -561,7 +582,7 @@ function SideSeat({ room, p, active, side, move }: { room: RoomView; p: PlayerVi
         <span className="label" style={{ fontSize: 14, color: 'var(--color-white)' }}>{p.name}</span>
         <span className="xs on-felt">{s.meta}</span>
       </div>
-      <Badge variant={s.badge}>{s.status}</Badge>
+      {p.laid && <Badge variant={s.badge}>{s.status}</Badge>}
       <Backs count={p.count} w={22} hgt={32} overlap={15} />
       <Move move={move} />
     </div>

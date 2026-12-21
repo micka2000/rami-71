@@ -10,7 +10,7 @@ web
 
 Grand public, dès la bêta : n'importe quel joueur de Rami 71 qui veut une table en ligne. Un inconnu doit pouvoir arriver par un lien, comprendre et jouer sans que personne ne lui explique ni l'interface ni le déroulé d'une manche.
 
-Situation principale : une partie à 4 en temps réel, jouée surtout sur ordinateur. Le téléphone doit rester jouable, mais le grand écran est l'expérience de référence.
+Situation principale : une partie à 4 en temps réel, sur ordinateur comme sur téléphone. Les deux sont des expériences de référence : chaque écran se vérifie aux deux tailles (1440×1000 et 390×844).
 
 Tâches pendant une partie : créer ou rejoindre une salle, attendre les autres, lire son objectif de manche, piocher, préparer et poser ses combinaisons, acheter, défausser, suivre les scores entre les manches.
 

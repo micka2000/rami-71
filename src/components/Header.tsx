@@ -6,7 +6,7 @@ import { ROUNDS } from '../../shared/cards';
 const ISSUES_URL = 'https://github.com/micka2000/rami-71/issues/new';
 
 /** En-tête partagé : marque, salle, connexion, joueurs, actions. */
-export function Header({ net, context }: { net: NetState; context: string }) {
+export function Header({ net, context, alert = null }: { net: NetState; context: string; alert?: string | null }) {
   const room = net.room;
   const [confirm, setConfirm] = useState(false);
   const [rules, setRules] = useState(false);
@@ -38,7 +38,7 @@ export function Header({ net, context }: { net: NetState; context: string }) {
       <span className="label" style={{ color: 'var(--fg-3)' }}>{room ? `Salle ${room.code} · ${context}` : context}</span>
       <div style={{ flex: '1 1 0', minWidth: 0 }} />
       {conn}
-      {room && (
+      {room && !inGame && (
         <div className="hdr-avatars" style={{ display: 'flex', gap: 'var(--space-1)' }}>
           {room.players.map((p) => <Avatar key={p.id} name={p.name} size={32} />)}
         </div>
@@ -63,6 +63,7 @@ export function Header({ net, context }: { net: NetState; context: string }) {
 
       <Modal open={rules} onClose={() => setRules(false)} title="Règles du Rami 71"
         footer={<FilledButton onClick={() => setRules(false)}>J’ai compris</FilledButton>}>
+        {alert && <p className="label rules-alert" role="status">{alert} : ferme les règles pour jouer.</p>}
         <ul className="rules sm">
           <li>7 manches, chacune avec un objectif à poser : {ROUNDS.map((r) => r.goal).join(' ; ')}.</li>
           <li><strong>Suite</strong> : 4 cartes ou plus qui se suivent, même couleur. <strong>Brelan</strong> : 3 ou 4 cartes de même valeur, couleurs différentes.</li>
