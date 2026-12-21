@@ -24,6 +24,8 @@ export interface NetState {
   synced: boolean;
   latency: number | null;
   notice: Notice | null;
+  /** Dernière erreur pour rejoindre une salle, affichée sous le champ du code. */
+  joinError: string | null;
 }
 
 const SECRET_KEY = 'rami71.secret';
@@ -65,7 +67,7 @@ export function normalizeCode(raw: string): string {
 
 // ── État partagé avec React ──
 
-let state: NetState = { role: 'idle', status: 'open', you: null, room: null, synced: true, latency: null, notice: null };
+let state: NetState = { role: 'idle', status: 'open', you: null, room: null, synced: true, latency: null, notice: null, joinError: null };
 const listeners = new Set<() => void>();
 let noticeSeq = 0;
 
@@ -94,10 +96,12 @@ function receive(msg: ServerMsg) {
       set({ room: msg.room, synced: true });
       break;
     case 'error':
-      notify({ variant: 'ink', title: msg.message });
+      // Refus d'entrer dans une salle (complète, déjà commencée) : affiché sous le champ du code.
+      if (state.role === 'guest' && !state.room) set({ joinError: msg.message });
+      else notify({ variant: 'ink', title: msg.message });
       break;
     case 'nudged':
-      notify({ variant: 'olive', title: `${msg.from} te relance`, message: 'Tout le monde t’attend pour lancer la partie.' });
+      notify({ variant: 'olive', title: `${msg.from} te relance`, message: `${msg.from} attend que tu sois prêt pour lancer la partie.` });
       break;
     case 'pong':
       set({ latency: Math.round(performance.now() - msg.t) });
@@ -134,11 +138,24 @@ function saveSnapshot() {
   if (lobby) sessionStorage.setItem(SNAPSHOT_KEY, lobby.snapshot());
 }
 
-function startHost(first: ClientMsg, restore?: { code: string; snapshot: string }, attempt = 0) {
+function openLobby(code: string, first: ClientMsg, restore: { snapshot: string } | undefined, solo: boolean) {
+  lobby = new Lobby({ codeGen: () => code });
+  if (restore) lobby.restore(restore.snapshot);
+  lobby.handle(local, { type: 'hello', secret: secret(), name: savedName() });
+  if (!restore) lobby.handle(local, first);
+  sessionStorage.setItem(ROLE_KEY, JSON.stringify({ role: 'host', code, solo }));
+  set({ status: 'open' });
+  saveSnapshot();
+  timers.push(window.setInterval(() => lobby?.tick(), 1000), window.setInterval(saveSnapshot, 2000));
+}
+
+function startHost(first: ClientMsg, restore?: { code: string; snapshot: string; solo?: boolean }, attempt = 0) {
   teardown(false);
   const code = restore?.code ?? newCode();
   // Reprise : on garde la salle affichée pendant la reconnexion.
-  set(restore ? { role: 'host', status: 'connecting', latency: null } : { role: 'host', status: 'connecting', room: null, latency: null });
+  set(restore ? { role: 'host', status: 'connecting', latency: null, joinError: null } : { role: 'host', status: 'connecting', room: null, latency: null, joinError: null });
+  // Partie solo contre les bots : tout reste dans cet onglet, sans service de mise en relation.
+  if (first.type === 'solo' || restore?.solo) return openLobby(code, first, restore, true);
   const p = new Peer(PEER_PREFIX + code, { ...PEER_OPTIONS, token: hostToken() });
   peer = p;
 
@@ -151,14 +168,7 @@ function startHost(first: ClientMsg, restore?: { code: string; snapshot: string 
   }, delay);
   p.on('open', () => {
     if (peer !== p) return;
-    lobby = new Lobby({ codeGen: () => code });
-    if (restore) lobby.restore(restore.snapshot);
-    lobby.handle(local, { type: 'hello', secret: secret(), name: savedName() });
-    if (!restore) lobby.handle(local, first);
-    sessionStorage.setItem(ROLE_KEY, JSON.stringify({ role: 'host', code }));
-    set({ status: 'open' });
-    saveSnapshot();
-    timers.push(window.setInterval(() => lobby?.tick(), 1000), window.setInterval(saveSnapshot, 2000));
+    openLobby(code, first, restore, false);
   });
   p.on('connection', (c) => {
     const client: Client = { send: (m) => { if (c.open) c.send(m); } };
@@ -187,7 +197,7 @@ function startHost(first: ClientMsg, restore?: { code: string; snapshot: string 
       if (lobby) return void recover(2000);
       // Pas encore ouverte : on réessaie avant d'abandonner (plus longtemps pour reprendre une salle existante).
       if (attempt < (restore ? RESTORE_RETRIES : SIGNAL_RETRIES)) return void setTimeout(() => { if (peer === p) startHost(first, restore, attempt + 1); }, Math.min(1000 * 2 ** attempt, 5000));
-      notify({ variant: 'ink', title: 'Service de mise en relation injoignable', message: `Vérifie ta connexion, puis réessaie. (${e.type})` });
+      notify({ variant: 'ink', title: 'Service de mise en relation injoignable', message: 'Vérifie ta connexion, puis réessaie. Tu peux aussi jouer seul contre des bots, sans réseau.' });
       teardown();
     } else if (e.type === 'browser-incompatible') {
       notify({ variant: 'ink', title: 'Navigateur incompatible', message: 'Le jeu en ligne demande un navigateur récent (WebRTC).' });
@@ -206,6 +216,7 @@ let pingTimer: number | undefined;
 
 function startGuest(code: string, isRetry = false) {
   teardown(false);
+  if (!isRetry) set({ joinError: null });
   if (!isRetry) {
     everConnected = false;
     lostRetries = 0;
@@ -241,10 +252,12 @@ function startGuest(code: string, isRetry = false) {
   p.on('error', (e) => {
     if (peer !== p) return;
     if (e.type === 'peer-unavailable' && !everConnected) {
-      notify({ variant: 'ink', title: 'Aucune salle avec ce code', message: 'Vérifie le code, et que l’hôte a bien la page ouverte.' });
+      set({ joinError: 'Aucune salle avec ce code. Vérifie le code, et que l’hôte a bien la page ouverte.' });
       teardown();
     } else if (SIGNAL_ERRORS.includes(e.type) && !everConnected && !p.open && ++signalFails > SIGNAL_RETRIES) {
-      notify({ variant: 'ink', title: 'Service de mise en relation injoignable', message: `Ton réseau bloque la connexion au jeu. Essaie en Wi-Fi. (${e.type})` });
+      notify({ variant: 'ink', title: 'Service de mise en relation injoignable', message: 'Ton réseau bloque la connexion au jeu. Essaie en Wi-Fi.' });
+      set({ joinError: 'Ton réseau bloque la connexion au jeu. Essaie en Wi-Fi.' });
+      console.warn('Rami 71 · erreur de mise en relation', e.type);
       teardown();
     } else if (e.type === 'peer-unavailable' || SIGNAL_ERRORS.includes(e.type)) {
       lost(conn, code);
@@ -336,9 +349,9 @@ function resume() {
   const raw = sessionStorage.getItem(ROLE_KEY);
   if (!raw) return;
   try {
-    const r = JSON.parse(raw) as { role: Role; code: string };
+    const r = JSON.parse(raw) as { role: Role; code: string; solo?: boolean };
     const snapshot = sessionStorage.getItem(SNAPSHOT_KEY);
-    if (r.role === 'host' && snapshot) startHost({ type: 'create' }, { code: r.code, snapshot });
+    if (r.role === 'host' && snapshot) startHost({ type: 'create' }, { code: r.code, snapshot, solo: r.solo });
     else if (r.role === 'guest') startGuest(r.code);
   } catch {
     sessionStorage.removeItem(ROLE_KEY);

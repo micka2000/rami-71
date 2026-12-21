@@ -31,7 +31,7 @@ export function App() {
       )}
       {screen}
       {n && (
-        <div style={{ position: 'fixed', right: 'var(--space-6)', bottom: 'var(--space-6)', zIndex: 'var(--z-toast)' as unknown as number, maxWidth: 420 }}>
+        <div className="toast-host">
           <Toast key={n.id} variant={n.variant} title={n.title} message={n.message} duration={4000} onClose={close} />
         </div>
       )}

@@ -14,4 +14,4 @@ interface MBDSComponents {
 }
 
 export const MBDS = (window as unknown as { MBDS: MBDSComponents }).MBDS;
-export const { FilledButton, TonalButton, OutlinedButton, TextButton, IconButton, TextField, Chip, Toast, Progress, Modal, Tabs, Badge, Avatar } = MBDS;
+export const { FilledButton, TonalButton, OutlinedButton, TextButton, IconButton, TextField, Chip, Switch, Toast, Progress, Modal, Tabs, Badge, Avatar } = MBDS;

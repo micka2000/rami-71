@@ -16,8 +16,8 @@ export function Header({ net, context, alert = null }: { net: NetState; context:
   let conn = null;
   if (net.status === 'connecting') conn = <Badge variant="outline">Connexion…</Badge>;
   else if (net.status === 'closed') conn = <Badge variant="outline">Hôte injoignable, reconnexion…</Badge>;
-  else if (host) conn = <span className={inGame ? "hide-sm" : undefined}><Badge variant="blue">Tu héberges la salle</Badge></span>;
-  else if (net.role === 'guest') conn = <Badge variant="live">{net.latency !== null ? `Connecté · ${net.latency} ms` : 'Connecté'}</Badge>;
+  else if (host) conn = <span className="hide-sm"><Badge variant="blue">Tu héberges la salle</Badge></span>;
+  else if (net.role === 'guest') conn = <Badge variant="live">{net.latency !== null && net.latency > 400 ? 'Connexion lente' : 'Connecté'}</Badge>;
 
   const bugUrl = `${ISSUES_URL}?title=${encodeURIComponent('Bug : ')}&body=${encodeURIComponent(
     `Ce qui s’est passé :\n\nCe que j’attendais :\n\n---\n${context}${room ? ` · salle ${room.code}` : ''} · ${navigator.userAgent}`,
@@ -35,7 +35,7 @@ export function Header({ net, context, alert = null }: { net: NetState; context:
         <span className="h4" style={{ margin: 0 }}>Rami 71</span>
         <Badge variant="olive">Bêta</Badge>
       </div>
-      <span className="label" style={{ color: 'var(--fg-3)' }}>{room ? `Salle ${room.code} · ${context}` : context}</span>
+      {(room || context) && <span className="label" style={{ color: 'var(--fg-3)' }}>{room ? `Salle ${room.code}${context ? ` · ${context}` : ''}` : context}</span>}
       <div style={{ flex: '1 1 0', minWidth: 0 }} />
       {conn}
       {room && !inGame && (

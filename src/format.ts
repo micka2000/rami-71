@@ -18,5 +18,5 @@ export function plural(n: number, word: string, many = word + 's'): string {
 
 export function presence(p: LobbyPlayer): string {
   if (!p.connected) return 'Déconnecté';
-  return p.latency !== null ? `En ligne · ${p.latency} ms` : 'En ligne';
+  return p.latency !== null && p.latency > 400 ? 'En ligne · connexion lente' : 'En ligne';
 }
