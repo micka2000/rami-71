@@ -578,7 +578,7 @@ function TopSeat({ room, p, active, move }: { room: RoomView; p: PlayerView; act
   const s = seatInfo(room, p);
   return (
     <>
-      <div className="seat__pill" style={{ display: 'flex', alignItems: 'center', gap: 'var(--space-3)', padding: '6px 14px 6px 6px', borderRadius: 'var(--radius-pill)', background: 'var(--color-blue-dim)', boxShadow: active ? '0 0 0 3px var(--color-olive)' : undefined }}>
+      <div className={`seat__pill${active ? ' is-active' : ''}`} style={{ display: 'flex', alignItems: 'center', gap: 'var(--space-3)', padding: '6px 14px 6px 6px', borderRadius: 'var(--radius-md)', background: 'var(--color-blue-dim)' }}>
         <Avatar name={p.name} size={36} decorative />
         <div style={{ display: 'flex', flexDirection: 'column', minWidth: 0 }}>
           <span className="label" style={{ fontSize: 14, color: 'var(--color-white)' }}>{p.name}</span>

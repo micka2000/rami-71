@@ -61,6 +61,7 @@ button:focus-visible { outline: var(--focus-ring-width) solid var(--focus-ring);
 .felt::before { content: ''; position: absolute; inset: 14px; border: 2px solid var(--color-blue-light); border-radius: 226px; pointer-events: none; }
 .felt :focus-visible { outline-color: var(--color-olive); }
 .seat--top { grid-area: top; justify-self: center; display: flex; flex-direction: column; align-items: center; gap: var(--space-2); }
+.seat__pill.is-active { box-shadow: 0 0 0 3px var(--color-olive); }
 .seat--left { grid-area: left; }
 .seat--right { grid-area: right; }
 .seat--side { align-self: center; display: flex; flex-direction: column; align-items: center; gap: var(--space-2); text-align: center; }
@@ -141,7 +142,10 @@ button.prep__chip { cursor: pointer; }
   .move-bubble { max-width: 100%; padding: 4px 6px; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
   .seat--top, .seat--side { padding-bottom: 52px; }
   .coach { display: none; }
-  .seat__pill { padding: 4px 8px 4px 4px !important; flex-direction: column; border-radius: var(--radius-md) !important; }
+  .seat__pill { padding: 0 !important; gap: var(--space-2) !important; flex-direction: column; }
+  .seat__pill.is-active { box-shadow: none; }
+  .seat__pill .mb-avatar { width: 48px !important; height: 48px !important; font-size: 15px !important; box-shadow: 0 0 0 2px var(--color-blue-light); }
+  .seat__pill.is-active .mb-avatar { box-shadow: 0 0 0 3px var(--color-olive); }
   .table-center { gap: var(--space-4); }
   .melds-zone { min-height: 0; }
   .melds { max-height: 136px; gap: var(--space-2) var(--space-3); }
