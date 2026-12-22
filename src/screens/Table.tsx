@@ -29,7 +29,8 @@ function useNow(active: boolean) {
     t = setTimeout(tick, 1000 - (Date.now() % 1000) + 5);
     return () => clearTimeout(t);
   }, [active]);
-  return active ? now : Date.now();
+  // L'horloge vient de repartir : sa dernière heure peut dater de plusieurs secondes.
+  return active && Date.now() - now < 1100 ? now : Date.now();
 }
 
 const NARROW = '(max-width: 720px)';

@@ -452,6 +452,7 @@ export class Lobby {
         connected: m.bot || m.clients.size > 0, latency: m.latency, bot: !!m.bot,
       })),
       chat: room.chat.slice(-20),
+      now: this.now(),
       game: room.game ? viewFor(room.game, pid) : null,
     };
   }

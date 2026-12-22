@@ -6,6 +6,7 @@ import { useSyncExternalStore } from 'react';
 import Peer, { type DataConnection } from 'peerjs';
 import { Lobby, type Client } from '../shared/lobby';
 import type { ClientMsg, RoomView, ServerMsg } from '../shared/protocol';
+import { clockSync } from '../shared/clock';
 import { endRoundNow, type Game } from '../shared/game';
 import { loadHostKey, newHostKey, newNonce, verifyHost, type HostKey } from '../shared/hostauth';
 
@@ -103,7 +104,7 @@ function receive(msg: ServerMsg) {
     case 'room':
       // Salle fermée ou quittée : seulement si on y était (le premier « hello » renvoie aussi null).
       if (!msg.room && state.room && state.role !== 'idle') return teardown();
-      set({ room: msg.room, synced: true });
+      set({ room: msg.room && state.role === 'guest' ? toMyClock(msg.room, Date.now()) : msg.room, synced: true });
       break;
     case 'error':
       // Refus d'entrer dans une salle (complète, déjà commencée) : affiché sous le champ du code.
@@ -264,6 +265,7 @@ function startHost(first: ClientMsg, restore?: { code: string; snapshot: string;
 // ── Invité ──
 
 let conn: DataConnection | null = null;
+let toMyClock = clockSync();
 let everConnected = false;
 let lostRetries = 0;
 let signalFails = 0;
@@ -271,6 +273,7 @@ let pingTimer: number | undefined;
 
 function startGuest(code: string, isRetry = false) {
   teardown(false);
+  toMyClock = clockSync();
   if (!isRetry) set({ joinError: null });
   if (!isRetry) {
     everConnected = false;

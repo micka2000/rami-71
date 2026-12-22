@@ -78,6 +78,7 @@ export function Results({ net, room, game }: { net: NetState; room: RoomView; ga
     ? `${ROUNDS.length} manches jouées. Le total le plus bas l’emporte : ${winners.length === 1 && lead.id === room.you ? 'tu' : winners.map((p) => Who(p.id)).join(' et ')} ${winners.length > 1 ? (winners.some((p) => p.id === room.you) ? 'finissez' : 'finissent') : lead.id === room.you ? 'finis' : 'finit'} avec ${plural(lead.total, 'pt')}${second && second.total > lead.total ? `, ${second.total - lead.total} de moins que ${who(second.id)}` : ''}.`
     : (winner
       ? `${winner === room.you ? 'Tu as' : `${who(winner)} a`} posé l’objectif puis fermé le jeu avec la dernière carte. Les autres comptent leurs cartes en main`
+      : game.endReason === 'blocked' ? 'Aucune carte encore en jeu ne permettait de vider une main. Chacun compte ses cartes en main'
       : 'La pioche est épuisée. Chacun compte ses cartes en main')
       + ' : as et figures 10, joker 50. Le total le plus bas gagne après la manche 7.';
 

@@ -63,6 +63,8 @@ export interface RoomView {
   rules: Rules;
   players: LobbyPlayer[];
   chat: ChatLine[];
+  /** Heure de l'hôte à l'envoi, pour corriger une horloge décalée. */
+  now?: number;
   game: GameView | null;
 }
 
