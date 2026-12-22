@@ -538,10 +538,9 @@ export function Table({ net, room, game }: { net: NetState; room: RoomView; game
               <h2 className="h4" style={{ margin: 0 }}>Les 7 manches</h2>
               <TextButton size="sm" color="ink" aria-expanded={allRounds} onClick={() => setAllRounds((v) => !v)}>{allRounds ? 'Masquer' : 'Afficher'}</TextButton>
             </div>
-            <ol style={{ listStyle: 'none', margin: 0, padding: 0, display: 'flex', flexDirection: 'column', gap: 'var(--space-1)' }}>
+            {allRounds && <ol style={{ listStyle: 'none', margin: 0, padding: 0, display: 'flex', flexDirection: 'column', gap: 'var(--space-1)' }}>
               {ROUNDS.map((r, i) => {
                 const cur = i === game.roundIdx;
-                if (!allRounds) return null;
                 return (
                   <li key={i} aria-current={cur ? 'step' : undefined} style={{ display: 'flex', alignItems: 'center', gap: 'var(--space-3)', padding: '6px 10px', borderRadius: 'var(--radius-sm)', background: cur ? 'var(--bg-accent-subtle)' : undefined }}>
                     <span className="label" style={{ width: 18, color: cur ? 'var(--fg-accent)' : 'var(--fg-3)', fontVariantNumeric: 'tabular-nums' }}>{i + 1}</span>
@@ -550,7 +549,7 @@ export function Table({ net, room, game }: { net: NetState; room: RoomView; game
                   </li>
                 );
               })}
-            </ol>
+            </ol>}
             <span className="xs" style={{ color: 'var(--fg-3)' }}>Suite : 4 cartes ou plus qui se suivent, même couleur. Brelan : 3 ou 4 cartes de même valeur, couleurs différentes. Un joker au plus par combinaison ; une combinaison de chaque type reste sans joker.</span>
           </section>
   );

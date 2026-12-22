@@ -109,7 +109,7 @@ export function Results({ net, room, game }: { net: NetState; room: RoomView; ga
 
   return (
     <div className="page">
-      <Header net={net} context={finished ? 'Partie terminée' : `Fin de la manche ${n} / ${ROUNDS.length}`} />
+      <Header net={net} context={finished ? 'Partie terminée' : `Fin de manche ${n} / ${ROUNDS.length}`} />
       <main className="main-pad results-main" style={{ width: '100%', maxWidth: 1280, margin: '0 auto', boxSizing: 'border-box', padding: 'var(--space-12) var(--space-8)', display: 'flex', flexDirection: 'column', gap: 'var(--space-8)' }}>
         <div style={{ display: 'flex', flexDirection: 'column', gap: 'var(--space-3)', alignItems: 'flex-start' }}>
           <h1 ref={h1} tabIndex={-1} className="display results-title" style={{ margin: 0 }}>{title}</h1>
