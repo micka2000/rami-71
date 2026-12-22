@@ -404,10 +404,10 @@ body { padding-left: var(--safe-l); padding-right: var(--safe-r); }
 .tool:hover { background: var(--bg-surface-2); }
 .tool--leave { color: var(--card-red); }
 /* Sous le bandeau et ses bulles : on doit toujours voir à qui c'est le tour. */
-:root:has(.flat) .toast-host { top: 120px; left: max(8px, var(--safe-l)); right: auto; bottom: auto; max-width: 380px; }
+:root:has(.flat) .toast-host { top: 88px; right: max(8px, var(--safe-r)); left: auto; bottom: auto; max-width: 380px; }
 
 @media (orientation: landscape) and (max-height: 500px) {
-  :root:has(.flat) .toast-host { top: 78px; }
+  :root:has(.flat) .toast-host { top: 50px; }
   .toast-host { top: 8px; left: max(8px, var(--safe-l)); right: auto; bottom: auto; max-width: 380px; }
   /* Accueil, salle et résultats : moins de marges, l'en-tête sur une ligne, le bouton principal toujours visible. */
   .app-header { min-height: 52px !important; padding-top: 4px !important; padding-bottom: 4px !important; flex-wrap: nowrap !important; }
@@ -502,7 +502,7 @@ button, a, label, .switch-hit { touch-action: manipulation; }
   .dock .action-bar { box-sizing: border-box; min-height: calc(184px + env(safe-area-inset-bottom)); align-content: space-between; }
 }
 /* Petit téléphone : les quatre combinaisons d'un objectif tiennent sur une ligne. */
-@media (max-width: 720px) and (orientation: landscape) { .flat__mine { gap: 4px; } .flat__goal-empty { width: 46px; font-size: 10px; } .flat__goal-name { font-size: 11px; } }
+@media (max-width: 720px) and (orientation: landscape) { .flat__mine { gap: 4px; } .flat__goal-empty { width: 46px; padding: 0 2px; font-size: 10px; } .flat__goal-name { font-size: 11px; } }
 @media (max-width: 720px) and (orientation: landscape) { .flat__side { width: 262px; } .flat .pile-slot { width: 74px; } }
 @media (min-width: 721px) { .action-bar { box-sizing: border-box; min-height: 104px; } }
 @media (max-width: 720px) { .table-center .pile-empty { width: 54px; height: 78px; } }
