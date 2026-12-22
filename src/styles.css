@@ -182,6 +182,10 @@ button.prep__chip { cursor: pointer; }
 .rules__page .rules__lead { font-size: 16px; line-height: 1.45; color: var(--fg-1); }
 .rules__rule { display: flex; flex-direction: column; align-items: flex-start; gap: 6px; }
 .rules__rule h3 { margin: 0; font-size: 15px; color: var(--fg-1); }
+.rules__part { margin: 6px 0 -6px; padding-top: 14px; border-top: 1px solid var(--border-control); font-size: 17px; color: var(--fg-accent); }
+.rules__page .rules__note { font-size: 13px; }
+.rules__rule .rules__rounds { width: 100%; }
+.rules__rule .rules__rounds li { min-height: 34px; }
 .rules__steps { margin: 0; padding-left: 1.4em; display: flex; flex-direction: column; gap: 6px; }
 .rules__steps li::marker { font-family: var(--font-label); font-weight: 700; color: var(--fg-accent); }
 .rules__examples { list-style: none; margin: 2px 0 0; padding: 0; display: flex; flex-direction: column; gap: 8px; }

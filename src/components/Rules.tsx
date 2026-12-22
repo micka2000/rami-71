@@ -95,38 +95,80 @@ function Rounds({ current }: { current: number | null }) {
   );
 }
 
-function Jokers() {
+/** Les combinaisons de la manche qui peuvent avoir un joker, par type. */
+function jokerRoom(r: (typeof ROUNDS)[number]) {
+  const line = (n: number, one: string, many: string) => n === 0 ? null : n === 1 ? `${one} : aucun` : `${many} : ${n - 1} sur ${n}`;
+  return [line(r.suites, 'suite', 'suites'), line(r.brelans, 'brelan', 'brelans')].filter(Boolean).join(' · ');
+}
+
+function Jokers({ current }: { current: number | null }) {
   return (
     <>
-      <p className="rules__lead">Le joker remplace n’importe quelle carte, mais trois règles le limitent.</p>
-      <Rule title="1. Un seul par combinaison" examples={[
+      <p className="rules__lead">Il y a 4 jokers dans le paquet. Un joker remplace n’importe quelle carte, mais il coûte 50 points s’il te reste en main.</p>
+
+      <h2 className="label rules__part">Quand tu poses</h2>
+      <Rule title="Un seul par combinaison" examples={[
         { cards: ['5C.0', 'JK.1', '7C.0', '8C.0'], ok: true, note: 'il remplace le 6♣' },
         { cards: ['5C.0', 'JK.1', 'JK.2', '8C.0'], ok: false, note: 'deux jokers ensemble' },
-      ]}>C’est vrai quand tu poses, et aussi quand tu complètes plus tard.</Rule>
-      <Rule title="2. Une combinaison reste sans joker">Pour chaque type de ton objectif, une combinaison n’en a aucun, jusqu’à la fin de la manche. Avec 2 suites à poser, une seule peut avoir un joker. Avec 2 brelans et 1 suite, la suite n’en a jamais. Personne ne peut en ajouter un à cette combinaison, même un adversaire.</Rule>
-      <Rule title="3. Il ne se défausse pas">Sauf s’il ne te reste que des jokers en main.</Rule>
+      ]}>Dans une suite comme dans un brelan, à la pose et jusqu’à la fin de la manche.</Rule>
       <section className="rules__rule">
-        <h3 className="label">Déplacer un joker de la table</h3>
-        <p>Objectif posé, à ton tour, ta vraie carte prend sa place. Le joker ne vient jamais dans ta main : il va aussitôt dans une autre combinaison sans joker.</p>
+        <h3 className="label">Une combinaison sans joker par type</h3>
+        <p>Parmi tes suites, l’une n’a pas de joker. Parmi tes brelans, l’un n’en a pas non plus. S’il n’y a qu’une suite ou qu’un brelan à poser, il est donc toujours sans joker.</p>
+        <p className="rules__note">Combinaisons qui peuvent avoir un joker, manche par manche :</p>
+        <ol className="rules__rounds">
+          {ROUNDS.map((r, i) => (
+            <li key={i} aria-current={i === current ? 'step' : undefined}>
+              <span className="label rules__num">{i + 1}</span>
+              <span className="rules__goal">{jokerRoom(r)}</span>
+            </li>
+          ))}
+        </ol>
+      </section>
+      <Rule title="Choisis son bout">Si le joker est au bout de ta suite, tu choisis lequel : avec 5 6 7, il est le 4 ou le 8. Ensuite, il garde ce côté.</Rule>
+
+      <h2 className="label rules__part">Ajouter un joker de ta main</h2>
+      <Rule title="Où tu peux le mettre">Objectif posé, à ton tour, sur une combinaison sans joker, chez toi ou chez un autre. Il faut que son propriétaire garde une autre combinaison du même type sans joker.</Rule>
+      <Rule title="Exemple">Ana a posé 2 suites sans joker. Tu peux en ajouter un à l’une des deux. Après ça, l’autre est protégée : plus personne ne peut y mettre de joker.</Rule>
+
+      <h2 className="label rules__part">Déplacer un joker de la table</h2>
+      <section className="rules__rule">
+        <h3 className="label">Comment ça marche</h3>
+        <p>Objectif posé, à ton tour, après avoir pioché. Ta vraie carte prend la place du joker, et le joker part aussitôt dans une autre combinaison. Il ne vient jamais dans ta main.</p>
         <Change from={['10H.0', '10C.0', 'JK.1']} what="ton 10♠" to={['10H.0', '10C.0', '10S.0']} />
         <Change from={['QS.0', 'QH.0', 'QC.0']} what="le joker" to={['QS.0', 'QH.0', 'QC.0', 'JK.1']} />
-        <ul className="rules__list">
-          <li>D’un brelan, il va dans un brelan. D’une suite, il va dans une suite.</li>
-          <li>Il ne quitte une suite que si elle va de l’as à l’as.</li>
-          <li>S’il n’a nulle part où aller, il ne bouge pas, même si tu as la bonne carte.</li>
-          <li>Tu peux en déplacer plusieurs dans le même tour.</li>
-        </ul>
       </section>
       <section className="rules__rule">
-        <h3 className="label">Au bout d’une suite</h3>
-        <p>Il garde son sens. Ajoute le 5, et il devient le 6. Arrivé à l’as, il passe à l’autre bout.</p>
+        <h3 className="label">Les conditions</h3>
+        <ul className="rules__list">
+          <li><strong>Même type :</strong> d’un brelan vers un brelan, d’une suite vers une suite.</li>
+          <li><strong>De la place :</strong> la combinaison d’arrivée n’a pas de joker, et un brelan de 4 cartes est plein.</li>
+          <li><strong>Une combinaison protégée le reste :</strong> son propriétaire doit en garder une du même type sans joker. Celle que le joker quitte compte.</li>
+          <li><strong>D’une suite :</strong> il n’en sort que si ta carte la complète de l’as à l’as, soit 14 cartes.</li>
+        </ul>
+      </section>
+      <Rule title="S’il n’a nulle part où aller">Il ne bouge pas, même si tu as la carte qu’il remplace.</Rule>
+      <Rule title="Plusieurs fois par tour">Tu peux déplacer autant de jokers que tu veux pendant ton tour.</Rule>
+
+      <h2 className="label rules__part">Sa place dans une suite</h2>
+      <section className="rules__rule">
+        <h3 className="label">Au bout : il avance</h3>
+        <p>Ajoute la carte qu’il remplace, et il prend la suivante, du même côté. Ici, il passe du 5 au 6.</p>
         <Change from={['2D.0', '3D.0', '4D.0', 'JK.2']} what="ton 5♦" to={['2D.0', '3D.0', '4D.0', '5D.0', 'JK.2']} />
       </section>
       <section className="rules__rule">
-        <h3 className="label">Au milieu d’une suite</h3>
-        <p>Si une carte prend sa place, tu choisis son bout : ici, l’as ou le 6.</p>
-        <Change from={['2H.0', '3H.0', 'JK.1', '5H.0']} what="ton 4♥" to={['2H.0', '3H.0', '4H.0', '5H.0', 'JK.1']} />
+        <h3 className="label">Arrivé à l’as : il change de côté</h3>
+        <p>Il ne peut pas aller plus loin que l’as. Si ta carte prend sa place à l’as, il passe à l’autre bout.</p>
+        <Change from={['JH.0', 'QH.0', 'KH.0', 'JK.3']} what="ton as♥" to={['JK.3', 'JH.0', 'QH.0', 'KH.0', 'AH.0']} />
       </section>
+      <section className="rules__rule">
+        <h3 className="label">Au milieu : tu choisis</h3>
+        <p>Si ta carte prend sa place, tu choisis son bout. Ici, il peut devenir le 6 ou l’as.</p>
+        <Change from={['2H.0', '3H.0', 'JK.1', '5H.0']} what="ton 4♥, joker en 6" to={['2H.0', '3H.0', '4H.0', '5H.0', 'JK.1']} />
+        <Change from={['2H.0', '3H.0', 'JK.1', '5H.0']} what="ton 4♥, joker en as" to={['JK.1', '2H.0', '3H.0', '4H.0', '5H.0']} />
+      </section>
+
+      <h2 className="label rules__part">Défausser et finir</h2>
+      <Rule title="Un joker ne se défausse pas">Sauf s’il ne te reste que des jokers en main.</Rule>
     </>
   );
 }
@@ -177,7 +219,7 @@ function Points() {
 
 /** Les règles, en cinq onglets. `round` : la manche en cours, mise en avant. */
 export function Rules({ tab, onTab, round, alert }: { tab: number; onTab: (i: number) => void; round: number | null; alert: string | null }) {
-  const pages = [<Game />, <Rounds current={round} />, <Jokers />, <Buying />, <Points />];
+  const pages = [<Game />, <Rounds current={round} />, <Jokers current={round} />, <Buying />, <Points />];
   return (
     <div className="rules">
       <Tabs variant="primary" label="Règles" tabs={TABS} active={tab} onChange={onTab} />
