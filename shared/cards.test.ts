@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { arrangeSuite, checkObjective, fullDeck, handPoints, isBrelan, isSuite, manualHand, moveCard, ROUNDS, slotDefs } from './cards';
+import { arrangeSuite, checkObjective, fullDeck, handPoints, isBrelan, isSuite, manualHand, moveCard, ROUNDS, slotDefs, sortHand } from './cards';
 
 describe('cartes', () => {
   it('108 cartes uniques', () => {
@@ -94,5 +94,17 @@ describe('main rangée par le joueur', () => {
     expect(moveCard(h, '2D.0', '9H.0')).toEqual(['5C.0', '2D.0', '9H.0', 'JK.1']);
     expect(moveCard(h, '5C.0', null)).toEqual(['9H.0', 'JK.1', '2D.0', '5C.0']);
     expect(moveCard(h, '5C.0', '9H.0')).toEqual(h);
+  });
+});
+
+describe('tri par couleur', () => {
+  const suits = (ids: string[]) => sortHand(ids, 'suit').map((id) => (id.startsWith('JK') ? '*' : id.split('.')[0].slice(-1))).join('');
+  it('alterne noir et rouge, même quand une couleur manque', () => {
+    expect(suits(['2D.0', '3C.0', '4H.0', '5S.0', 'JK.0'])).toBe('SHCD*');
+    expect(suits(['2D.0', '3C.0', '5S.0'])).toBe('SDC');
+    expect(suits(['3C.0', '4H.0', '5S.0'])).toBe('SHC');
+    expect(suits(['2D.0', '4H.0', '5S.0'])).toBe('HSD');
+    expect(suits(['2D.0', '3C.0', '4H.0'])).toBe('HCD');
+    expect(suits(['3C.0', '5S.0'])).toBe('SC');
   });
 });

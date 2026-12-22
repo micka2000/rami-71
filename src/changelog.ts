@@ -8,6 +8,12 @@ export interface Release {
 
 export const RELEASES: Release[] = [
   {
+    version: '0.12.1',
+    date: '22 déc. 2026',
+    title: 'Noir, rouge, noir, rouge',
+    changes: ['Le tri par couleur alterne toujours les noires et les rouges, même quand il te manque une couleur.'],
+  },
+  {
     version: '0.12.0',
     date: '21 déc. 2026',
     title: 'Range tes cartes toi-même',

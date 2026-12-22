@@ -62,12 +62,23 @@ export function handPoints(ids: CardId[]): number {
   return ids.reduce((a, id) => a + card(id).value, 0);
 }
 
+/** Couleurs présentes dans la main, noires et rouges en alternance même quand il en manque une. */
+function alternatingSuits(ids: CardId[]): Suit[] {
+  const has = new Set(ids.map((id) => card(id).suit));
+  const suits = SUITS.filter((s) => has.has(s));
+  const black = suits.filter((s) => s === 'S' || s === 'C');
+  const red = suits.filter((s) => s === 'H' || s === 'D');
+  const [first, second] = red.length > black.length ? [red, black] : [black, red];
+  return first.flatMap((s, i) => (second[i] ? [s, second[i]] : [s]));
+}
+
 export function sortHand(ids: CardId[], mode: 'suit' | 'rank'): CardId[] {
+  const suits = mode === 'suit' ? alternatingSuits(ids) : SUITS;
   const key = (id: CardId): [number, number] => {
     const c = card(id);
     if (c.joker) return [99, 99];
     const r = RANKS.indexOf(c.rank!);
-    const s = SUITS.indexOf(c.suit!);
+    const s = suits.indexOf(c.suit!);
     return mode === 'suit' ? [s, r] : [r, s];
   };
   return ids.slice().sort((a, b) => {
