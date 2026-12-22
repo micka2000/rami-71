@@ -190,7 +190,16 @@ button.prep__chip { cursor: pointer; }
 .rules__steps li::marker { font-family: var(--font-label); font-weight: 700; color: var(--fg-accent); }
 .rules__examples { list-style: none; margin: 2px 0 0; padding: 0; display: flex; flex-direction: column; gap: 8px; }
 .rules__examples li { display: flex; align-items: center; gap: 12px; }
-.rules__examples li > div { flex: 0 0 124px; }
+.rules__examples li > div { flex: 0 0 auto; min-width: 124px; }
+.rules__piles { display: flex; align-items: center; gap: 8px; }
+.rules__piles > span:last-child { margin-left: 4px; font-size: 15px; line-height: 1.4; }
+.rules .back, .rules__empty { flex: none; width: 38px; height: 52px; border-radius: var(--radius-sm); }
+.rules__empty { border: 1.5px dashed var(--border-control); }
+.rules__order { list-style: none; margin: 4px 0; padding: 0; width: 100%; display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; }
+.rules__order li { display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 8px 2px; border-radius: var(--radius-sm); text-align: center; font-size: 13px !important; line-height: 1.3 !important; }
+.rules__order .is-won { background: var(--bg-accent-subtle); }
+.rules__points dt { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 12px; }
+.rules__points dd { align-self: center; white-space: nowrap; }
 .rules__examples strong { display: block; }
 .rules__examples .is-ok strong { color: var(--fg-accent); }
 .rules__examples .is-ok strong::before { content: '✓ '; }
@@ -210,7 +219,7 @@ button.prep__chip { cursor: pointer; }
 .rules__now { padding: 1px 8px; border-radius: 99px; background: var(--color-olive); color: var(--color-ink); font-family: var(--font-label); font-weight: 600; font-size: 12px; }
 .rules__meta { font-size: 13px; text-align: right; font-variant-numeric: tabular-nums; }
 .rules__points { margin: 0; }
-.rules__points div { display: flex; justify-content: space-between; gap: 12px; padding: 8px 10px; border-bottom: 1px solid var(--border-subtle); }
+.rules__points > div { display: flex; justify-content: space-between; gap: 12px; padding: 8px 10px; border-bottom: 1px solid var(--border-subtle); }
 .rules__points dd { margin: 0; font-weight: 700; color: var(--fg-1); }
 .rules__more summary { min-height: 44px; display: flex; align-items: center; cursor: pointer; color: var(--fg-accent); }
 .rules__more summary::after { content: '+'; margin-left: 8px; }
@@ -485,7 +494,11 @@ body { padding-left: var(--safe-l); padding-right: var(--safe-r); }
 .flat .rules .mb-tabs__list { padding-right: 56px; }
 .flat .rules .mb-tab { min-height: 48px; }
 .flat .rules__page { padding-top: 12px; gap: 14px; }
-.flat .rules__examples li > div { flex-basis: 92px; }
+.flat .rules .pcard--mini { width: 38px; height: 52px; padding: 4px 5px; }
+.flat .rules .pcard--mini.is-next { margin-left: -12px; }
+/* 14 cartes sur la largeur d'un petit téléphone. */
+.rules .rules__long .pcard--mini { width: 38px; height: 52px; }
+.rules .rules__long .pcard--mini.is-next { margin-left: -20px; }
 /* Plein écran sur ordinateur : la hauteur ne manque pas, les combinaisons posées grandissent. */
 @media (min-height: 501px) {
   .flat .pcard--mini { width: 42px; height: 58px; padding: 3px 4px; }
@@ -571,3 +584,5 @@ button, a, label, .switch-hit { touch-action: manipulation; }
 
 /* Sans souris, l'effet de survol restait collé après la touche (rond blanc sur le menu). */
 @media (hover: none) { .flat__bar .mb-btn--icon:hover:not(:active) { background: transparent; } }
+/* Une image suit de près la règle qu'elle illustre. */
+.rules__rule + .rules__examples, .rules__rule + .rules__swap, .rules__rule + .rules__piles, .rules__rule + .rules__long, .rules__page > .rules__swap + .rules__swap { margin-top: -10px; }
