@@ -448,7 +448,7 @@ export function Table({ net, room, game }: { net: NetState; room: RoomView; game
   const handEl = (
     <div role="group" aria-label="Ta main" className={narrow ? 'hand hand--rows hand-cards' : 'hand hand-cards'}>
       <span className="mb-visually-hidden" aria-live="polite">{order.moved}</span>
-      {(narrow ? [handIds.slice(0, Math.ceil(handIds.length / 2)), handIds.slice(Math.ceil(handIds.length / 2))] : [handIds]).map((row, r) => (
+      {(narrow && handIds.length > 6 ? [handIds.slice(0, Math.ceil(handIds.length / 2)), handIds.slice(Math.ceil(handIds.length / 2))] : [handIds]).map((row, r) => (
         <div key={r} className="hand__row">
           {row.map((id, i) => {
             const d = narrow ? 0 : i - mid;
