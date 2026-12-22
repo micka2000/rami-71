@@ -344,7 +344,7 @@ body { padding-left: var(--safe-l); padding-right: var(--safe-r); }
 .flat .pcard--hand { padding: 4px 4px; }
 .flat .pcard--hand .pcard__rank { letter-spacing: -0.06em; }
 
-/* Repliée : les boutons sont posés sur la table, au-dessus de la main. Dépliée : un panneau passe par-dessus. */
+/* Les boutons sont posés sur la table, au-dessus de la main. */
 .flat__side { flex: none; display: flex; flex-direction: column; justify-content: flex-end; align-items: flex-end; gap: 6px; min-width: 268px; max-width: 360px; margin-left: auto; }
 .flat__bar { position: absolute; z-index: 4; top: 0; right: max(2px, var(--safe-r)); display: flex; }
 .flat__bar .mb-btn { color: var(--color-white); }
@@ -353,27 +353,16 @@ body { padding-left: var(--safe-l); padding-right: var(--safe-r); }
 .flat__dot { position: absolute; top: 9px; right: 8px; width: 10px; height: 10px; border-radius: 50%; background: var(--color-olive); border: 2px solid var(--felt); pointer-events: none; }
 .flat__say { display: flex; flex-direction: column; align-items: flex-end; gap: 3px; max-width: 100%; text-align: right; }
 /* Un message long passe à la ligne au lieu de pousser la pioche. */
-.flat__side:not(.is-open) .flat__say { max-width: 268px; }
+.flat__side .flat__say { max-width: 268px; }
 .flat__status { font-family: var(--font-display); font-weight: 800; font-size: 15px; line-height: 1.2; letter-spacing: -0.01em; }
 .flat__hint { font-size: 13px; line-height: 1.35; }
 .flat__buttons { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 6px; }
 .flat__buttons .mb-btn { height: 44px; padding: 0 14px; white-space: nowrap; }
 .flat__buttons .mb-btn--filled { order: 1; }
-.flat__side:not(.is-open) .mb-btn--outlined { background: var(--color-white); border-color: var(--color-white); }
-.flat__side:not(.is-open) .mb-btn--icon { padding: 0; }
+.flat__side .mb-btn--outlined { background: var(--color-white); border-color: var(--color-white); }
+.flat__side .mb-btn--icon { padding: 0; }
 .flat .timer { flex: none; }
 
-.flat__side.is-open { position: absolute; z-index: 3; top: 44px; bottom: 4px; right: max(8px, var(--safe-r)); box-sizing: border-box; width: 176px; min-width: 0; justify-content: flex-start; align-items: stretch; padding: 10px; border-radius: var(--radius-md); background: var(--color-paper); color: var(--fg-1); box-shadow: var(--shadow-lg); }
-.is-open :focus-visible { outline-color: var(--focus-ring); }
-.is-open .flat__say { flex: 1 1 0; min-height: 0; overflow-y: auto; align-items: flex-start; gap: 6px; text-align: left; }
-.is-open .flat__status { font-size: 16px; line-height: 1.15; color: var(--fg-accent); }
-.is-open .flat__hint { color: var(--fg-2); }
-.is-open .buy-meter { flex: none; background: var(--border-default); }
-.is-open .buy-meter > span { background: var(--color-blue); }
-.is-open .flat__buttons { flex: none; flex-direction: column; }
-.is-open .flat__buttons .mb-btn { width: 100%; padding: 0 8px; }
-.is-open .flat__buttons .mb-btn--filled { order: -1; }
-.flat__table.has-panel .flat__melds, .flat__table.has-panel .flat__center { padding-right: calc(198px + var(--safe-r)); }
 
 .flat__ask { position: absolute; z-index: 3; left: max(8px, var(--safe-l)); right: max(8px, var(--safe-r)); top: 44px; display: flex; align-items: center; gap: 8px; padding: 6px 6px 6px 14px; border-radius: var(--radius-md); background: var(--color-white); color: var(--color-ink); box-shadow: var(--shadow-lg); }
 .flat__ask .sm { flex: 1; }
@@ -472,7 +461,7 @@ body { padding-left: var(--safe-l); padding-right: var(--safe-r); }
 @keyframes g-blow { 50% { transform: translateX(5px); opacity: 0.5; } }
 .is-knocked { animation: g-table 180ms 2; }
 @keyframes g-table { 30% { transform: translateY(3px); } 60% { transform: translateY(-1px); } }
-.flat__band { padding-right: calc(136px + var(--safe-r)); }
+.flat__band { padding-right: calc(92px + var(--safe-r)); }
 @media (max-width: 720px) {
   .app-header .gestures { position: static; }
   .app-header .gestures__pal { top: calc(100% - 4px); right: 12px; grid-template-columns: repeat(3, 92px); }
@@ -495,7 +484,7 @@ button, a, label, .switch-hit { touch-action: manipulation; }
 
 /* D'un tour à l'autre, rien ne bouge : la place des boutons est gardée même quand il n'y en a pas. */
 .flat__buttons { min-height: 44px; }
-.flat__side:not(.is-open) { width: 300px; }
+.flat__side { width: 300px; }
 .flat .pile-slot { width: 74px; }
 .pile-slot { min-width: 96px; }
 .flat .pile-slot { min-width: 0; }
@@ -504,10 +493,13 @@ button, a, label, .switch-hit { touch-action: manipulation; }
   .piles { gap: 0 !important; }
   .dock .action-bar { box-sizing: border-box; min-height: calc(184px + env(safe-area-inset-bottom)); align-content: space-between; }
 }
-@media (max-width: 720px) and (orientation: landscape) { .flat__side:not(.is-open) { width: 262px; } .flat .pile-slot { width: 74px; } }
+@media (max-width: 720px) and (orientation: landscape) { .flat__side { width: 262px; } .flat .pile-slot { width: 74px; } }
 @media (min-width: 721px) { .action-bar { box-sizing: border-box; min-height: 104px; } }
 @media (max-width: 720px) { .table-center .pile-empty { width: 54px; height: 78px; } }
 
 /* La table remplit l'écran : la page derrière prend la couleur du tapis et ne rebondit pas,
    pour qu'aucune bande claire n'apparaisse au bord (rotation, barres du navigateur, encoche). */
 :root:has(.flat), :root:has(.flat) body { background: var(--felt); overflow: hidden; overscroll-behavior: none; }
+
+/* Sans souris, l'effet de survol restait collé après la touche (rond blanc sur le menu). */
+@media (hover: none) { .flat__bar .mb-btn--icon:hover:not(:active) { background: transparent; } }

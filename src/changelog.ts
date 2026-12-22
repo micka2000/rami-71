@@ -8,6 +8,12 @@ export interface Release {
 
 export const RELEASES: Release[] = [
   {
+    version: '0.18.2',
+    date: '22 déc. 2026',
+    title: 'Le son revient',
+    changes: ['Sur téléphone, le son se débloque à la première touche, et revient après un appel ou un écran verrouillé.', 'Téléphone couché : la flèche et son panneau disparaissent. Les boutons sont toujours au-dessus de ta main.'],
+  },
+  {
     version: '0.18.1',
     date: '22 déc. 2026',
     title: 'Des boutons plus réactifs',

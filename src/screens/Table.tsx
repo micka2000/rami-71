@@ -18,7 +18,6 @@ import type { RoomView } from '../../shared/protocol';
 
 const COACHED_KEY = 'rami71-coached';
 const FS_KEY = 'rami71-fullscreen-asked';
-const PANEL_KEY = 'rami71-panel-open';
 let announced = -1;
 
 /** Horloge de la table : elle ne tourne que lorsqu'un chrono ou une bulle de coup est à l'écran. */
@@ -105,8 +104,6 @@ export function Table({ net, room, game }: { net: NetState; room: RoomView; game
   useEffect(() => (flat ? barsFollowFelt() : undefined), [flat]);
   const zoom = useFlatZoom();
   const [menu, setMenu] = useState(false);
-  const [panel, setPanel] = useState(() => stored(PANEL_KEY));
-  function togglePanel() { setPanel(!panel); store(PANEL_KEY, !panel); }
   const [tab, setTab] = useState(0);
   // Gardé ici : tourner le téléphone change de vue sans perdre le message commencé.
   const [draft, setDraft] = useState('');
@@ -626,7 +623,7 @@ export function Table({ net, room, game }: { net: NetState; room: RoomView; game
     const [say, more] = flatCopy();
     const FLAT_LABELS: Partial<Record<ActionKey, string>> = {
       lay: 'Poser l’objectif', stage: 'Valider', discard: one ? `Défausser ${one.short}` : 'Défausser', take: top ? `Prendre ${card(top).short}` : 'Prendre',
-      buy: `${askers.length ? 'Me joindre' : `Acheter ${buyCard}`}${panel ? '' : ' (+2 cartes)'}`, swap: 'Déplacer le joker', add: one ? `Ajouter ${one.short}` : 'Ajouter',
+      buy: `${askers.length ? 'Me joindre' : `Acheter ${buyCard}`} (+2 cartes)`, swap: 'Déplacer le joker', add: one ? `Ajouter ${one.short}` : 'Ajouter',
     };
     const label = (a: Action) => (a.key === 'cancel' && requested ? 'Renoncer' : FLAT_LABELS[a.key] ?? a.label);
     return (
@@ -652,10 +649,9 @@ export function Table({ net, room, game }: { net: NetState; room: RoomView; game
             })}
           </section>
 
-          <section aria-label="Table de jeu" className={`flat__table${panel ? ' has-panel' : ''}${knock}`}>
+          <section aria-label="Table de jeu" className={`flat__table${knock}`}>
             <div className="flat__bar">
               {gestureBtn}
-              <IconButton icon={panel ? Icon.shut : Icon.open} label={panel ? 'Replier les actions' : 'Déplier les actions'} variant="text" color="ink" aria-expanded={panel} onClick={togglePanel} />
               <span className="flat__menu-btn">
                 <IconButton icon={<MenuIcon />} label={unread ? `Menu, ${plural(unread, 'nouveau message', 'nouveaux messages')}` : 'Menu'} variant="text" color="ink" aria-expanded={menu} onClick={openMenu} />
                 {unread > 0 && <span className="flat__dot" aria-hidden="true" />}
@@ -682,19 +678,19 @@ export function Table({ net, room, game }: { net: NetState; room: RoomView; game
                 })}
               </div>
               {pilesEl}
-              <div role="group" aria-label="Actions du tour" className={`flat__side${panel ? ' is-open' : ''}`}>
+              <div role="group" aria-label="Actions du tour" className="flat__side">
                 <div className="flat__say">
                   <span className="flat__status" role="status">{say}</span>
-                  {/* Repliée, l'aide se limite à l'achat demandé et au joker déplacé. */}
-                  {more && (panel || !!swapFrom || choosing || !!vote || (requested && !selected.length)) && <span className="flat__hint">{more}</span>}
+                  {/* Faute de place, l'aide se limite à l'achat demandé et au joker déplacé. */}
+                  {more && (!!swapFrom || choosing || !!vote || (requested && !selected.length)) && <span className="flat__hint">{more}</span>}
                   {buyMeter}
                   {secs !== null && myTurn && <span className={`timer${secs <= 10 ? ' is-low' : ''}`} aria-label={`${secs} secondes restantes`}>{secs} s</span>}
                 </div>
                 <div className="flat__buttons">
                   {!me.laid && selected.length > 0 && !drew && canStage && !choosing && !vote && <OutlinedButton onClick={() => stage()}>Valider</OutlinedButton>}
                   {shown.map((a) => a === primary
-                    ? <FilledButton key={a.key} color={a.key === 'buy' || !panel ? 'olive' : undefined} onClick={a.run}>{label(a)}</FilledButton>
-                    : !panel && a.key === 'cancel' && !requested
+                    ? <FilledButton key={a.key} color="olive" onClick={a.run}>{label(a)}</FilledButton>
+                    : a.key === 'cancel' && !requested
                       ? <IconButton key={a.key} icon="close" label={a.label} variant="outlined" onClick={a.run} />
                       : <OutlinedButton key={a.key} onClick={a.run}>{label(a)}</OutlinedButton>)}
                 </div>

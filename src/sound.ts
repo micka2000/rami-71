@@ -29,11 +29,31 @@ function audio(): AudioContext | null {
   if (!soundOn()) return null;
   try {
     ctx ??= new AudioContext();
-    if (ctx.state === 'suspended') void ctx.resume();
+    if (ctx.state === 'closed') ctx = new AudioContext();
+    // « suspended », ou « interrupted » sur iPhone après un appel ou un écran verrouillé.
+    if (ctx.state !== 'running') void ctx.resume().catch(() => {});
     return ctx;
   } catch {
     return null;
   }
+}
+
+/**
+ * Sur téléphone, le son ne démarre que pendant une vraie touche. Un tour qui commence ou la carte d'un autre
+ * joueur n'en sont pas une : on débloque donc à chaque touche, tant que le son n'est pas en marche.
+ */
+export function unlockSound() {
+  const wake = () => {
+    if (ctx?.state === 'running') return;
+    const c = audio();
+    if (!c) return;
+    // Un son vide joué pendant la touche : c'est lui qui ouvre la sortie audio sur iPhone.
+    const s = c.createBufferSource();
+    s.buffer = c.createBuffer(1, 1, 22050);
+    s.connect(c.destination);
+    s.start();
+  };
+  for (const e of ['touchend', 'pointerup', 'click', 'keydown']) window.addEventListener(e, wake, { capture: true, passive: true });
 }
 
 /** Une note douce : attaque rapide, extinction exponentielle. */
@@ -113,6 +133,13 @@ function sample(c: AudioContext, s: Sfx, vol: number): boolean {
 export function play(s: Sfx, opts: { soft?: boolean } = {}) {
   const c = audio();
   if (!c) return;
+  if (c.state === 'running') return sound(c, s, opts);
+  // Pas encore débloqué : joué seulement s'il démarre aussitôt, sinon tous les sons en attente partiraient ensemble.
+  const asked = performance.now();
+  c.resume().then(() => { if (performance.now() - asked < 400) sound(c, s, opts); }, () => {});
+}
+
+function sound(c: AudioContext, s: Sfx, opts: { soft?: boolean }) {
   const v = opts.soft ? 0.5 : 1;
   if (sample(c, s, v)) return;
   switch (s) {

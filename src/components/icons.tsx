@@ -14,8 +14,6 @@ export const Icon = {
   rules: <Glyph d="M5 4h10a4 4 0 0 1 4 4v12H9a4 4 0 0 1-4-4zM9 9h6M9 13h6" />,
   bug: <Glyph d="M8 9h8v6a4 4 0 0 1-8 0zM9 9a3 3 0 0 1 6 0M4 8l4 3M20 8l-4 3M4 19l4-3M20 19l-4-3M3 13h5M16 13h5" />,
   leave: <Glyph d="M10 4H5v16h5M14 8l4 4-4 4M18 12H9" />,
-  open: <Glyph d="M15 5l-7 7 7 7" />,
-  shut: <Glyph d="M9 5l7 7-7 7" />,
 };
 
 /** Bouton du bas du menu, téléphone couché : une icône et un mot. */
