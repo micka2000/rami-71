@@ -57,7 +57,7 @@ le jeu applique aujourd'hui (v0.8.0), les règles validées par Mamoun, et ce qu
 
 **Cas particuliers**
 - **Un joker ne se défausse pas.** Seule exception : quand il ne reste que des jokers dans la main.
-- **Paquet vide** : la défausse est remélangée pour refaire le paquet, sauf sa carte du dessus.
+- **Paquet vide** : la défausse est remélangée pour refaire le paquet, sauf sa carte du dessus (section 7).
   S'il n'y a vraiment plus aucune carte à piocher, la manche s'arrête sans gagnant et chacun compte ses points.
 
 ## 5. Les jokers
@@ -82,6 +82,14 @@ Règle validée par Mamoun le 21 décembre 2026.
 - Manche 2 : la suite de l'objectif est toujours vierge. Elle ne recevra jamais de joker, puisque
   c'est la seule suite de chaque joueur.
 - Un joker refusé affiche par exemple : « Cette suite doit rester sans joker jusqu'à la fin de la manche ».
+
+**Place du joker dans une suite** (règle de Mamoun, depuis la v0.13.0)
+- Le joker garde sa place tant qu'aucune carte ne la prend.
+- **Au milieu** : si une carte prend sa place (le 4 dans 2 3 Joker 5), le joueur choisit le bout où il va
+  (l'as : A 2 3 4 5, ou le 6 : 2 3 4 5 6).
+- **À un bout** : il continue dans le même sens. Dans 2 3 4 Joker, si on ajoute le 5, il devient le 6. Il ne passe
+  à l'autre bout que quand le sien est arrivé à l'as.
+- **À la pose**, ou quand un joker rejoint une suite, le joueur choisit le bout une fois ; ensuite, le sens est fixé.
 
 ## 6. L'achat
 
@@ -110,6 +118,13 @@ Règle validée par Mamoun le 21 décembre 2026.
 
 - La manche se termine dès qu'un joueur **vide sa main** : en défaussant sa dernière carte, ou en
   posant ou complétant avec ses dernières cartes, sans avoir besoin de défausser.
+- **Plus personne ne peut finir** : la manche s'arrête toute seule, sans gagnant. Le jeu ne le fait que s'il en est
+  certain ; dans le doute, on continue.
+- **Paquet vide** : la défausse est remélangée, **deux fois au plus** par manche. Quand le paquet se vide encore,
+  les joueurs **votent** : arrêter et compter les points, ou continuer (la défausse est remélangée, et on revote
+  au paquet vide suivant). La majorité l'emporte, une égalité arrête la manche. Les bots ne votent pas. Après 30 s,
+  ceux qui n'ont pas répondu ne comptent pas ; si personne n'a voté, on arrête.
+  Règle de Mamoun ; le détail du vote a été choisi le 22 décembre 2026.
 - Chaque joueur compte les cartes qui lui restent en main :
 
 | Cartes | Points |
@@ -126,7 +141,7 @@ L'hôte peut activer un chrono de 45 s par tour avant le lancement. À la fin du
 dans le paquet à la place du joueur s'il ne l'a pas fait, puis défausse la dernière carte reçue
 (jamais un joker, sauf s'il ne reste que des jokers).
 
-## 9. L'échange de joker
+## 9. Déplacer un joker (« échange de joker »)
 
 Règle validée par Mamoun le 21 décembre 2026, dans le jeu depuis la v0.8.0.
 
@@ -152,10 +167,12 @@ Mamoun place son 10♠ dans le brelan de 10 et déplace le joker dans le brelan 
 parce que le brelan de Dames était vierge ; et le brelan de 10 devient vierge à son tour. Le même coup
 vers un brelan qui a déjà un joker serait refusé.
 
+**Précision de Mamoun, décembre 2026** : on n'« échange » pas un joker, on le **déplace**. Personne ne peut prendre
+en main un joker déjà posé. S'il n'a aucune place légitime où aller, il ne bouge pas, même si on a la carte qui
+le remplace. Le moteur le faisait déjà ; depuis la v0.13.0, l'écran dit « Déplacer le joker ».
+
 ## 10. Autres points à trancher
 
-- **Manche sans fin** : quand plus personne ne peut poser ni compléter, on pioche et on défausse à l'infini,
-  puisque la défausse est remélangée. Faut-il arrêter la manche quand le paquet est vide, ou ne remélanger qu'une fois ?
 - **Manche 7** (4 suites, donc 16 cartes au moins, avec 14 cartes en main) : impossible de poser sans au moins un achat,
   puisque seul l'achat fait grossir la main.
 - Le « minimum de cartes après un achat » mentionné dans la note du design n'est pas appliqué.

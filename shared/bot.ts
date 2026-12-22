@@ -110,7 +110,7 @@ export function wantsCard(id: CardId, hand: CardId[], round: RoundDef): boolean 
  * Une étape par appel (pioche, puis pose + défausse) pour que les humains suivent.
  */
 export function botStep(g: Game, botId: string, now: number): boolean {
-  if (g.status !== 'playing' || g.players[g.active].id !== botId) return false;
+  if (g.status !== 'playing' || g.vote || g.players[g.active].id !== botId) return false;
   const p = g.players[g.active];
   if (g.phase === 'draw') {
     const top = g.discard[g.discard.length - 1];

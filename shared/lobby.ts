@@ -1,8 +1,9 @@
 // Salles et parties. Tourne dans le navigateur de l'hôte (ou sur un serveur) : c'est la seule
 // source de vérité. Les clients envoient des actions, on vérifie les règles et on diffuse l'état.
 
+import type { Side } from './cards';
 import {
-  type Game, GameError, newGame, draw, requestBuy, cancelBuy, resolveBuy, lay, addToMeld, exchangeJoker, discard, expireTurn, setNextReady, viewFor,
+  castVote, expireVote, type Game, GameError, newGame, draw, requestBuy, cancelBuy, resolveBuy, lay, addToMeld, exchangeJoker, discard, expireTurn, setNextReady, viewFor,
 } from './game';
 import { botStep, botBuy } from './bot';
 import { BOT_BUY_DELAY_MS, BOT_DRAW_GAP_MS, BOT_STEP_GAP_MS, MAX_PLAYERS, type ChatLine, type ClientMsg, type RoomView, type Rules, type ServerMsg } from './protocol';
@@ -176,7 +177,7 @@ export class Lobby {
       this.leave(s);
       const room = this.createRoom(s, client);
       while (room.members.length < MAX_PLAYERS) this.addBot(room);
-      room.game = newGame(room.members.map((x) => ({ id: x.id, name: x.name })), { timer: room.rules.timer, now });
+      room.game = newGame(room.members.map((x) => ({ id: x.id, name: x.name, bot: !!x.bot })), { timer: room.rules.timer, now });
       this.broadcast(room);
       return;
     }
@@ -255,7 +256,7 @@ export class Lobby {
         if (room.game) fail('La partie est déjà lancée.');
         if (room.members.length !== MAX_PLAYERS) fail(`Il faut ${MAX_PLAYERS} joueurs pour lancer la partie.`);
         if (room.members.some((x) => !x.ready && x.id !== room.hostId)) fail('Tous les joueurs ne sont pas prêts.');
-        room.game = newGame(room.members.map((x) => ({ id: x.id, name: x.name })), { timer: room.rules.timer, now });
+        room.game = newGame(room.members.map((x) => ({ id: x.id, name: x.name, bot: !!x.bot })), { timer: room.rules.timer, now });
         break;
       case 'draw':
         draw(needGame(room), s.id, msg.source === 'discard' ? 'discard' : 'deck', now);
@@ -270,10 +271,13 @@ export class Lobby {
         lay(needGame(room), s.id, sanitizeGroups(msg.groups), now);
         break;
       case 'add':
-        addToMeld(needGame(room), s.id, String(msg.meldId), sanitizeGroups([msg.cards])[0], now);
+        addToMeld(needGame(room), s.id, String(msg.meldId), sanitizeGroups([msg.cards])[0], now, sideOf(msg.side));
         break;
       case 'exchange':
-        exchangeJoker(needGame(room), s.id, String(msg.meldId), String(msg.card), String(msg.toMeldId), now);
+        exchangeJoker(needGame(room), s.id, String(msg.meldId), String(msg.card), String(msg.toMeldId), now, sideOf(msg.side));
+        break;
+      case 'vote':
+        castVote(needGame(room), s.id, msg.stop === true, now);
         break;
       case 'discard':
         discard(needGame(room), s.id, String(msg.card), now);
@@ -365,6 +369,7 @@ export class Lobby {
     for (const room of this.rooms.values()) {
       if (room.game?.turnEndsAt != null) room.game.turnEndsAt += gap;
       if (room.game?.buyEndsAt != null) room.game.buyEndsAt += gap;
+      if (room.game?.vote) room.game.vote.endsAt += gap;
       const seen = this.buyableSeen.get(room.code);
       if (seen) seen.at += gap;
       if (room.game) this.broadcast(room);
@@ -375,6 +380,7 @@ export class Lobby {
     const now = this.now();
     this.resumeFromPause(now);
     for (const room of this.rooms.values()) {
+      if (room.game && expireVote(room.game, now)) this.broadcast(room);
       if (room.game && expireTurn(room.game, now)) this.broadcast(room);
       if (room.game && resolveBuy(room.game, now)) this.broadcast(room);
       if (room.game) this.runBots(room, now);
@@ -466,6 +472,10 @@ export class Lobby {
 
 function fail(msg: string): never {
   throw new GameError(msg);
+}
+
+function sideOf(v: unknown): Side | undefined {
+  return v === 'low' || v === 'high' ? v : undefined;
 }
 
 function needGame(room: Room): Game {

@@ -58,7 +58,7 @@ export function Results({ net, room, game }: { net: NetState; room: RoomView; ga
     ? winners.length > 1
       ? (winners.some((p) => p.id === room.you) ? `Tu partages la victoire avec ${winners.filter((p) => p.id !== room.you).map((p) => p.name).join(' et ')}.` : `Égalité : ${winners.map((p) => p.name).join(' et ')} gagnent la partie.`)
       : lead.id === room.you ? 'Tu gagnes la partie.' : `${lead.name} gagne la partie.`
-    : winner ? (winner === room.you ? 'Tu as vidé ta main.' : `${who(winner)} a vidé sa main.`) : 'Plus de cartes à piocher.';
+    : winner ? (winner === room.you ? 'Tu as vidé ta main.' : `${who(winner)} a vidé sa main.`) : game.endReason === 'blocked' ? 'Plus personne ne pouvait finir : on compte les points.' : game.endReason === 'vote' ? 'La table a arrêté la manche : on compte les points.' : 'Plus de cartes à piocher.';
 
   // Une phrase rien que pour toi : ce que tu as marqué et où tu en es.
   let mine = '';

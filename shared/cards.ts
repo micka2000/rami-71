@@ -147,6 +147,66 @@ export function arrangeSuite(ids: CardId[]): CardId[] | null {
   return null;
 }
 
+/** Position de la première carte d'une suite rangée (as en bas : 1). */
+function suiteStart(cards: CardId[]): number {
+  const i = cards.findIndex((id) => !card(id).joker && card(id).rank !== 'A');
+  return i < 0 ? 1 : POS[card(cards[i]).rank!] - i;
+}
+
+const samePlace = (a: CardId[], b: CardId[]) => a.length === b.length && a.every((id, i) => id === b[i]);
+
+/** Rangements possibles d'une suite. Un joker qui ne comble aucun trou peut aller en bas ou en haut : bas d'abord. */
+export function suiteOrders(ids: CardId[]): CardId[][] {
+  const base = arrangeSuite(ids);
+  if (!base || ids.length === 14 || !hasJoker(ids)) return base ? [base] : [];
+  const nat = base.filter((id) => !card(id).joker);
+  const joker = base.find((id) => card(id).joker)!;
+  if (jokerCount(ids) > 1 || (base[0] !== joker && base.at(-1) !== joker)) return [base];
+  return [[joker, ...nat], [...nat, joker]].filter((o) => {
+    const s = suiteStart(o), end = s + o.length - 1;
+    const low = card(o[0]).rank === 'A', high = card(o.at(-1)!).rank === 'A';
+    return s >= 1 && end <= 14 && !(s === 1 && end === 14) && (!low || s === 1) && (!high || end === 14);
+  });
+}
+
+/**
+ * Rangements possibles d'une suite posée quand on y ajoute des cartes. Les cartes posées ne bougent pas.
+ * Le joker garde sa place, sauf si une carte la prend : au milieu, il part au bout choisi ;
+ * à un bout, il continue dans le même sens, et ne passe à l'autre bout que si le sien est arrivé à l'as.
+ */
+export function growSuite(cur: CardId[], add: CardId[]): CardId[][] {
+  const all = suiteOrders(cur.concat(add));
+  if (!all.length || !hasJoker(cur) || jokerCount(add)) return all;
+  const j = cur.findIndex((id) => card(id).joker);
+  const at = suiteStart(cur) + j;
+  const spot = (o: CardId[]) => suiteStart(o) + o.findIndex((id) => card(id).joker);
+  const taken = add.some((id) => POS[card(id).rank!] === at || (card(id).rank === 'A' && at === 14));
+  if (!taken) return all.filter((o) => spot(o) === at || o.length === 14);
+  if (j > 0 && j < cur.length - 1) return all;
+  const same = all.filter((o) => card(j === 0 ? o[0] : o.at(-1)!).joker);
+  return same.length ? same : all;
+}
+
+export type Side = 'low' | 'high';
+/** Le rangement voulu ; sans choix, le joker va en haut. */
+export function pickOrder(orders: CardId[][], side?: Side): CardId[] {
+  return side === 'low' ? orders[0] : orders[orders.length - 1];
+}
+
+/** Une suite préparée par le joueur garde son ordre s'il est permis. */
+export function laidOrder(ids: CardId[]): CardId[] {
+  const orders = suiteOrders(ids);
+  return orders.find((o) => samePlace(o, ids)) ?? pickOrder(orders);
+}
+
+/** La carte dont le joker tient la place dans une suite rangée, par exemple « 6♥ ». */
+export function jokerStands(o: CardId[]): string {
+  const i = o.findIndex((id) => card(id).joker);
+  const nat = card(o.find((id) => !card(id).joker)!);
+  const p = suiteStart(o) + i;
+  return `${p === 14 ? 'A' : RANKS[p - 1]}${nat.symbol}`;
+}
+
 export function isSuite(ids: CardId[]): boolean {
   return arrangeSuite(ids) !== null;
 }

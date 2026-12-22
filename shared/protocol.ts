@@ -1,5 +1,5 @@
 // Messages échangés entre clients et serveur (WebSocket, JSON).
-import type { CardId } from './cards';
+import type { CardId, Side } from './cards';
 import type { GameView } from './game';
 
 export interface Rules {
@@ -25,8 +25,9 @@ export type ClientMsg =
   | { type: 'draw'; source: 'deck' | 'discard' }
   | { type: 'buy' }
   | { type: 'lay'; groups: CardId[][] }
-  | { type: 'add'; meldId: string; cards: CardId[] }
-  | { type: 'exchange'; meldId: string; card: CardId; toMeldId: string }
+  | { type: 'add'; meldId: string; cards: CardId[]; /** Bout choisi pour le joker d'une suite. */ side?: Side }
+  | { type: 'vote'; stop: boolean }
+  | { type: 'exchange'; meldId: string; card: CardId; toMeldId: string; side?: Side }
   | { type: 'discard'; card: CardId }
   | { type: 'nextReady'; ready: boolean }
   | { type: 'skipAbsent' }

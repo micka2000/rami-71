@@ -1,4 +1,4 @@
-import type { CSSProperties, KeyboardEventHandler, PointerEventHandler, ReactNode } from 'react';
+import { memo, type CSSProperties, type KeyboardEventHandler, type PointerEventHandler, type ReactNode } from 'react';
 import { card, type CardId } from '../../shared/cards';
 import { CardArt, Pip } from './CardArt';
 
@@ -15,7 +15,7 @@ function Corner({ id }: { id: CardId }) {
 }
 
 /** Petite carte : combinaisons posées, emplacements d'objectif. */
-export function MiniCard({ id, first }: { id: CardId; first: boolean }) {
+export const MiniCard = memo(function MiniCard({ id, first }: { id: CardId; first: boolean }) {
   const c = card(id);
   return (
     <span role="img" aria-label={c.aria} className={`pcard pcard--mini${first ? '' : ' is-next'} ${tone(id)}`}>
@@ -26,7 +26,7 @@ export function MiniCard({ id, first }: { id: CardId; first: boolean }) {
       <Pip symbol={c.symbol} className="pcard__foot" />
     </span>
   );
-}
+});
 
 export function MiniRow({ ids }: { ids: CardId[] }) {
   return <div style={{ display: 'flex' }}>{ids.map((id, i) => <MiniCard key={id} id={id} first={i === 0} />)}</div>;

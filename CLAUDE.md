@@ -33,6 +33,8 @@ En `npm run dev` uniquement (absents du build), `window.__rami` permet d'atteind
 - `__rami.endRound(final?, winnerIdx?)` : termine la manche (ou la partie avec `final = true`) pour voir l'écran des résultats ;
 - `__rami.fillMelds(n)` : pose `n` combinaisons factices sur la table ;
 - `__rami.hand(ids)` : donne cette main au joueur 1, à lui de jouer ;
+- `__rami.suiteDemo()` : une suite 2 3 joker 5 et le 4 en main, pour choisir le bout du joker ;
+- `__rami.emptyDeck()` : paquet vide et remélanges épuisés, la prochaine pioche ouvre le vote ;
 - `__rami.say(texte)` : message du joueur 2 dans la discussion ;
 - `__rami.swapDemo(n)` : prépare un échange de joker, avec `n` brelans qui peuvent le recevoir.
 

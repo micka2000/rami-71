@@ -23,13 +23,12 @@ function load(room: string, round: number, hand: CardId[]): { sort: number; orde
   return { sort: 0, order: [] };
 }
 
-interface Drag { id: CardId; dx: number; dy: number; to: number }
-
 /** Ordre des cartes en main : tri automatique, ou rangement par glisser-déposer (Maj + flèches au clavier). */
 export function useHandOrder(o: { room: string; round: number; hand: CardId[]; hidden: Set<CardId>; zoom: number; twoRows: boolean }) {
   const [state, setState] = useState(() => load(o.room, o.round, o.hand));
   const { sort, order } = state;
-  const [drag, setDrag] = useState<Drag | null>(null);
+  /** Carte tenue. Sa position est écrite directement sur la page : recalculer la table à chaque mouvement saccade sur téléphone. */
+  const [heldId, setHeld] = useState<CardId | null>(null);
   const [moved, setMoved] = useState('');
   const all = sort === MANUAL ? manualHand(o.hand, order) : sortHand(o.hand, sort === 0 ? 'suit' : 'rank');
   const ids = all.filter((id) => !o.hidden.has(id));
@@ -77,9 +76,14 @@ export function useHandOrder(o: { room: string; round: number; hand: CardId[]; h
     const box = e.currentTarget.closest('.hand-cards');
     if (!box) return;
     let slots: { x: number; y: number }[] = [];
+    let others: HTMLElement[] = [];
+    const el = e.currentTarget;
     let to = -1, far = 0;
     const begin = () => {
-      const rects = [...box.querySelectorAll<HTMLElement>('.pcard--hand')].map((el) => ({ id: el.dataset.card, r: el.getBoundingClientRect() }));
+      const cards = [...box.querySelectorAll<HTMLElement>('.pcard--hand')];
+      others = cards.filter((c) => c !== el);
+      const rects = cards.map((c) => ({ id: c.dataset.card, r: c.getBoundingClientRect() }));
+      setHeld(id);
       // Centre de la partie visible de chaque carte : la suivante la recouvre.
       slots = rects.map(({ id: cid, r }, i) => {
         const next = rects[i + 1]?.r;
@@ -96,12 +100,15 @@ export function useHandOrder(o: { room: string; round: number; hand: CardId[]; h
         begin();
       }
       const { zoom, twoRows } = latest.current;
+      const before = to;
       if (twoRows && slots.length) {
         const top = Math.min(...slots.map((s) => s.y)), bottom = Math.max(...slots.map((s) => s.y));
         const mid = (top + bottom) / 2, low = bottom - top > 30 && ev.clientY > mid;
         to = slots.filter((s) => (bottom - top > 30 && s.y > mid ? low && s.x < ev.clientX : low || s.x < ev.clientX)).length;
       } else to = slots.filter((s) => s.x < ev.clientX).length;
-      setDrag({ id, dx: dx / zoom, dy: twoRows ? dy / zoom : Math.max(-24, Math.min(8, dy / zoom)), to });
+      el.style.translate = `${dx / zoom}px ${twoRows ? dy / zoom : Math.max(-24, Math.min(8, dy / zoom))}px`;
+      // Les voisines s'écartent pour montrer la place.
+      if (to !== before) others.forEach((c, i) => { c.style.translate = i === to ? '12px' : i === to - 1 ? '-12px' : ''; });
     };
     const end = () => {
       window.removeEventListener('pointermove', move);
@@ -109,7 +116,8 @@ export function useHandOrder(o: { room: string; round: number; hand: CardId[]; h
       window.removeEventListener('pointercancel', cancel);
       window.removeEventListener('keydown', esc, true);
       stop.current = null;
-      setDrag(null);
+      for (const c of [el, ...others]) c.style.translate = '';
+      setHeld(null);
     };
     const up = (ev: PointerEvent) => {
       if (ev.pointerId !== pointerId) return;
@@ -140,15 +148,5 @@ export function useHandOrder(o: { room: string; round: number; hand: CardId[]; h
     requestAnimationFrame(() => document.querySelector<HTMLElement>(`.pcard--hand[data-card="${id}"]`)?.focus());
   }
 
-  /** Décalage d'une carte pendant le geste : la carte tenue suit le doigt, les autres lui ouvrent une place. */
-  function shift(id: CardId): { x: number; y: number; held: boolean } {
-    if (!drag) return { x: 0, y: 0, held: false };
-    if (drag.id === id) return { x: drag.dx, y: drag.dy, held: true };
-    const i = ids.filter((x) => x !== drag.id).indexOf(id);
-    if (i === drag.to) return { x: 12, y: 0, held: false };
-    if (i === drag.to - 1) return { x: -12, y: 0, held: false };
-    return { x: 0, y: 0, held: false };
-  }
-
-  return { ids, sort, setSort, shift, moved, wasDragged: () => performance.now() - draggedAt.current < 400, bind: (id: CardId) => ({ onPointerDown: (e: ReactPointerEvent<HTMLElement>) => onPointerDown(e, id), onKeyDown: (e: KeyboardEvent<HTMLElement>) => onKeyDown(e, id) }) };
+  return { ids, sort, setSort, heldId, moved, wasDragged: () => performance.now() - draggedAt.current < 400, bind: (id: CardId) => ({ onPointerDown: (e: ReactPointerEvent<HTMLElement>) => onPointerDown(e, id), onKeyDown: (e: KeyboardEvent<HTMLElement>) => onKeyDown(e, id) }) };
 }

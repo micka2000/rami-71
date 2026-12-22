@@ -39,7 +39,7 @@ button:focus-visible { outline: var(--focus-ring-width) solid var(--focus-ring);
 .pcard--mini .pcard__rank { font-size: 14px; }
 .pcard--mini .pcard__pip { width: 11px; height: 11px; }
 .pcard--mini .pcard__foot { align-self: flex-end; width: 15px; height: 15px; }
-.pcard--hand { position: relative; flex-shrink: 0; width: var(--card-w); height: var(--card-h); padding: 6px 7px; border-radius: var(--radius-md); cursor: pointer; align-items: flex-start; transition: transform 200ms var(--ease-out), box-shadow 200ms var(--ease-out); border: 1px solid var(--color-ink-10); box-shadow: var(--shadow-md); }
+.pcard--hand { position: relative; flex-shrink: 0; width: var(--card-w); height: var(--card-h); padding: 6px 7px; border-radius: var(--radius-md); cursor: pointer; align-items: flex-start; transition: transform 200ms var(--ease-out), translate 200ms var(--ease-out), box-shadow 200ms var(--ease-out); border: 1px solid var(--color-ink-10); box-shadow: var(--shadow-md); }
 .pcard__pip, .pcard__foot { display: block; flex: none; }
 /* Dessin : il remplit la carte, le coin passe devant. */
 .pcard__art { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
@@ -52,7 +52,7 @@ button:focus-visible { outline: var(--focus-ring-width) solid var(--focus-ring);
 .pcard--hand:disabled { cursor: default; }
 /* Glisser une carte la déplace dans la main : le doigt ne doit pas faire défiler la page. */
 .pcard--hand { touch-action: none; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
-.pcard--hand.is-held { cursor: grabbing; transition: none; box-shadow: 0 0 0 3px var(--color-olive), var(--shadow-lg); }
+.pcard--hand.is-held { cursor: grabbing; transition: none; will-change: translate; box-shadow: 0 0 0 3px var(--color-olive), var(--shadow-lg); }
 .pcard--pile { --card-rank: 18px; position: relative; width: 68px; height: 98px; padding: 6px 8px; border: 1px solid var(--color-ink-10); border-radius: var(--radius-md); cursor: pointer; box-shadow: var(--shadow-lg); transform: rotate(-4deg); align-items: flex-start; transition: transform 200ms var(--ease-out), box-shadow 200ms var(--ease-out), opacity 200ms; }
 .back { box-sizing: border-box; border-radius: 3px; border: 2px solid var(--color-white); background: var(--color-blue) url('./card-back.svg') center / cover; box-shadow: var(--shadow-sm); }
 .deck__back { display: block; width: 100%; height: 100%; border-radius: var(--radius-sm); background: var(--color-blue) url('./card-back.svg') center / cover; }

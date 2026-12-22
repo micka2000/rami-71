@@ -521,6 +521,34 @@ if (import.meta.env.DEV) {
       l.broadcast(room);
       return g.melds.length;
     },
+    /** Suite 2 3 joker 5 posée, le 4 en main : choisir le bout du joker. */
+    suiteDemo: () => {
+      const l = lobby as unknown as { rooms: Map<string, { game: Game | null }>; broadcast: (r: unknown) => void } | null;
+      const room = l ? [...l.rooms.values()][0] : null;
+      const g = room?.game;
+      if (!l || !room || !g) return 'pas de partie';
+      const [a, b] = g.players;
+      Object.assign(g, { active: 0, phase: 'play' });
+      for (const p of g.players) p.laid = true;
+      a.hand = ['4H.0', '9C.0', 'KD.0'];
+      g.melds = [
+        { id: 's1', owner: b.id, type: 'suite', cards: ['2H.0', '3H.0', 'JK.1', '5H.0'] },
+        { id: 's2', owner: b.id, type: 'suite', cards: ['7S.0', '8S.0', '9S.0', '10S.0'] },
+      ];
+      l.broadcast(room);
+      return g.melds.length;
+    },
+    /** Vide le paquet, remélanges épuisés, à moi de piocher : la prochaine pioche ouvre le vote. */
+    emptyDeck: () => {
+      const l = lobby as unknown as { rooms: Map<string, { game: Game | null }>; broadcast: (r: unknown) => void } | null;
+      const room = l ? [...l.rooms.values()][0] : null;
+      const g = room?.game;
+      if (!l || !room || !g) return 'pas de partie';
+      g.discard = g.deck.splice(0).concat(g.discard);
+      Object.assign(g, { active: 0, phase: 'draw', reshuffles: 2, buyable: null });
+      l.broadcast(room);
+      return g.discard.length;
+    },
     endRound: (final = false, winner = 1) => {
       const l = lobby as unknown as { rooms: Map<string, { game: Game | null }>; broadcast: (r: unknown) => void } | null;
       const room = l ? [...l.rooms.values()][0] : null;

@@ -8,6 +8,12 @@ export interface Release {
 
 export const RELEASES: Release[] = [
   {
+    version: '0.13.0',
+    date: '22 déc. 2026',
+    title: 'Le joker et la fin de manche',
+    changes: ['Ranger ses cartes est plus fluide sur téléphone.', 'Dans une suite, tu choisis le bout où va le joker. Ensuite, il continue dans le même sens jusqu’à l’as.', 'Quand plus personne ne peut finir, la manche s’arrête et on compte les points.', 'La défausse est remélangée deux fois au plus. Ensuite, la table vote : arrêter ou continuer.', 'Le bouton dit maintenant « Déplacer le joker » : il ne vient jamais dans ta main, il va dans une autre combinaison du même type.'],
+  },
+  {
     version: '0.12.2',
     date: '22 déc. 2026',
     title: 'Des gestes plus sûrs',

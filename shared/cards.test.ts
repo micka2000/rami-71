@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { arrangeSuite, checkObjective, fullDeck, handPoints, isBrelan, isSuite, manualHand, moveCard, ROUNDS, slotDefs, sortHand } from './cards';
+import { arrangeSuite, checkObjective, fullDeck, growSuite, handPoints, isBrelan, isSuite, jokerStands, laidOrder, manualHand, moveCard, ROUNDS, slotDefs, sortHand, suiteOrders } from './cards';
 
 describe('cartes', () => {
   it('108 cartes uniques', () => {
@@ -106,5 +106,43 @@ describe('tri par couleur', () => {
     expect(suits(['2D.0', '4H.0', '5S.0'])).toBe('HSD');
     expect(suits(['2D.0', '3C.0', '4H.0'])).toBe('HCD');
     expect(suits(['3C.0', '5S.0'])).toBe('SC');
+  });
+});
+
+describe('place du joker dans une suite', () => {
+  const c = (t: string) => t.split(' ').map((x) => (x === 'JK' ? 'JK.1' : `${x}H.0`));
+  const show = (o: string[][]) => o.map((l) => l.map((id) => id.split('.')[0].replace('H', '')).join(' '));
+  const grow = (a: string, b: string) => show(growSuite(c(a), c(b)));
+  it('au milieu, remplacé : le joueur choisit le bout', () => {
+    expect(grow('2 3 JK 5', '4')).toEqual(['JK 2 3 4 5', '2 3 4 5 JK']);
+    expect(growSuite(c('2 3 JK 5'), c('4')).map(jokerStands)).toEqual(['A♥', '6♥']);
+  });
+  it('à un bout, il continue dans le même sens', () => {
+    expect(grow('2 3 4 JK', '5')).toEqual(['2 3 4 5 JK']);
+    expect(grow('JK 3 4 5', '2')).toEqual(['JK 2 3 4 5']);
+  });
+  it('il change de bout seulement quand le sien est arrivé à l’as', () => {
+    expect(grow('10 J Q K JK', 'A')).toEqual(['JK 10 J Q K A']);
+    expect(grow('JK 2 3 4', 'A')).toEqual(['A 2 3 4 JK']);
+  });
+  it('sa place non prise, il ne bouge pas', () => {
+    expect(grow('5 6 7 JK', '4')).toEqual(['4 5 6 7 JK']);
+    expect(grow('5 6 7 JK', '9')).toEqual(['5 6 7 JK 9']);
+    expect(grow('JK 6 7 8', '9')).toEqual(['JK 6 7 8 9']);
+    expect(grow('JK 6 7 8', '10')).toEqual([]);
+    expect(grow('5 6 7 JK', '3')).toEqual([]);
+  });
+  it('jusqu’à la suite complète', () => {
+    expect(grow('2 3 4 5 6 7 8 9 10 J Q K JK', 'A')).toHaveLength(1);
+    expect(grow('A 2 3 4 5 6 7 8 9 10 J Q JK', 'K')).toEqual(['A 2 3 4 5 6 7 8 9 10 J Q K JK']);
+  });
+  it('à la pose et quand un joker arrive : les deux bouts, sauf si l’as en ferme un', () => {
+    expect(show(suiteOrders(c('5 6 7 JK')))).toEqual(['JK 5 6 7', '5 6 7 JK']);
+    expect(show(suiteOrders(c('A 2 3 JK')))).toEqual(['A 2 3 JK']);
+    expect(show(suiteOrders(c('Q K A JK')))).toEqual(['JK Q K A']);
+    expect(show(suiteOrders(c('J Q K JK')))).toEqual(['JK J Q K', 'J Q K JK']);
+    expect(show(suiteOrders(c('5 7 8 JK')))).toEqual(['5 JK 7 8']);
+    expect(grow('5 6 7 8', 'JK')).toHaveLength(2);
+    expect(show([laidOrder(c('JK 5 6 7')), laidOrder(c('6 JK 5 7'))])).toEqual(['JK 5 6 7', '5 6 7 JK']);
   });
 });
