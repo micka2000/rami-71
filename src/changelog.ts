@@ -8,6 +8,15 @@ export interface Release {
 
 export const RELEASES: Release[] = [
   {
+    version: '0.21.0',
+    date: '22 déc. 2026',
+    title: 'Des règles plus claires',
+    changes: [
+      'Les règles tiennent en cinq onglets : le jeu, les manches, les jokers, les achats et les points.',
+      'De vraies cartes montrent ce qui est permis et ce qui est refusé, et la manche en cours est mise en avant.',
+    ],
+  },
+  {
     version: '0.20.0',
     date: '22 déc. 2026',
     title: 'Fin de paquet et prénoms',

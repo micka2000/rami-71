@@ -1,0 +1,188 @@
+import type { ReactNode } from 'react';
+import { ROUNDS, slotDefs, type CardId } from '../../shared/cards';
+import { BUYS_PER_ROUND } from '../../shared/game';
+import { Tabs } from '../ds';
+import { MiniRow } from './PlayingCard';
+
+const TABS = [{ label: 'Le jeu' }, { label: 'Manches' }, { label: 'Jokers' }, { label: 'Achats' }, { label: 'Points' }];
+
+type Example = { cards: CardId[]; ok: boolean; note: string };
+
+/** Des cartes, et le verdict du jeu. */
+function Examples({ list }: { list: Example[] }) {
+  return (
+    <ul className="rules__examples">
+      {list.map((e) => (
+        <li key={e.note} className={e.ok ? 'is-ok' : 'is-no'}>
+          <MiniRow ids={e.cards} />
+          <span><strong>{e.ok ? 'Permis' : 'Refusé'}</strong> {e.note}</span>
+        </li>
+      ))}
+    </ul>
+  );
+}
+
+/** Une règle : un titre, une phrase ou deux, et des cartes en exemple. */
+function Rule({ title, examples, children }: { title: string; examples?: Example[]; children: ReactNode }) {
+  return (
+    <section className="rules__rule">
+      <h3 className="label">{title}</h3>
+      <p>{children}</p>
+      {examples && <Examples list={examples} />}
+    </section>
+  );
+}
+
+/** Avant, le geste, après. */
+function Change({ from, what, to }: { from: CardId[]; what: string; to: CardId[] }) {
+  return (
+    <div className="rules__swap">
+      <MiniRow ids={from} />
+      <span className="rules__what">{what} <span aria-hidden="true">→</span></span>
+      <MiniRow ids={to} />
+    </div>
+  );
+}
+
+const plural = (n: number, word: string) => `${n} ${word}${n > 1 ? 's' : ''}`;
+
+function Game() {
+  return (
+    <>
+      <p className="rules__lead">Vide ta main avant les autres. Après {ROUNDS.length} manches, le total de points le plus bas gagne.</p>
+      <section className="rules__rule">
+        <h3 className="label">À ton tour</h3>
+        <ol className="rules__steps">
+          <li><strong>Pioche</strong> dans le paquet, ou prends la défausse.</li>
+          <li><strong>Pose ton objectif</strong> dès que tu l’as, en une seule fois.</li>
+          <li><strong>Complète</strong> les combinaisons de toute la table, une fois ton objectif posé.</li>
+          <li><strong>Défausse</strong> une carte : ton tour est fini.</li>
+        </ol>
+      </section>
+      <Rule title="Une suite" examples={[
+        { cards: ['5H.0', '6H.0', '7H.0', '8H.0'], ok: true, note: 'quatre cœurs qui se suivent' },
+        { cards: ['JS.0', 'QS.0', 'KS.0', 'AS.0'], ok: true, note: 'l’as va en haut, ou en bas avant le 2' },
+        { cards: ['QC.0', 'KC.0', 'AC.0', '2C.0'], ok: false, note: 'on ne tourne pas autour de l’as' },
+      ]}>4 cartes ou plus qui se suivent, de la même couleur. La plus longue va de l’as à l’as : 14 cartes.</Rule>
+      <Rule title="Un brelan" examples={[
+        { cards: ['9S.0', '9H.0', '9D.0'], ok: true, note: 'trois 9 de couleurs différentes' },
+        { cards: ['9S.0', '9S.1', '9D.0'], ok: false, note: 'deux fois le 9♠' },
+      ]}>3 ou 4 cartes de même valeur, toutes de couleurs différentes. On joue avec deux jeux : chaque carte existe en double.</Rule>
+      <Rule title="Avant et après ton objectif">Tant qu’il n’est pas posé, tu peux acheter, mais pas toucher aux combinaisons de la table. Une fois posé, c’est l’inverse : tu complètes partout, chez toi comme chez les autres, mais tu n’achètes plus.</Rule>
+      <Rule title="Au début de la manche">Aucune carte n’est retournée : le premier joueur pioche dans le paquet et il est le seul à voir sa carte. Sa défausse est la première carte visible.</Rule>
+    </>
+  );
+}
+
+function Rounds({ current }: { current: number | null }) {
+  return (
+    <>
+      <p className="rules__lead">Chaque manche a son objectif. Il faut poser exactement ces combinaisons, avec au plus le nombre de jokers indiqué.</p>
+      <ol className="rules__rounds">
+        {ROUNDS.map((r, i) => {
+          const jokers = slotDefs(r).filter((s) => s.joker).length;
+          return (
+            <li key={i} aria-current={i === current ? 'step' : undefined}>
+              <span className="label rules__num">{i + 1}</span>
+              <span className="rules__goal"><strong>{r.goal}</strong>{i === current && <span className="rules__now">En cours</span>}</span>
+              <span className="rules__meta">{r.cards} cartes · {plural(jokers, 'joker')}</span>
+            </li>
+          );
+        })}
+      </ol>
+      <Rule title="La manche 7">4 suites demandent 16 cartes, et tu en reçois 14 : il faut acheter au moins une fois.</Rule>
+    </>
+  );
+}
+
+function Jokers() {
+  return (
+    <>
+      <p className="rules__lead">Le joker remplace n’importe quelle carte, mais trois règles le limitent.</p>
+      <Rule title="1. Un seul par combinaison" examples={[
+        { cards: ['5C.0', 'JK.1', '7C.0', '8C.0'], ok: true, note: 'il remplace le 6♣' },
+        { cards: ['5C.0', 'JK.1', 'JK.2', '8C.0'], ok: false, note: 'deux jokers ensemble' },
+      ]}>C’est vrai quand tu poses, et aussi quand tu complètes plus tard.</Rule>
+      <Rule title="2. Une combinaison reste sans joker">Pour chaque type de ton objectif, une combinaison n’en a aucun, jusqu’à la fin de la manche. Avec 2 suites à poser, une seule peut avoir un joker. Avec 2 brelans et 1 suite, la suite n’en a jamais. Personne ne peut en ajouter un à cette combinaison, même un adversaire.</Rule>
+      <Rule title="3. Il ne se défausse pas">Sauf s’il ne te reste que des jokers en main.</Rule>
+      <section className="rules__rule">
+        <h3 className="label">Déplacer un joker de la table</h3>
+        <p>Objectif posé, à ton tour, ta vraie carte prend sa place. Le joker ne vient jamais dans ta main : il va aussitôt dans une autre combinaison sans joker.</p>
+        <Change from={['10H.0', '10C.0', 'JK.1']} what="ton 10♠" to={['10H.0', '10C.0', '10S.0']} />
+        <Change from={['QS.0', 'QH.0', 'QC.0']} what="le joker" to={['QS.0', 'QH.0', 'QC.0', 'JK.1']} />
+        <ul className="rules__list">
+          <li>D’un brelan, il va dans un brelan. D’une suite, il va dans une suite.</li>
+          <li>Il ne quitte une suite que si elle va de l’as à l’as.</li>
+          <li>S’il n’a nulle part où aller, il ne bouge pas, même si tu as la bonne carte.</li>
+          <li>Tu peux en déplacer plusieurs dans le même tour.</li>
+        </ul>
+      </section>
+      <section className="rules__rule">
+        <h3 className="label">Au bout d’une suite</h3>
+        <p>Il garde son sens. Ajoute le 5, et il devient le 6. Arrivé à l’as, il passe à l’autre bout.</p>
+        <Change from={['2D.0', '3D.0', '4D.0', 'JK.2']} what="ton 5♦" to={['2D.0', '3D.0', '4D.0', '5D.0', 'JK.2']} />
+      </section>
+      <section className="rules__rule">
+        <h3 className="label">Au milieu d’une suite</h3>
+        <p>Si une carte prend sa place, tu choisis son bout : ici, l’as ou le 6.</p>
+        <Change from={['2H.0', '3H.0', 'JK.1', '5H.0']} what="ton 4♥" to={['2H.0', '3H.0', '4H.0', '5H.0', 'JK.1']} />
+      </section>
+    </>
+  );
+}
+
+function Buying() {
+  return (
+    <>
+      <p className="rules__lead">Tu veux la défausse, mais ce n’est pas ton tour ? Achète-la.</p>
+      <section className="rules__rule">
+        <h3 className="label">Comment ça marche</h3>
+        <ol className="rules__steps">
+          <li>Touche <strong>Acheter</strong>. Un chrono de 12 s laisse les autres se joindre.</li>
+          <li>Le joueur dont c’est le tour passe d’abord : s’il prend la carte, l’achat est annulé.</li>
+          <li>Sinon, elle va au plus proche dans l’ordre du tour, pas au plus rapide.</li>
+        </ol>
+      </section>
+      <Rule title="Exemple">Ana défausse. C’est au tour de Bob, puis de Chloé, puis de David. David demande la carte en premier, Chloé ensuite. Si Bob n’en veut pas, elle va à Chloé : elle joue juste après Bob.</Rule>
+      <Rule title="Ce que ça coûte">Tu prends aussi une carte cachée du paquet : 2 cartes de plus en main.</Rule>
+      <Rule title="Les limites">{BUYS_PER_ROUND} achats par manche, et plus aucun une fois ton objectif posé. Tu ne peux pas racheter ta propre défausse.</Rule>
+    </>
+  );
+}
+
+function Points() {
+  return (
+    <>
+      <p className="rules__lead">La manche s’arrête dès qu’un joueur vide sa main. Les autres comptent ce qui leur reste.</p>
+      <dl className="rules__points">
+        <div><dt>2 à 9</dt><dd>leur valeur</dd></div>
+        <div><dt>10, valet, dame, roi, as</dt><dd>10 pts</dd></div>
+        <div><dt>Joker</dt><dd>50 pts</dd></div>
+      </dl>
+      <section className="rules__rule">
+        <h3 className="label">Exemple</h3>
+        <MiniRow ids={['7C.0', 'KH.0', 'AD.0', 'JK.1']} />
+        <p>7 + 10 + 10 + 50 = <strong>77 pts</strong>. Un joker gardé en main coûte cher.</p>
+      </section>
+      <Rule title="Finir sans défausser">Tu peux aussi vider ta main en posant ou en complétant : pas besoin d’une dernière carte à défausser.</Rule>
+      <Rule title="Paquet vide">La défausse est remélangée une fois. S’il se vide de nouveau, la table vote : arrêter ou continuer. La majorité l’emporte, une égalité arrête la manche. Les bots ne votent pas.</Rule>
+      <Rule title="Plus personne ne peut finir">La manche s’arrête toute seule et chacun compte ses points.</Rule>
+      <details className="rules__more">
+        <summary className="label">Confidentialité</summary>
+        <p>En ligne, les navigateurs se connectent directement entre eux quand c’est possible ; comme dans tout jeu en pair-à-pair, les joueurs d’une salle peuvent alors voir l’adresse IP des autres. Le service de mise en relation (PeerJS) la voit aussi, et le relais (Metered) quand il sert. Aucun compte, aucune donnée de partie conservée en dehors des navigateurs.</p>
+      </details>
+    </>
+  );
+}
+
+/** Les règles, en cinq onglets. `round` : la manche en cours, mise en avant. */
+export function Rules({ tab, onTab, round, alert }: { tab: number; onTab: (i: number) => void; round: number | null; alert: string | null }) {
+  const pages = [<Game />, <Rounds current={round} />, <Jokers />, <Buying />, <Points />];
+  return (
+    <div className="rules">
+      <Tabs variant="primary" label="Règles" tabs={TABS} active={tab} onChange={onTab} />
+      {alert && <p className="label rules-alert" role="status">{alert} : ferme les règles pour jouer.</p>}
+      <div key={tab} className="rules__page sm" tabIndex={0} role="group" aria-label={TABS[tab].label}>{pages[tab]}</div>
+    </div>
+  );
+}
