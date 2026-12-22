@@ -13,7 +13,12 @@ export function watchNotch() {
   };
   read();
   // Pendant la rotation, l'ancien angle peut encore être donné : on relit une fois l'écran posé.
-  const again = () => { read(); setTimeout(read, 150); setTimeout(read, 600); };
+  // La page peut aussi rester décalée sous la table : les touches tombaient alors à côté des boutons du bord.
+  const settle = () => {
+    read();
+    if (document.querySelector('.flat, .tt') && !document.activeElement?.matches('input')) scrollTo(0, 0);
+  };
+  const again = () => { settle(); setTimeout(settle, 150); setTimeout(settle, 600); };
   addEventListener('orientationchange', again);
   addEventListener('resize', again);
   addEventListener('pageshow', again);

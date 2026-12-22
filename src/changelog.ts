@@ -8,6 +8,15 @@ export interface Release {
 
 export const RELEASES: Release[] = [
   {
+    version: '1.0.3',
+    date: '22 déc. 2026',
+    title: 'Des boutons plus faciles à toucher',
+    changes: [
+      'Sur téléphone, les boutons du bord s’éloignent des coins et de la barre d’état, où l’appareil garde certaines touches pour lui.',
+      'Toute la surface des boutons ronds répond, et la croix des fenêtres est plus facile à toucher.',
+    ],
+  },
+  {
     version: '1.0.2',
     date: '22 déc. 2026',
     title: 'La discussion ne bloque plus la partie',

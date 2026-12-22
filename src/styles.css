@@ -910,3 +910,35 @@ html:has(.lobby) { background: var(--felt); }
 }
 /* Message d'un joueur, à côté de son nom. */
 .flat__seat .move-bubble--chat { background: var(--color-olive); color: var(--color-ink); font-weight: 600; display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; overflow-wrap: anywhere; }
+
+/* Bords de l'écran. Le téléphone garde pour lui les touches tout au bord (barre d'état, coins, gestes) :
+   les boutons s'en éloignent, et leur zone sensible continue jusqu'au bord et dans les coins. */
+:root { --safe-t: env(safe-area-inset-top, 0px); --edge-t: max(12px, var(--safe-t)); --edge-r: max(16px, var(--safe-r)); }
+.flat__bar { top: var(--edge-t); right: var(--edge-r); }
+.flat__band { padding-top: calc(var(--edge-t) + 6px); padding-right: calc(94px + var(--edge-r)); }
+.flat__center { padding-right: var(--edge-r); }
+.flat__ask { top: calc(var(--edge-t) + 44px); }
+.flat__bar .mb-btn--icon::after, .flat__bar .gestures__btn::after { inset: calc(-1 * var(--edge-t)) 0 -8px; }
+.flat__bar .mb-btn--icon::after { right: calc(-1 * var(--edge-r)); }
+.tt__bar .mb-btn--icon, .tt__bar .gestures__btn, .lobby__bar button, .app-header button, .menu-chat form button { position: relative; }
+.tt__bar .mb-btn--icon::after, .tt__bar .gestures__btn::after, .lobby__bar button::after, .app-header button::after, .menu-chat form button::after { content: ''; position: absolute; inset: 0; }
+.tt--droit .tt__game { padding-top: calc(10px + var(--safe-t)); padding-bottom: max(16px, env(safe-area-inset-bottom)); }
+.tt--droit .tt__bar .mb-btn--icon::after, .tt--droit .tt__bar .gestures__btn::after { inset: -10px 0 -4px; }
+.tt--droit .tt__bar .flat__menu-btn .mb-btn--icon::after { right: -10px; }
+.flat-menu__rail, .flat-menu__body { padding-top: var(--edge-t); }
+.app-header { margin-top: var(--safe-t); }
+:root:has(.flat) .toast-host { top: calc(var(--edge-t) + 76px); }
+@media (max-height: 500px) and (orientation: landscape) {
+  :root:has(.flat) .toast-host { top: calc(var(--edge-t) + 46px); }
+  .lobby__bar { padding-top: var(--edge-t); }
+}
+/* Tablette droite : le menu est sous la table, loin de la barre d'état. */
+@media (min-width: 721px) and (orientation: portrait) { .tt--ronde .flat-menu__rail, .tt--ronde .flat-menu__body { padding-top: 0; } }
+/* La colonne d'onglets descend jusqu'en bas ; ses boutons restent au-dessus de la barre de l'iPhone. */
+.flat-menu__panel { padding-bottom: 0; }
+.flat-menu__rail, .flat-menu__body { padding-bottom: env(safe-area-inset-bottom); }
+/* Petits boutons des fenêtres et de la fin de manche : 44 px au doigt, sans changer leur dessin. */
+.mb-modal__close { position: relative; }
+.mb-modal__close::after { content: ''; position: absolute; inset: 50% auto auto 50%; width: max(100%, 44px); height: max(100%, 44px); translate: -50% -50%; }
+.app-header .mb-btn--sm::after { inset: -6px -2px; }
+@media (max-width: 720px) { .app-header .mb-btn--sm::after { inset: 0 -5px; } }
