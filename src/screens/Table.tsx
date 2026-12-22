@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState, type FormEvent, type ReactNode } from 'react';
+import { useEffect, useLayoutEffect, useMemo, useRef, useState, type FormEvent, type ReactNode } from 'react';
 import { Avatar, Badge, FilledButton, IconButton, OutlinedButton, Tabs, TextButton, TextField } from '../ds';
 import { FeltPicker } from '../components/FeltPicker';
 import { Header, connection } from '../components/Header';
@@ -7,6 +7,7 @@ import { Icon, MenuIcon, Tool } from '../components/icons';
 import { Backs, HandCard, MiniRow, PileCard } from '../components/PlayingCard';
 import { notify, send, type NetState } from '../net';
 import { play, setSoundOn, soundOn, type Sfx } from '../sound';
+import { barsFollowFelt } from '../notch';
 import { GESTURE_NAMES, GestureBubble, GestureButton } from '../components/Gestures';
 import { INSTALL_HELP, useFullscreen } from '../fullscreen';
 import { SORT_TABS, useHandOrder } from '../handOrder';
@@ -101,6 +102,7 @@ export function Table({ net, room, game }: { net: NetState; room: RoomView; game
   const fullMode = useMedia(FULL);
   const fs = useFullscreen();
   const flat = lying || (wide && (fs.on || fullMode));
+  useEffect(() => (flat ? barsFollowFelt() : undefined), [flat]);
   const zoom = useFlatZoom();
   const [menu, setMenu] = useState(false);
   const [panel, setPanel] = useState(() => stored(PANEL_KEY));
@@ -118,8 +120,7 @@ export function Table({ net, room, game }: { net: NetState; room: RoomView; game
   useEffect(() => { if (reading) setReadChat(lastChat); }, [reading, lastChat]);
   const unread = reading ? 0 : room.chat.slice(room.chat.findIndex((c) => c.id === readChat) + 1).filter((c) => c.from !== room.you).length;
   function openMenu() { if (unread) setTab(CHAT_TAB); setMenu(true); }
-  // Mon tour : le menu se ferme, sauf si une fenêtre (règles, quitter) est ouverte par-dessus.
-  useEffect(() => { if ((myTurn || vote) && !document.querySelector('.flat-menu .mb-modal')) setMenu(false); }, [myTurn, !!vote]);
+  // Mon tour n'y touche pas : le menu l'annonce en haut, et se fermer tout seul le rendait impossible à ouvrir à ce moment-là.
   // Une autre carte choisie, ou la fin du tour, abandonne l'échange en cours.
   const selectedKey = selected.join();
   useEffect(() => { setSwap(null); setEnds(null); }, [selectedKey, drew]);
@@ -345,7 +346,12 @@ export function Table({ net, room, game }: { net: NetState; room: RoomView; game
     }
     actions.push({ key: 'discard', label: one ? `Défausser le ${one.short}` : 'Défausser', enabled: canDiscard, run: () => { if (one) discard(selected[0]); } });
   }
-  const shown = actions.filter((a) => a.enabled);
+  // Le tour vient de changer : les boutons ne sont plus les mêmes, au même endroit. Une touche partie avant
+  // que l'œil ait pu les voir (250 ms) visait les anciens : elle ne joue rien.
+  const moment = `${game.activeId}/${game.phase}/${game.buyable ?? ''}/${vote ? 'vote' : ''}/${game.roundIdx}`;
+  const changed = useRef({ moment, at: 0 });
+  useLayoutEffect(() => { if (changed.current.moment !== moment) changed.current = { moment, at: performance.now() }; }, [moment]);
+  const shown = actions.filter((a) => a.enabled).map((a) => ({ ...a, run: () => { if (performance.now() - changed.current.at > 250) a.run(); } }));
   const primary = shown.find((a) => a.key !== 'cancel') ?? null;
   // Entrée ne lance jamais un achat, un vote ni un choix de bout : il faut les choisir.
   const keyPrimary = primary && !['buy', 'skip', 'stop', 'go', 'low', 'high'].includes(primary.key) ? primary : null;

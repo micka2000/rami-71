@@ -8,6 +8,12 @@ export interface Release {
 
 export const RELEASES: Release[] = [
   {
+    version: '0.18.1',
+    date: '22 déc. 2026',
+    title: 'Des boutons plus réactifs',
+    changes: ['Sur téléphone, les boutons répondent dès que tu lèves le doigt, sans deuxième touche. Le menu s’ouvre aussi plus vite.', 'Au changement de joueur, les boutons, la pioche et ta main ne bougent plus. Une touche faite pile à ce moment-là ne lance plus la mauvaise action.', 'Le menu reste ouvert quand ton tour commence : il te prévient en haut.', 'Téléphone couché, plus de bande claire au bord de l’écran.'],
+  },
+  {
     version: '0.18.0',
     date: '22 déc. 2026',
     title: 'Les gestes',

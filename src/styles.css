@@ -375,7 +375,7 @@ body { padding-left: var(--safe-l); padding-right: var(--safe-r); }
 .is-open .flat__buttons .mb-btn--filled { order: -1; }
 .flat__table.has-panel .flat__melds, .flat__table.has-panel .flat__center { padding-right: calc(198px + var(--safe-r)); }
 
-.flat__ask { position: absolute; z-index: 3; left: max(8px, var(--safe-l)); right: 8px; top: 44px; display: flex; align-items: center; gap: 8px; padding: 6px 6px 6px 14px; border-radius: var(--radius-md); background: var(--color-white); color: var(--color-ink); box-shadow: var(--shadow-lg); }
+.flat__ask { position: absolute; z-index: 3; left: max(8px, var(--safe-l)); right: max(8px, var(--safe-r)); top: 44px; display: flex; align-items: center; gap: 8px; padding: 6px 6px 6px 14px; border-radius: var(--radius-md); background: var(--color-white); color: var(--color-ink); box-shadow: var(--shadow-lg); }
 .flat__ask .sm { flex: 1; }
 .flat__ask .mb-btn { height: 44px; flex: none; }
 
@@ -383,7 +383,7 @@ body { padding-left: var(--safe-l); padding-right: var(--safe-r); }
 .flat-menu { position: absolute; inset: 0; z-index: var(--z-sticky); display: flex; justify-content: flex-end; }
 .flat-menu[hidden], .flat-menu [hidden] { display: none; }
 .flat-menu__veil { flex: 1; min-width: 0; border: none; padding: 0; background: color-mix(in srgb, var(--felt-dim) 55%, transparent); cursor: pointer; }
-.flat-menu__panel { flex: none; box-sizing: border-box; width: calc(400px + var(--safe-r)); padding: 0 var(--safe-r) env(safe-area-inset-bottom) 0; display: flex; flex-direction: column; background: var(--bg-surface); color: var(--fg-1); box-shadow: var(--shadow-lg); animation: flat-menu-in 200ms var(--ease-out); }
+.flat-menu__panel { flex: none; box-sizing: border-box; width: calc(400px + var(--safe-r)); padding: 0 var(--safe-r) env(safe-area-inset-bottom) 0; display: flex; flex-direction: column; background: var(--bg-surface); color: var(--fg-1); box-shadow: var(--shadow-lg); animation: flat-menu-in 120ms var(--ease-out); }
 @keyframes flat-menu-in { from { transform: translateX(40px); opacity: 0; } }
 .flat-menu__panel :focus-visible { outline-color: var(--focus-ring); outline-offset: -2px; }
 .flat-menu__head { flex: none; display: flex; align-items: center; justify-content: space-between; padding-right: 2px; border-bottom: 1px solid var(--border-subtle); }
@@ -483,3 +483,31 @@ body { padding-left: var(--safe-l); padding-right: var(--safe-r); }
 @media (prefers-reduced-motion: reduce) {
   .gestures__pal, .gesture, .gesture svg, .is-knocked { animation: none; }
 }
+
+/* Au doigt : pas d'attente de double toucher, un retour visible dès le contact. */
+button, a, label, .switch-hit { touch-action: manipulation; }
+.pcard--hand { touch-action: none; }
+.flat__bar .mb-btn--icon:active, .flat__bar .gestures__btn:active { background: var(--felt-dim); transition: none; }
+.app-header .gestures__btn:active { background: var(--color-olive); }
+/* Tout en haut de l'écran, le téléphone garde certaines touches pour lui : la zone descend un peu sous les boutons. */
+.flat__bar .mb-btn--icon, .flat__bar .gestures__btn { position: relative; }
+.flat__bar .mb-btn--icon::after, .flat__bar .gestures__btn::after { content: ''; position: absolute; inset: 0 0 -10px; }
+
+/* D'un tour à l'autre, rien ne bouge : la place des boutons est gardée même quand il n'y en a pas. */
+.flat__buttons { min-height: 44px; }
+.flat__side:not(.is-open) { width: 300px; }
+.flat .pile-slot { width: 74px; }
+.pile-slot { min-width: 96px; }
+.flat .pile-slot { min-width: 0; }
+@media (max-width: 720px) {
+  .pile-slot { width: 124px; }
+  .piles { gap: 0 !important; }
+  .dock .action-bar { box-sizing: border-box; min-height: calc(184px + env(safe-area-inset-bottom)); align-content: space-between; }
+}
+@media (max-width: 720px) and (orientation: landscape) { .flat__side:not(.is-open) { width: 262px; } .flat .pile-slot { width: 74px; } }
+@media (min-width: 721px) { .action-bar { box-sizing: border-box; min-height: 104px; } }
+@media (max-width: 720px) { .table-center .pile-empty { width: 54px; height: 78px; } }
+
+/* La table remplit l'écran : la page derrière prend la couleur du tapis et ne rebondit pas,
+   pour qu'aucune bande claire n'apparaisse au bord (rotation, barres du navigateur, encoche). */
+:root:has(.flat), :root:has(.flat) body { background: var(--felt); overflow: hidden; overscroll-behavior: none; }

@@ -6,12 +6,28 @@
 export function watchNotch() {
   if (!CSS.supports('-webkit-touch-callout', 'none')) return;
   const read = () => {
-    const o = window.orientation;
+    const o = window.orientation ?? screen.orientation?.angle;
     if (o === 90) document.documentElement.dataset.encoche = 'left';
     else if (o === -90 || o === 270) document.documentElement.dataset.encoche = 'right';
     else delete document.documentElement.dataset.encoche;
   };
   read();
-  addEventListener('orientationchange', read);
-  addEventListener('resize', read);
+  // Pendant la rotation, l'ancien angle peut encore être donné : on relit une fois l'écran posé.
+  const again = () => { read(); setTimeout(read, 150); setTimeout(read, 600); };
+  addEventListener('orientationchange', again);
+  addEventListener('resize', again);
+  addEventListener('pageshow', again);
+}
+
+/** Table plein écran : les barres du téléphone prennent la couleur du tapis. Rend la couleur du jeu en partant. */
+export function barsFollowFelt() {
+  const meta = document.querySelector<HTMLMetaElement>('meta[name="theme-color"]');
+  if (!meta) return;
+  const home = meta.content;
+  const root = document.documentElement;
+  const sync = () => { meta.content = getComputedStyle(root).getPropertyValue('--felt').trim() || home; };
+  sync();
+  const watch = new MutationObserver(sync);
+  watch.observe(root, { attributes: true, attributeFilter: ['data-tapis'] });
+  return () => { watch.disconnect(); meta.content = home; };
 }
