@@ -7,6 +7,8 @@ const MANUAL = 2;
 const KEY = 'rami71-hand-order';
 /** Au-delà de cette distance, le geste déplace la carte au lieu de la choisir. */
 const THRESHOLD = 8;
+/** En deçà, si la carte n'a pas changé de place, c'était un toucher un peu tremblant : il la choisit. */
+const TREMBLE = 24;
 
 interface Saved { room: string; round: number; sort: number; order: CardId[] }
 function load(room: string, round: number, hand: CardId[]): { sort: number; order: CardId[] } {
@@ -60,7 +62,8 @@ export function useHandOrder(o: { room: string; round: number; hand: CardId[]; h
 
   const latest = useRef({ ids, place, zoom: o.zoom, twoRows: o.twoRows });
   latest.current = { ids, place, zoom: o.zoom, twoRows: o.twoRows };
-  const justDragged = useRef(false);
+  /** Heure du dernier glisser : sur téléphone, le clic peut suivre avec un peu de retard. */
+  const draggedAt = useRef(-Infinity);
   const stop = useRef<(() => void) | null>(null);
   // La main change pendant le geste (pioche automatique, achat) : on l'abandonne.
   const shown = ids.join();
@@ -69,11 +72,12 @@ export function useHandOrder(o: { room: string; round: number; hand: CardId[]; h
   function onPointerDown(e: ReactPointerEvent<HTMLElement>, id: CardId) {
     if (e.button !== 0 || !e.isPrimary) return;
     stop.current?.();
+    draggedAt.current = -Infinity;
     const { clientX: x0, clientY: y0, pointerId } = e;
     const box = e.currentTarget.closest('.hand-cards');
     if (!box) return;
     let slots: { x: number; y: number }[] = [];
-    let to = -1;
+    let to = -1, far = 0;
     const begin = () => {
       const rects = [...box.querySelectorAll<HTMLElement>('.pcard--hand')].map((el) => ({ id: el.dataset.card, r: el.getBoundingClientRect() }));
       // Centre de la partie visible de chaque carte : la suivante la recouvre.
@@ -86,6 +90,7 @@ export function useHandOrder(o: { room: string; round: number; hand: CardId[]; h
     const move = (ev: PointerEvent) => {
       if (ev.pointerId !== pointerId) return;
       const dx = ev.clientX - x0, dy = ev.clientY - y0;
+      far = Math.max(far, Math.hypot(dx, dy));
       if (to < 0) {
         if (Math.hypot(dx, dy) < THRESHOLD) return;
         begin();
@@ -111,11 +116,11 @@ export function useHandOrder(o: { room: string; round: number; hand: CardId[]; h
       const target = to;
       end();
       if (target < 0) return;
-      // Le clic qui suit le relâchement ne doit pas choisir la carte.
-      justDragged.current = true;
-      setTimeout(() => { justDragged.current = false; }, 0);
       const l = latest.current;
-      if (l.ids.includes(id) && l.ids.indexOf(id) !== target) l.place(id, target);
+      const changed = l.ids.includes(id) && l.ids.indexOf(id) !== target;
+      // Le clic qui suit le relâchement ne doit pas choisir la carte.
+      if (changed || far >= TREMBLE) draggedAt.current = performance.now();
+      if (changed) l.place(id, target);
     };
     const cancel = (ev: PointerEvent) => { if (ev.pointerId === pointerId) end(); };
     const esc = (ev: globalThis.KeyboardEvent) => { if (ev.key === 'Escape' && to >= 0) { ev.stopPropagation(); end(); } };
@@ -145,5 +150,5 @@ export function useHandOrder(o: { room: string; round: number; hand: CardId[]; h
     return { x: 0, y: 0, held: false };
   }
 
-  return { ids, sort, setSort, shift, moved, wasDragged: () => justDragged.current, bind: (id: CardId) => ({ onPointerDown: (e: ReactPointerEvent<HTMLElement>) => onPointerDown(e, id), onKeyDown: (e: KeyboardEvent<HTMLElement>) => onKeyDown(e, id) }) };
+  return { ids, sort, setSort, shift, moved, wasDragged: () => performance.now() - draggedAt.current < 400, bind: (id: CardId) => ({ onPointerDown: (e: ReactPointerEvent<HTMLElement>) => onPointerDown(e, id), onKeyDown: (e: KeyboardEvent<HTMLElement>) => onKeyDown(e, id) }) };
 }

@@ -8,6 +8,12 @@ export interface Release {
 
 export const RELEASES: Release[] = [
   {
+    version: '0.12.2',
+    date: '22 déc. 2026',
+    title: 'Des gestes plus sûrs',
+    changes: ['Toucher une carte la choisit même si ton doigt bouge un peu, et la faire glisser ne la choisit plus par erreur.', 'Menu ouvert, le clavier ne joue plus de coup derrière.', 'Tourner le téléphone garde le message que tu écris.', 'Le bouton Plein écran est aussi là quand le jeu est installé, si ton navigateur le permet.'],
+  },
+  {
     version: '0.12.1',
     date: '22 déc. 2026',
     title: 'Noir, rouge, noir, rouge',

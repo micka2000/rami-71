@@ -16,8 +16,8 @@ function standalone() {
 export type FullscreenMode = 'native' | 'install' | null;
 
 function mode(): FullscreenMode {
-  if (standalone()) return null;
   if (doc.fullscreenEnabled || doc.webkitFullscreenEnabled) return 'native';
+  if (standalone()) return null;
   return /iPhone|iPod/.test(navigator.userAgent) ? 'install' : null;
 }
 

@@ -100,6 +100,8 @@ export function Table({ net, room, game }: { net: NetState; room: RoomView; game
   const [panel, setPanel] = useState(() => stored(PANEL_KEY));
   function togglePanel() { setPanel(!panel); store(PANEL_KEY, !panel); }
   const [tab, setTab] = useState(0);
+  // Gardé ici : tourner le téléphone change de vue sans perdre le message commencé.
+  const [draft, setDraft] = useState('');
   const [fsAnswered, setFsAnswered] = useState(() => stored(FS_KEY) || !matchMedia('(pointer: coarse)').matches);
   const askFs = !fsAnswered && !!fs.kind && !fs.on && !fullMode;
   function answerFs() { setFsAnswered(true); store(FS_KEY, true); }
@@ -360,16 +362,18 @@ export function Table({ net, room, game }: { net: NetState; room: RoomView; game
   if (notice && !myTurn) { status = notice; hint = ''; }
 
   // Raccourcis : P piocher, Entrée action principale, Échap désélectionner.
-  const keyState = useRef({ canDraw, primary: keyPrimary, selected, swapping: !!swapFrom });
-  keyState.current = { canDraw, primary: keyPrimary, selected, swapping: !!swapFrom };
+  const keyState = useRef({ canDraw, primary: keyPrimary, selected, swapping: !!swapFrom, menu: flat && menu });
+  keyState.current = { canDraw, primary: keyPrimary, selected, swapping: !!swapFrom, menu: flat && menu };
   useEffect(() => {
     function onKey(e: KeyboardEvent) {
       const t = e.target instanceof Element ? e.target : null;
       if (e.metaKey || e.ctrlKey || e.altKey || (t && t.closest('input, textarea, select, [contenteditable="true"], [role="dialog"]'))) return;
       const s = keyState.current;
+      // Menu ouvert : aucun raccourci ne joue un coup derrière lui.
+      if (s.menu) return;
       if (e.key === 'Escape' && s.swapping) { setSwap(null); return; }
       if (e.key === 'Escape' && s.selected.length) { setSelected([]); return; }
-      if ((e.key === 'ArrowLeft' || e.key === 'ArrowRight') && t && t.closest('.hand-cards')) {
+      if ((e.key === 'ArrowLeft' || e.key === 'ArrowRight') && !e.shiftKey && t && t.closest('.hand-cards')) {
         const cards = [...document.querySelectorAll<HTMLButtonElement>('.hand-cards .pcard--hand')];
         const i = cards.indexOf(t.closest('.pcard--hand') as HTMLButtonElement);
         const next = cards[Math.min(cards.length - 1, Math.max(0, i + (e.key === 'ArrowRight' ? 1 : -1)))];
@@ -671,7 +675,7 @@ export function Table({ net, room, game }: { net: NetState; room: RoomView; game
               <div className="label flat-menu__room">Salle {room.code}{connection(net)}</div>
             </>,
             logPanel,
-            <Chat room={room} />,
+            <Chat room={room} text={draft} setText={setDraft} />,
           ]}
           tools={<>
             <Tool icon={Icon.sort} text={SORT_TABS[sort].label} label={`Ordre de la main : ${SORT_TABS[sort].label.toLowerCase()}. Changer le tri`} onClick={() => setSort((sort + 1) % SORT_TABS.length)} />
@@ -770,7 +774,7 @@ export function Table({ net, room, game }: { net: NetState; room: RoomView; game
           {roundsPanel}
           {scoresPanel}
           {logPanel}
-          <Chat room={room} />
+          <Chat room={room} text={draft} setText={setDraft} />
         </aside>
       </main>
     </div>
@@ -861,8 +865,7 @@ function SideSeat({ room, p, active, side, move }: { room: RoomView; p: PlayerVi
   );
 }
 
-function Chat({ room }: { room: RoomView }) {
-  const [text, setText] = useState('');
+function Chat({ room, text, setText }: { room: RoomView; text: string; setText: (t: string) => void }) {
   function submit(e: FormEvent) {
     e.preventDefault();
     if (!text.trim()) return;
