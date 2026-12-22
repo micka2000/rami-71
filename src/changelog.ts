@@ -8,6 +8,16 @@ export interface Release {
 
 export const RELEASES: Release[] = [
   {
+    version: '0.19.1',
+    date: '22 déc. 2026',
+    title: 'Finitions et sécurité',
+    changes: [
+      'Téléphone couché, les messages ne cachent plus les noms des adversaires, et les objectifs de quatre combinaisons se voient en entier.',
+      'Téléphone droit, une petite main reste sur une seule rangée.',
+      'L’hôte résiste mieux aux messages piégés d’un joueur mal intentionné.',
+    ],
+  },
+  {
     version: '0.19.0',
     date: '22 déc. 2026',
     title: 'Des cartes assorties au tapis',
