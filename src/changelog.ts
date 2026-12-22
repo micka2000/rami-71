@@ -8,6 +8,12 @@ export interface Release {
 
 export const RELEASES: Release[] = [
   {
+    version: '0.13.1',
+    date: '22 déc. 2026',
+    title: 'Parties en ligne plus solides',
+    changes: ['Une courte coupure du réseau chez l’hôte n’efface plus la partie.', 'Un joueur qui perd sa connexion est signalé en une vingtaine de secondes : l’hôte peut lancer la manche suivante sans lui.', 'Les décomptes sont justes, même si l’heure de ton appareil est décalée.'],
+  },
+  {
     version: '0.13.0',
     date: '22 déc. 2026',
     title: 'Le joker et la fin de manche',
