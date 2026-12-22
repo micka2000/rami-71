@@ -495,6 +495,8 @@ button, a, label, .switch-hit { touch-action: manipulation; }
   .piles { gap: 0 !important; }
   .dock .action-bar { box-sizing: border-box; min-height: calc(184px + env(safe-area-inset-bottom)); align-content: space-between; }
 }
+/* Petit téléphone : les quatre combinaisons d'un objectif tiennent sur une ligne. */
+@media (max-width: 720px) and (orientation: landscape) { .flat__mine { gap: 4px; } .flat__goal-empty { width: 46px; font-size: 10px; } .flat__goal-name { font-size: 11px; } }
 @media (max-width: 720px) and (orientation: landscape) { .flat__side { width: 262px; } .flat .pile-slot { width: 74px; } }
 @media (min-width: 721px) { .action-bar { box-sizing: border-box; min-height: 104px; } }
 @media (max-width: 720px) { .table-center .pile-empty { width: 54px; height: 78px; } }
