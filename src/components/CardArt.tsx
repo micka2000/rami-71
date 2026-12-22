@@ -38,26 +38,27 @@ const SPOTS: Record<string, Spot[]> = {
   10: [...pair(26), [C, 40], ...pair(55), ...pair(85), [C, 100], ...pair(114)],
 };
 
-const BLUE = 'var(--color-blue)', INK = 'var(--color-ink)', OLIVE = 'var(--color-olive)', DARK = 'var(--color-olive-dark)', DEEP = 'var(--color-olive-deep)';
+// TINT suit le tapis choisi (styles.css).
+const TINT = 'var(--card-tint)', INK = 'var(--color-ink)', OLIVE = 'var(--color-olive)', DARK = 'var(--color-olive-dark)', DEEP = 'var(--color-olive-deep)';
 
 /** Une demi-figure, du haut (-62) à la taille (0). L'autre moitié est la même, tournée. */
 const HALF: Record<string, JSX.Element> = {
   J: <>
     <path d="M-27-46V0H-31V-50Z" fill={DARK} />
-    <path d="M-29-22L-12-26H12L27-14V0H-29Z" fill={BLUE} />
+    <path d="M-29-22L-12-26H12L27-14V0H-29Z" fill={TINT} />
     <path d="M12-26L27-14V0H18V-16Z" fill={INK} />
     <path d="M-8-26H9L1-12Z" fill={OLIVE} />
     <path d="M-25-22L-15-25L14 0H-2Z" fill={INK} />
     <path d="M-8-44H8V-24H-6V-29L-8-31L-12-33L-8-38Z" fill={OLIVE} />
     <path d="M3-44H12V-31Q15-24 9-24Q3-25 3-33Z" fill={DEEP} />
-    <path d="M-12-47Q-15-57 0-58Q16-59 15-49L13-46H-11Z" fill={BLUE} />
+    <path d="M-12-47Q-15-57 0-58Q16-59 15-49L13-46H-11Z" fill={TINT} />
     <path d="M-11-47H13V-43.5H-11Z" fill={INK} />
     <path d="M6-50Q12-63 24-62Q21-51 6-50Z" fill={DARK} />
   </>,
   Q: <>
-    <circle cx="4" cy="-44" r="17" fill={BLUE} />
+    <circle cx="4" cy="-44" r="17" fill={TINT} />
     <path d="M-13-26C-17-48-9-57 0-57C9-57 17-48 13-26L28-12V0H-28V-12Z" fill={INK} />
-    <path d="M-20-14Q0-24 20-14L26 0H-26Z" fill={BLUE} />
+    <path d="M-20-14Q0-24 20-14L26 0H-26Z" fill={TINT} />
     <path d="M-28-12Q-13-12-12 0H-28ZM28-12Q13-12 12 0H28Z" fill={DARK} />
     <path d="M-13-26Q0-16 13-26L16-19Q0-5-16-19Z" fill={OLIVE} />
     <ellipse cx="0" cy="-38" rx="10" ry="13" fill={OLIVE} />
@@ -65,15 +66,15 @@ const HALF: Record<string, JSX.Element> = {
     <path d="M-9-52L-7-61L-3-56L0-63L3-56L7-61L9-52Q0-56-9-52Z" fill={DARK} />
   </>,
   K: <>
-    <path d="M22-54L24.5-58V-18H22Z" fill={OLIVE} /><path d="M24.5-58L27-54V-18H24.5Z" fill={BLUE} />
-    <path d="M-12-26H12L30-14V0H-30V-14Z" fill={BLUE} />
+    <path d="M22-54L24.5-58V-18H22Z" fill={OLIVE} /><path d="M24.5-58L27-54V-18H24.5Z" fill={TINT} />
+    <path d="M-12-26H12L30-14V0H-30V-14Z" fill={TINT} />
     <path d="M-30-14L-19-21.5V0H-30ZM30-14L19-21.5V0H30Z" fill={INK} />
     <path d="M-19-21.5L-14-25Q-9-12-12 0H-19ZM19-21.5L14-25Q9-12 12 0H19Z" fill={DARK} />
     <path d="M-8-26H8L6 0H-6Z" fill={OLIVE} />
     <path d="M18-19H31V-15.5H18Z" fill={INK} />
     <path d="M-10-45H10L11-30H-11Z" fill={OLIVE} />
     <path d="M-11-34H-5Q0-30 5-34H11Q13-18 0-15Q-13-18-11-34Z" fill={DEEP} />
-    <path d="M-15-62L-9-55L-5-62L0-55L5-62L9-55L15-62L12-46H-12Z" fill={BLUE} />
+    <path d="M-15-62L-9-55L-5-62L0-55L5-62L9-55L15-62L12-46H-12Z" fill={TINT} />
     <path d="M-12-48H12V-44.5H-12Z" fill={INK} />
   </>,
 };
@@ -89,7 +90,7 @@ export const CardArt = memo(function CardArt(c: Pick<Card, 'joker' | 'label' | '
       return <path key={i} d={`M0 0L${x} ${y}L${x2} ${y2}Z`} fill={i % 2 ? OLIVE : DEEP} />;
     })}</g>;
   } else if (HALF[c.label]) {
-    art = <g transform={`translate(${C - 2} 72)`}>{HALF[c.label]}<g transform="rotate(180)">{HALF[c.label]}</g>{c.label === 'K' && <path d="M0-7L5 0L0 7L-5 0Z" fill={BLUE} />}</g>;
+    art = <g transform={`translate(${C - 2} 72)`}>{HALF[c.label]}<g transform="rotate(180)">{HALF[c.label]}</g>{c.label === 'K' && <path d="M0-7L5 0L0 7L-5 0Z" fill={TINT} />}</g>;
   } else if (c.label === 'A') {
     art = <path d={SUIT_PATH[c.symbol]} transform={`translate(${C - 2} 72) scale(2.7)`} fill="currentColor" />;
   } else {

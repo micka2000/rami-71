@@ -47,20 +47,20 @@ button:focus-visible { outline: var(--focus-ring-width) solid var(--focus-ring);
 .pcard--hand .pcard__rank, .pcard--pile .pcard__rank { font-size: var(--card-rank); }
 .pcard--hand .pcard__pip, .pcard--pile .pcard__pip { width: calc(var(--card-rank) * 0.72); height: calc(var(--card-rank) * 0.72); }
 .pcard__joker { gap: 0 !important; font-family: var(--font-display); font-weight: 800; font-size: calc(var(--card-rank) * 0.72); line-height: 1.02; }
-.pcard--hand[aria-pressed="true"] { border: 2px solid var(--color-blue); box-shadow: 0 0 0 3px var(--color-olive), var(--shadow-lg); }
+.pcard--hand[aria-pressed="true"] { border: 2px solid var(--card-tint); box-shadow: 0 0 0 3px var(--color-olive), var(--shadow-lg); }
 .pcard--hand.is-fresh:not([aria-pressed="true"]) { box-shadow: 0 0 0 3px var(--color-olive), var(--shadow-md); }
 .pcard--hand:disabled { cursor: default; }
 /* Glisser une carte la déplace dans la main : le doigt ne doit pas faire défiler la page. */
 .pcard--hand { touch-action: none; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
 .pcard--hand.is-held { cursor: grabbing; transition: none; will-change: translate; box-shadow: 0 0 0 3px var(--color-olive), var(--shadow-lg); }
 .pcard--pile { --card-rank: 18px; position: relative; width: 68px; height: 98px; padding: 6px 8px; border: 1px solid var(--color-ink-10); border-radius: var(--radius-md); cursor: pointer; box-shadow: var(--shadow-lg); transform: rotate(-4deg); align-items: flex-start; transition: transform 200ms var(--ease-out), box-shadow 200ms var(--ease-out), opacity 200ms; }
-.back { box-sizing: border-box; border-radius: 3px; border: 2px solid var(--color-white); background: var(--color-blue) url('./card-back.svg') center / cover; box-shadow: var(--shadow-sm); }
-.deck__back { display: block; width: 100%; height: 100%; border-radius: var(--radius-sm); background: var(--color-blue) url('./card-back.svg') center / cover; }
-.deck { width: 68px; height: 98px; box-sizing: border-box; padding: 4px; border: none; border-radius: var(--radius-md); background: var(--color-white); cursor: pointer; box-shadow: 0 2px 0 var(--color-ink-10), 0 5px 0 var(--color-sky-dark), var(--shadow-lg); transition: transform 200ms var(--ease-out), box-shadow 200ms var(--ease-out), opacity 200ms; }
+.back { box-sizing: border-box; border-radius: 3px; border: 2px solid var(--color-white); background: var(--card-tint) url('./card-back.svg') center / cover; box-shadow: var(--shadow-sm); }
+.deck__back { display: block; width: 100%; height: 100%; border-radius: var(--radius-sm); background: var(--card-tint) url('./card-back.svg') center / cover; }
+.deck { width: 68px; height: 98px; box-sizing: border-box; padding: 4px; border: none; border-radius: var(--radius-md); background: var(--color-white); cursor: pointer; box-shadow: 0 2px 0 var(--color-ink-10), 0 5px 0 color-mix(in srgb, var(--card-tint) 45%, white), var(--shadow-lg); transition: transform 200ms var(--ease-out), box-shadow 200ms var(--ease-out), opacity 200ms; }
 
 /* Pioche et défausse : prêtes à jouer, ou en attente. */
 .deck:disabled, .pcard--pile:disabled { cursor: default; }
-.deck.is-live { transform: translateY(-4px); box-shadow: 0 0 0 3px var(--color-olive), 0 2px 0 var(--color-ink-10), 0 5px 0 var(--color-sky-dark), var(--shadow-lg); }
+.deck.is-live { transform: translateY(-4px); box-shadow: 0 0 0 3px var(--color-olive), 0 2px 0 var(--color-ink-10), 0 5px 0 color-mix(in srgb, var(--card-tint) 45%, white), var(--shadow-lg); }
 .pcard--pile.is-live { transform: rotate(-4deg) translateY(-4px); box-shadow: 0 0 0 3px var(--color-olive), var(--shadow-lg); opacity: 1; }
 .piles { display: flex; align-items: flex-start; gap: var(--space-8); }
 .pile-empty { width: 68px; height: 98px; box-sizing: border-box; border-radius: var(--radius-md); border: 2px dashed var(--felt-soft); }
@@ -71,11 +71,11 @@ button:focus-visible { outline: var(--focus-ring-width) solid var(--focus-ring);
 .buy-meter { width: 100%; height: 4px; border-radius: 4px; background: var(--felt-dim); overflow: hidden; }
 .buy-meter > span { display: block; height: 100%; background: var(--color-olive); transform-origin: left; }
 
-/* Tapis : quatre teintes au choix. Les cartes gardent leurs couleurs. */
-:root, [data-tapis="bleu"] { --felt: var(--color-blue); --felt-dim: var(--color-blue-dim); --felt-light: var(--color-blue-light); --felt-soft: var(--color-sky); }
-[data-tapis="vert"] { --felt: #1B5138; --felt-dim: #113725; --felt-light: #3C7E5C; --felt-soft: #C2DCCD; }
-[data-tapis="bordeaux"] { --felt: #6E2135; --felt-dim: #4A1223; --felt-light: #96435C; --felt-soft: #EBC9D1; }
-[data-tapis="nuit"] { --felt: #262B36; --felt-dim: #161A22; --felt-light: #4A5364; --felt-soft: #C3CAD8; }
+/* Tapis : quatre teintes au choix. Les figures et le dos des cartes suivent (--card-tint) ; les couleurs ♠ ♥ ♣ ♦ ne changent pas. */
+:root, [data-tapis="bleu"] { --felt: var(--color-blue); --felt-dim: var(--color-blue-dim); --felt-light: var(--color-blue-light); --felt-soft: var(--color-sky); --card-tint: var(--felt); }
+[data-tapis="vert"] { --felt: #1B5138; --felt-dim: #113725; --felt-light: #3C7E5C; --felt-soft: #C2DCCD; --card-tint: var(--felt); }
+[data-tapis="bordeaux"] { --felt: #6E2135; --felt-dim: #4A1223; --felt-light: #96435C; --felt-soft: #EBC9D1; --card-tint: var(--felt); }
+[data-tapis="nuit"] { --felt: #262B36; --felt-dim: #161A22; --felt-light: #4A5364; --felt-soft: #C3CAD8; /* plus clair que le tapis : sinon il se confond avec le noir des figures */ --card-tint: var(--felt-light); }
 .felt .mb-avatar, .flat__seat .mb-avatar { background: var(--felt) !important; }
 .felt-picker { margin: 0; padding: 0; border: 0; min-width: 0; }
 .felt-picker legend { padding: 0; margin-bottom: var(--space-2); color: var(--fg-3); }

@@ -8,6 +8,12 @@ export interface Release {
 
 export const RELEASES: Release[] = [
   {
+    version: '0.19.0',
+    date: '22 déc. 2026',
+    title: 'Des cartes assorties au tapis',
+    changes: ['Les valets, dames et rois, ainsi que le dos des cartes, prennent la couleur de ton tapis.'],
+  },
+  {
     version: '0.18.2',
     date: '22 déc. 2026',
     title: 'Le son revient',
