@@ -8,6 +8,18 @@ export interface Release {
 
 export const RELEASES: Release[] = [
   {
+    version: '1.0.0',
+    date: '22 déc. 2026',
+    title: 'Rami 71, première version officielle',
+    changes: [
+      'Un nouvel accueil : le jeu distribue les cartes pendant que tu t’installes.',
+      'Les cartes bougent : piocher, prendre, acheter, défausser et poser se voient à toute la table.',
+      'Sur téléphone, un bouton pour ajouter Rami 71 à ton écran d’accueil. Sur iPhone, une animation montre les étapes.',
+      'Le logo, les boutons et les fenêtres prennent la couleur de ton tapis.',
+      'La salle d’attente est plus claire : le code, les places et le bouton pour partager le lien.',
+    ],
+  },
+  {
     version: '0.22.0',
     date: '22 déc. 2026',
     title: 'Un nouveau menu',

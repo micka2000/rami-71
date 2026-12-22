@@ -1,6 +1,7 @@
 import { de, que } from '../../shared/french';
 import { useEffect, useLayoutEffect, useMemo, useRef, useState, type FormEvent, type ReactNode } from 'react';
 import { Avatar, Badge, FilledButton, IconButton, OutlinedButton, Tabs, TextButton, TextField } from '../ds';
+import { CardMotion, MOVE_MS, calm } from '../components/CardMotion';
 import { FeltPicker } from '../components/FeltPicker';
 import { Header, connection } from '../components/Header';
 import { CHAT_TAB, FlatMenu, MenuChat, MenuLog, MenuScores } from '../components/FlatMenu';
@@ -190,15 +191,17 @@ export function Table({ net, room, game }: { net: NetState; room: RoomView; game
       : /a posé son objectif|a ajouté|à la place d’un joker/.test(t) ? 'lay'
       : /a défaussé|ferme le jeu/.test(t) ? 'discard'
       : /pioche|a pioché|a pris le/.test(t) ? 'draw' : null;
-    if (fx) play(fx, { soft: l.who !== room.you });
+    // La carte défaussée ou posée s'entend quand elle touche la table, pas quand elle part.
+    const land = (fx === 'discard' || fx === 'lay') && !calm() ? MOVE_MS * 0.7 : 0;
+    if (fx) setTimeout(() => play(fx, { soft: l.who !== room.you }), land);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [game.log[0]?.at, game.log[0]?.text]);
 
   // Ton tour : titre de l'onglet et son, pour le remarquer depuis un autre onglet.
   useEffect(() => {
-    document.title = vote ? '● Vote · Rami 71' : myTurn ? '● À toi de jouer · Rami 71' : 'Rami 71 · Bêta';
+    document.title = vote ? '● Vote · Rami 71' : myTurn ? '● À toi de jouer · Rami 71' : 'Rami 71';
     if (myTurn || vote) play('turn');
-    return () => { document.title = 'Rami 71 · Bêta'; };
+    return () => { document.title = 'Rami 71'; };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [myTurn, !!vote]);
 
@@ -628,6 +631,7 @@ export function Table({ net, room, game }: { net: NetState; room: RoomView; game
     const label = (a: Action) => (a.key === 'cancel' && requested ? 'Renoncer' : FLAT_LABELS[a.key] ?? a.label);
     return (
       <div className="flat" style={{ zoom }}>
+        <CardMotion game={game} you={room.you} zoom={zoom} />
         <div className="flat__game" {...(menu ? { inert: '' } : {})}>
           <h1 className="mb-visually-hidden">Manche {game.roundIdx + 1} sur {ROUNDS.length} : {round.goal}</h1>
           <div className="mb-visually-hidden" aria-live="polite">{announce}</div>
@@ -730,6 +734,7 @@ export function Table({ net, room, game }: { net: NetState; room: RoomView; game
 
   return (
     <div className="page">
+      <CardMotion game={game} you={room.you} zoom={1} />
       <Header net={net} extra={gestureBtn} context={`Manche ${game.roundIdx + 1} / ${ROUNDS.length}`} alert={vote ? 'Vote en cours' : myTurn ? 'À toi de jouer' : canBuy ? `Achat possible : le ${buyCard}` : null} />
       <h1 className="mb-visually-hidden">Manche {game.roundIdx + 1} sur {ROUNDS.length} : {round.goal}</h1>
       <div className="mb-visually-hidden" aria-live="polite">{announce}</div>
@@ -863,7 +868,7 @@ function seatInfo(room: RoomView, p: PlayerView) {
 function FlatSeat({ room, p, active, move, gesture }: { room: RoomView; p: PlayerView; active: boolean; move: { at: number; text: string } | null; gesture: NetState['gestures'][string] | undefined }) {
   const away = room.players.find((x) => x.id === p.id)?.connected === false;
   return (
-    <div className={`flat__seat${active ? ' is-active' : ''}`}>
+    <div data-seat={p.id} className={`flat__seat${active ? ' is-active' : ''}`}>
       <Avatar name={p.name} size={24} decorative />
       <span className="flat__name">{p.name}</span>
       <span className="flat__count">{away ? 'Déconnecté' : <><span aria-hidden="true">{p.count}</span><span className="mb-visually-hidden">{plural(p.count, 'carte')}</span></>}</span>
@@ -877,7 +882,7 @@ function TopSeat({ room, p, active, move, gesture }: { room: RoomView; p: Player
   const s = seatInfo(room, p);
   return (
     <>
-      <div className={`seat__pill${active ? ' is-active' : ''}`} style={{ display: 'flex', alignItems: 'center', gap: 'var(--space-3)', padding: '6px 14px 6px 6px', borderRadius: 'var(--radius-md)', background: 'var(--felt-dim)' }}>
+      <div data-seat={p.id} className={`seat__pill${active ? ' is-active' : ''}`} style={{ display: 'flex', alignItems: 'center', gap: 'var(--space-3)', padding: '6px 14px 6px 6px', borderRadius: 'var(--radius-md)', background: 'var(--felt-dim)' }}>
         <Avatar name={p.name} size={36} decorative />
         <div style={{ display: 'flex', flexDirection: 'column', minWidth: 0 }}>
           <span className="label" style={{ fontSize: 14, color: 'var(--color-white)' }}>{p.name}</span>
@@ -895,7 +900,7 @@ function SideSeat({ room, p, active, side, move, gesture }: { room: RoomView; p:
   const s = seatInfo(room, p);
   return (
     <div className={`seat--side seat--${side}`}>
-      <div style={{ display: 'inline-flex', boxShadow: active ? '0 0 0 3px var(--color-olive)' : '0 0 0 2px var(--felt-light)' }}>
+      <div data-seat={p.id} style={{ display: 'inline-flex', boxShadow: active ? '0 0 0 3px var(--color-olive)' : '0 0 0 2px var(--felt-light)' }}>
         <Avatar name={p.name} size={48} decorative />
       </div>
       <div style={{ display: 'flex', flexDirection: 'column', minWidth: 0 }}>

@@ -18,7 +18,7 @@ function Corner({ id }: { id: CardId }) {
 export const MiniCard = memo(function MiniCard({ id, first }: { id: CardId; first: boolean }) {
   const c = card(id);
   return (
-    <span role="img" aria-label={c.aria} className={`pcard pcard--mini${first ? '' : ' is-next'} ${tone(id)}`}>
+    <span role="img" data-card={id} aria-label={c.aria} className={`pcard pcard--mini${first ? '' : ' is-next'} ${tone(id)}`}>
       <span className="pcard__corner">
         <span className="pcard__rank">{c.label}</span>
         <Pip symbol={c.symbol} className="pcard__pip" />
@@ -44,6 +44,12 @@ export function HandCard(props: { id: CardId; selected: boolean; fresh: boolean;
     </button>
   );
 }
+
+/** Carte dessinée seule, sans bouton : fond de l'accueil et animation d'installation. */
+export const CardFace = memo(function CardFace({ id }: { id: CardId }) {
+  const c = card(id);
+  return <span className={`pcard pcard--pile ${tone(id)}`}><Corner id={id} /><CardArt joker={c.joker} label={c.label} symbol={c.symbol} /></span>;
+});
 
 /** Carte du haut de la défausse. */
 export function PileCard({ id, label, disabled, live, onClick }: { id: CardId; label: string; disabled: boolean; live: boolean; onClick: () => void }) {

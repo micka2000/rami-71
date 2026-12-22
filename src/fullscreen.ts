@@ -8,7 +8,7 @@ const doc = document as FsDocument;
 const current = () => doc.fullscreenElement ?? doc.webkitFullscreenElement ?? null;
 
 /** Déjà ouvert depuis l'écran d'accueil : il n'y a plus de barres à masquer. */
-function standalone() {
+export function standalone() {
   return matchMedia('(display-mode: standalone)').matches || (navigator as Navigator & { standalone?: boolean }).standalone === true;
 }
 

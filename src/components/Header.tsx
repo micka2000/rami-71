@@ -3,7 +3,7 @@ import { Avatar, Badge, FilledButton, Modal, TextButton } from '../ds';
 import { send, type NetState } from '../net';
 import { useFullscreen } from '../fullscreen';
 import { FullscreenIcon, Icon, Tool } from './icons';
-import logo from '../logo.svg';
+import { Logo } from './Logo';
 import { Rules } from './Rules';
 
 const ISSUES_URL = 'https://github.com/micka2000/rami-71/issues/new';
@@ -19,7 +19,7 @@ export function connection(net: NetState) {
 }
 
 /** En-tête partagé : marque, salle, connexion, joueurs, actions. */
-export function Header({ net, context, alert = null, menu, extra = null }: { net: NetState; /** Bouton ajouté devant les autres (gestes). */ extra?: ReactNode; context: string; alert?: string | null; /** Téléphone couché : pas d'en-tête, ses actions vont dans le menu. */ menu?: (parts: { tools: ReactNode; leave: ReactNode; modals: ReactNode }) => JSX.Element }) {
+export function Header({ net, context, alert = null, menu, extra = null }: { net: NetState; /** Bouton ajouté devant les autres (gestes). */ extra?: ReactNode; context: string; alert?: string | null; /** Téléphone couché et accueil : pas d'en-tête, l'écran place lui-même ses actions. */ menu?: (parts: { tools: ReactNode; leave: ReactNode; modals: ReactNode; openRules: () => void; openLeave: () => void; bugUrl: string }) => JSX.Element }) {
   const fs = useFullscreen();
   const room = net.room;
   const [confirm, setConfirm] = useState(false);
@@ -68,6 +68,9 @@ export function Header({ net, context, alert = null, menu, extra = null }: { net
       </>,
       leave: <button type="button" className="flat-menu__leave" onClick={() => setConfirm(true)}>{Icon.leave}Quitter</button>,
       modals,
+      openRules: () => setRules(true),
+      openLeave: () => setConfirm(true),
+      bugUrl,
     });
   }
   // Les fenêtres restent hors de l'en-tête : son z-index les coincerait sous la main et la barre d'action.
@@ -75,9 +78,8 @@ export function Header({ net, context, alert = null, menu, extra = null }: { net
     <>
     <header className={`app-header${room ? ' is-room' : ''}`} style={{ width: '100%', minHeight: 72, boxSizing: 'border-box', padding: 'var(--space-3) var(--space-8)', display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: 'var(--space-4) var(--space-6)', background: 'var(--bg-surface)', borderBottom: '1px solid var(--border-subtle)', color: 'var(--fg-1)', fontFamily: 'var(--font-body)' }}>
       <div style={{ display: 'flex', alignItems: 'center', gap: 'var(--space-3)' }}>
-        <img src={logo} alt="" width={40} height={40} style={{ display: 'block' }} />
+        <Logo size={40} />
         <span className="h4 app-header__name" style={{ margin: 0 }}>Rami 71</span>
-        <Badge variant="olive">Bêta</Badge>
       </div>
       {(room || context) && <span className="label app-header__where" style={{ color: 'var(--fg-3)' }}>{room ? `Salle ${room.code}${context ? ` · ${context}` : ''}` : context}</span>}
       <div style={{ flex: '1 1 0', minWidth: 0 }} />
