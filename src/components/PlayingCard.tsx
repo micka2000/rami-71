@@ -1,4 +1,4 @@
-import type { CSSProperties, ReactNode } from 'react';
+import type { CSSProperties, KeyboardEventHandler, PointerEventHandler, ReactNode } from 'react';
 import { card, type CardId } from '../../shared/cards';
 import { CardArt, Pip } from './CardArt';
 
@@ -33,12 +33,12 @@ export function MiniRow({ ids }: { ids: CardId[] }) {
 }
 
 /** Carte de la main, en éventail. */
-export function HandCard(props: { id: CardId; selected: boolean; fresh: boolean; disabled: boolean; onPick: () => void; onDouble?: () => void; style: CSSProperties }) {
+export function HandCard(props: { id: CardId; selected: boolean; fresh: boolean; disabled: boolean; onPick: () => void; onDouble?: () => void; held?: boolean; onPointerDown?: PointerEventHandler<HTMLElement>; onKeyDown?: KeyboardEventHandler<HTMLElement>; style: CSSProperties }) {
   const c = card(props.id);
   return (
     <button type="button" aria-label={c.aria + (props.fresh ? ', nouvelle carte' : '')} aria-pressed={props.selected} disabled={props.disabled}
-      onClick={props.onPick} onDoubleClick={props.onDouble}
-      className={`pcard pcard--hand ${tone(props.id)}${props.fresh ? ' is-fresh' : ''}`} style={props.style}>
+      data-card={props.id} onClick={props.onPick} onDoubleClick={props.onDouble} onPointerDown={props.onPointerDown} onKeyDown={props.onKeyDown}
+      className={`pcard pcard--hand ${tone(props.id)}${props.fresh ? ' is-fresh' : ''}${props.held ? ' is-held' : ''}`} style={props.style}>
       <Corner id={props.id} />
       <CardArt joker={c.joker} label={c.label} symbol={c.symbol} />
     </button>

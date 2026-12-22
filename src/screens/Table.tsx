@@ -7,12 +7,12 @@ import { Backs, HandCard, MiniRow, PileCard } from '../components/PlayingCard';
 import { notify, send, type NetState } from '../net';
 import { play, setSoundOn, soundOn, type Sfx } from '../sound';
 import { INSTALL_HELP, useFullscreen } from '../fullscreen';
+import { SORT_TABS, useHandOrder } from '../handOrder';
 import { clock, plural } from '../format';
-import { ROUNDS, arrangeSuite, card, handPoints, hasJoker, jokerCount, meldType, slotDefs, sortHand, type CardId } from '../../shared/cards';
+import { ROUNDS, arrangeSuite, card, handPoints, hasJoker, jokerCount, meldType, slotDefs, type CardId } from '../../shared/cards';
 import { BUY_WINDOW_MS, addError, exchangeTargets, withoutJoker, type GameView, type Meld, type PlayerView } from '../../shared/game';
 import type { RoomView } from '../../shared/protocol';
 
-const SORT_TABS = [{ label: 'Par couleur' }, { label: 'Par valeur' }];
 const COACHED_KEY = 'rami71-coached';
 const FS_KEY = 'rami71-fullscreen-asked';
 const PANEL_KEY = 'rami71-panel-open';
@@ -81,7 +81,6 @@ export function Table({ net, room, game }: { net: NetState; room: RoomView; game
 
   const [selected, setSelected] = useState<CardId[]>([]);
   const [staged, setStaged] = useState<(CardId[] | null)[]>(() => defs.map(() => null));
-  const [sort, setSort] = useState(0);
   const [fresh, setFresh] = useState<CardId[]>([]);
   const [coached, setCoached] = useState(() => stored(COACHED_KEY));
   const [sound, setSound] = useState(soundOn);
@@ -197,7 +196,8 @@ export function Table({ net, room, game }: { net: NetState; room: RoomView; game
   }, [myTurn]);
 
   const stagedIds = new Set(staged.flatMap((g) => g ?? []));
-  const handIds = sortHand(game.hand.filter((id) => !stagedIds.has(id)), sort === 0 ? 'suit' : 'rank');
+  const order = useHandOrder({ room: room.code, round: game.roundIdx, hand: game.hand, hidden: stagedIds, zoom: flat ? zoom : 1, twoRows: narrow && !flat });
+  const { ids: handIds, sort, setSort } = order;
   const allStaged = staged.every((g) => !!g);
 
   const selType = selected.length ? meldType(selected) : null;
@@ -390,6 +390,7 @@ export function Table({ net, room, game }: { net: NetState; room: RoomView; game
 
   const handEl = (
     <div role="group" aria-label="Ta main" className={narrow ? 'hand hand--rows hand-cards' : 'hand hand-cards'}>
+      <span className="mb-visually-hidden" aria-live="polite">{order.moved}</span>
       {(narrow ? [handIds.slice(0, Math.ceil(handIds.length / 2)), handIds.slice(Math.ceil(handIds.length / 2))] : [handIds]).map((row, r) => (
         <div key={r} className="hand__row">
           {row.map((id, i) => {
@@ -398,10 +399,11 @@ export function Table({ net, room, game }: { net: NetState; room: RoomView; game
             const lift = on ? (narrow ? 10 : 22) : fresh.includes(id) ? (narrow ? 5 : 10) : 0;
             const y = Math.round(d * d * 0.5) - lift;
             const c = card(id);
+            const s = order.shift(id);
             return (
-              <HandCard key={id} id={id} selected={on} fresh={fresh.includes(id)} disabled={false} onPick={() => toggle(id)}
+              <HandCard key={id} id={id} selected={on} fresh={fresh.includes(id)} disabled={false} held={s.held} {...order.bind(id)} onPick={() => { if (!order.wasDragged()) toggle(id); }}
                 onDouble={drew && on && (!c.joker || onlyJokers) ? () => discard(id) : undefined}
-                style={{ marginLeft: i === 0 ? 0 : 'var(--card-overlap)', transform: `translateY(${y}px) rotate(${(d * 2.2).toFixed(1)}deg)`, transformOrigin: '50% 100%', zIndex: i + 1 }} />
+                style={{ marginLeft: i === 0 ? 0 : 'var(--card-overlap)', transform: `translate(${s.x}px, ${y + s.y}px) rotate(${(d * 2.2).toFixed(1)}deg)`, transformOrigin: '50% 100%', zIndex: s.held ? 50 : i + 1 }} />
             );
           })}
         </div>
@@ -571,16 +573,19 @@ export function Table({ net, room, game }: { net: NetState; room: RoomView; game
         <div className="flat__game" {...(menu ? { inert: '' } : {})}>
           <h1 className="mb-visually-hidden">Manche {game.roundIdx + 1} sur {ROUNDS.length} : {round.goal}</h1>
           <div className="mb-visually-hidden" aria-live="polite">{announce}</div>
+          <div className="mb-visually-hidden" aria-live="polite">{order.moved}</div>
 
           <section aria-label="Ta main" className="flat__hand hand-cards">
             {handIds.map((id) => {
               const on = selected.includes(id);
               const c = card(id);
+              const s = order.shift(id);
+              const y = (on ? -10 : fresh.includes(id) ? -5 : 0) + s.y;
               return (
                 <span key={id} className="flat__slot">
-                  <HandCard id={id} selected={on} fresh={fresh.includes(id)} disabled={false} onPick={() => toggle(id)}
+                  <HandCard id={id} selected={on} fresh={fresh.includes(id)} disabled={false} held={s.held} {...order.bind(id)} onPick={() => { if (!order.wasDragged()) toggle(id); }}
                     onDouble={drew && on && (!c.joker || onlyJokers) ? () => discard(id) : undefined}
-                    style={{ transform: on ? 'translateY(-10px)' : fresh.includes(id) ? 'translateY(-5px)' : undefined }} />
+                    style={{ transform: s.x || y ? `translate(${s.x}px, ${y}px)` : undefined, zIndex: s.held ? 50 : undefined }} />
                 </span>
               );
             })}
@@ -669,7 +674,7 @@ export function Table({ net, room, game }: { net: NetState; room: RoomView; game
             <Chat room={room} />,
           ]}
           tools={<>
-            <Tool icon={Icon.sort} text={SORT_TABS[sort].label} label={`Main triée ${SORT_TABS[sort].label.toLowerCase()}. Changer le tri`} onClick={() => setSort((sort + 1) % SORT_TABS.length)} />
+            <Tool icon={Icon.sort} text={SORT_TABS[sort].label} label={`Ordre de la main : ${SORT_TABS[sort].label.toLowerCase()}. Changer le tri`} onClick={() => setSort((sort + 1) % SORT_TABS.length)} />
             <Tool icon={sound ? Icon.soundOn : Icon.soundOff} text={sound ? 'Son activé' : 'Son coupé'} label="Effets sonores" pressed={sound} onClick={toggleSound} />
             <Header bare net={net} context={`Manche ${game.roundIdx + 1} / ${ROUNDS.length}`} alert={myTurn ? 'À toi de jouer' : canBuy ? `Achat possible : le ${buyCard}` : null} />
           </>} />

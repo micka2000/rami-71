@@ -8,6 +8,12 @@ export interface Release {
 
 export const RELEASES: Release[] = [
   {
+    version: '0.12.0',
+    date: '21 déc. 2026',
+    title: 'Range tes cartes toi-même',
+    changes: ['Glisse une carte pour la mettre où tu veux dans ta main, à la souris ou au doigt. Au clavier : Maj et les flèches.', 'Ton ordre est gardé : les cartes piochées arrivent à droite. Les tris par couleur et par valeur restent là quand tu en as besoin.'],
+  },
+  {
     version: '0.11.0',
     date: '21 déc. 2026',
     title: 'Le plein écran sur ordinateur',

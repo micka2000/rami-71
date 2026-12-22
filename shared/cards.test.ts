@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { arrangeSuite, checkObjective, fullDeck, handPoints, isBrelan, isSuite, ROUNDS, slotDefs } from './cards';
+import { arrangeSuite, checkObjective, fullDeck, handPoints, isBrelan, isSuite, manualHand, moveCard, ROUNDS, slotDefs } from './cards';
 
 describe('cartes', () => {
   it('108 cartes uniques', () => {
@@ -82,5 +82,17 @@ describe('suite complète de l’as à l’as', () => {
     expect(isSuite(['AH.0', '2H.0', '3H.0', '4H.0', 'AH.1'])).toBe(false);
     expect(isSuite(['AH.0', ...mid, 'AH.1', 'JK.1'])).toBe(false);
     expect(isSuite(['AH.0', ...mid, '5H.1'])).toBe(false);
+  });
+});
+
+describe('main rangée par le joueur', () => {
+  it('garde son ordre, oublie les cartes parties, met les nouvelles à droite', () => {
+    expect(manualHand(['5C.0', '9H.0', 'JK.1', '2D.0'], ['JK.1', 'KS.0', '5C.0'])).toEqual(['JK.1', '5C.0', '9H.0', '2D.0']);
+  });
+  it('déplace une carte avant une autre, ou tout à droite', () => {
+    const h = ['5C.0', '9H.0', 'JK.1', '2D.0'];
+    expect(moveCard(h, '2D.0', '9H.0')).toEqual(['5C.0', '2D.0', '9H.0', 'JK.1']);
+    expect(moveCard(h, '5C.0', null)).toEqual(['9H.0', 'JK.1', '2D.0', '5C.0']);
+    expect(moveCard(h, '5C.0', '9H.0')).toEqual(h);
   });
 });

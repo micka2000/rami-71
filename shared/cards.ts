@@ -76,6 +76,19 @@ export function sortHand(ids: CardId[], mode: 'suit' | 'rank'): CardId[] {
   });
 }
 
+/** Ordre choisi par le joueur. Les cartes qu'il n'a pas encore rangées (pioche, achat) arrivent à droite. */
+export function manualHand(ids: CardId[], order: CardId[]): CardId[] {
+  const hand = new Set(ids), known = new Set(order);
+  return [...order.filter((id) => hand.has(id)), ...ids.filter((id) => !known.has(id))];
+}
+
+/** Déplace une carte juste avant `before`, ou tout à droite si `before` est null. */
+export function moveCard(ids: CardId[], id: CardId, before: CardId | null): CardId[] {
+  const rest = ids.filter((x) => x !== id);
+  const at = before === null ? -1 : rest.indexOf(before);
+  return at < 0 ? [...rest, id] : [...rest.slice(0, at), id, ...rest.slice(at)];
+}
+
 const POS: Record<Rank, number> = { A: 1, '2': 2, '3': 3, '4': 4, '5': 5, '6': 6, '7': 7, '8': 8, '9': 9, '10': 10, J: 11, Q: 12, K: 13 };
 
 /** Il faut plus de cartes naturelles que de jokers dans une combinaison. */
