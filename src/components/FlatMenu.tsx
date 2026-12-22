@@ -28,12 +28,13 @@ export function FlatMenu({ open, onClose, tab, onTab, alert, panels, tools }: {
   }, [open]);
   return (
     <div ref={box} role="dialog" aria-modal="true" aria-label="Menu de la partie" className="flat-menu" hidden={!open}>
-      <div className="flat-menu__head">
-        <Tabs variant="pill" label="Menu de la partie" tabs={TABS} active={tab} onChange={onTab} />
+      <button type="button" className="flat-menu__veil" tabIndex={-1} aria-label="Fermer le menu et revenir à la table" onClick={onClose} />
+      <div className="flat-menu__panel">
+        <div className="flat-menu__head">
+          <Tabs variant="primary" label="Menu de la partie" tabs={TABS} active={tab} onChange={onTab} />
+          <IconButton className="flat-menu__close" icon="close" label="Fermer le menu" variant="text" color="ink" onClick={onClose} />
+        </div>
         {alert && <span className="label flat-menu__alert" role="status">{alert}</span>}
-        <IconButton className="flat-menu__close" icon="close" label="Fermer le menu" variant="text" color="ink" onClick={onClose} />
-      </div>
-      <div className="flat-menu__body">
         <div className="flat-menu__main">{panels.map((p, i) => <div key={i} hidden={i !== tab}>{p}</div>)}</div>
         <div className="flat-menu__tools">{tools}</div>
       </div>

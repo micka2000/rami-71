@@ -1,8 +1,8 @@
 import { useEffect, useMemo, useRef, useState, type FormEvent, type ReactNode } from 'react';
 import { Avatar, Badge, FilledButton, IconButton, OutlinedButton, Tabs, TextButton, TextField } from '../ds';
-import { Header } from '../components/Header';
+import { Header, connection } from '../components/Header';
 import { CHAT_TAB, FlatMenu } from '../components/FlatMenu';
-import { FullscreenIcon, MenuIcon } from '../components/icons';
+import { Icon, MenuIcon, Tool } from '../components/icons';
 import { Backs, HandCard, MiniRow, PileCard } from '../components/PlayingCard';
 import { notify, send, type NetState } from '../net';
 import { play, setSoundOn, soundOn, type Sfx } from '../sound';
@@ -15,6 +15,7 @@ import type { RoomView } from '../../shared/protocol';
 const SORT_TABS = [{ label: 'Par couleur' }, { label: 'Par valeur' }];
 const COACHED_KEY = 'rami71-coached';
 const FS_KEY = 'rami71-fullscreen-asked';
+const PANEL_KEY = 'rami71-panel-open';
 let announced = -1;
 
 /** Horloge de la table : elle ne tourne que lorsqu'un chrono ou une bulle de coup est à l'écran. */
@@ -78,6 +79,8 @@ export function Table({ net, room, game }: { net: NetState; room: RoomView; game
   const flat = useMedia(FLAT);
   const fs = useFullscreen();
   const [menu, setMenu] = useState(false);
+  const [panel, setPanel] = useState(() => stored(PANEL_KEY));
+  function togglePanel() { setPanel(!panel); store(PANEL_KEY, !panel); }
   const [tab, setTab] = useState(0);
   const [fsAnswered, setFsAnswered] = useState(() => stored(FS_KEY) || !matchMedia('(pointer: coarse)').matches);
   const askFs = !fsAnswered && !!fs.kind && !fs.on;
@@ -364,7 +367,7 @@ export function Table({ net, room, game }: { net: NetState; room: RoomView; game
 
   const pts = handPoints(game.hand);
   const mid = (handIds.length - 1) / 2;
-  const announce = myTurn ? 'À toi de jouer' : askers.length ? `${askersText} ${askers.length > 1 ? 'veulent' : 'veut'} acheter le ${wantedCard}` : canBuy ? `Tu peux acheter le ${buyCard}` : '';
+  const announce = myTurn ? 'À toi de jouer' : requested ? `Tu as demandé le ${buyCard}` : askers.length ? `${askersText} ${askers.length > 1 ? 'veulent' : 'veut'} acheter le ${wantedCard}` : canBuy ? `Tu peux acheter le ${buyCard}` : '';
 
   const handEl = (
     <div role="group" aria-label="Ta main" className={narrow ? 'hand hand--rows hand-cards' : 'hand hand-cards'}>
@@ -436,7 +439,7 @@ export function Table({ net, room, game }: { net: NetState; room: RoomView; game
                     <div className="pile-slot">
                       {canDraw && !coached && !flat && <span className="coach label" role="note">Commence par piocher</span>}
                       <button type="button" className={`deck${canDraw ? ' is-live' : ''}`} aria-label={`Piocher une carte, ${game.deckCount} restantes`} disabled={!canDraw} onClick={() => draw('deck')}>
-                        <span aria-hidden="true" style={{ width: '100%', height: '100%', boxSizing: 'border-box', display: 'flex', alignItems: 'center', justifyContent: 'center', borderRadius: 'var(--radius-sm)', background: 'var(--color-olive)', border: '2px solid var(--color-olive-deep)', color: 'var(--color-ink)', fontFamily: 'var(--font-display)', fontWeight: 800, fontSize: 22, letterSpacing: '-0.03em' }}>71</span>
+                        <span aria-hidden="true" className="deck__back" />
                       </button>
                       <span className="label on-felt" style={{ paddingTop: 6 }}>Pioche · {game.deckCount}</span>
                     </div>
@@ -541,7 +544,7 @@ export function Table({ net, room, game }: { net: NetState; room: RoomView; game
     const [say, more] = flatCopy();
     const FLAT_LABELS: Partial<Record<ActionKey, string>> = {
       lay: 'Poser l’objectif', stage: 'Valider', discard: one ? `Défausser ${one.short}` : 'Défausser', take: top ? `Prendre ${card(top).short}` : 'Prendre',
-      buy: askers.length ? 'Me joindre' : `Acheter ${buyCard}`, swap: 'Échanger', add: one ? `Ajouter ${one.short}` : 'Ajouter',
+      buy: `${askers.length ? 'Me joindre' : `Acheter ${buyCard}`}${panel ? '' : ' (+2 cartes)'}`, swap: 'Échanger', add: one ? `Ajouter ${one.short}` : 'Ajouter',
     };
     const label = (a: Action) => (a.key === 'cancel' && requested ? 'Renoncer' : FLAT_LABELS[a.key] ?? a.label);
     return (
@@ -549,29 +552,6 @@ export function Table({ net, room, game }: { net: NetState; room: RoomView; game
         <div className="flat__game" {...(menu ? { inert: '' } : {})}>
           <h1 className="mb-visually-hidden">Manche {game.roundIdx + 1} sur {ROUNDS.length} : {round.goal}</h1>
           <div className="mb-visually-hidden" aria-live="polite">{announce}</div>
-
-          <section aria-label="Actions du tour" className="flat__side">
-            <div className="flat__top">
-              <span className="label">Manche {game.roundIdx + 1}/{ROUNDS.length}</span>
-              {fs.kind && <IconButton icon={<FullscreenIcon on={fs.on} />} label={fs.label} variant="text" color="ink" onClick={fs.toggle} />}
-              <span className="flat__menu-btn">
-                <IconButton icon={<MenuIcon />} label={unread ? `Menu, ${plural(unread, 'nouveau message', 'nouveaux messages')}` : 'Menu'} variant="text" color="ink" aria-expanded={menu} onClick={openMenu} />
-                {unread > 0 && <span className="flat__dot" aria-hidden="true" />}
-              </span>
-            </div>
-            <div className="flat__say">
-              <span className="flat__status" role="status">{say}</span>
-              {more && <span className="flat__hint">{more}</span>}
-              {buyMeter}
-              {secs !== null && myTurn && <span className={`timer${secs <= 10 ? ' is-low' : ''}`} aria-label={`${secs} secondes restantes`}>{secs} s</span>}
-            </div>
-            <div className="flat__buttons">
-              {!me.laid && selected.length > 0 && !drew && canStage && <OutlinedButton onClick={stage}>Valider</OutlinedButton>}
-              {shown.map((a) => a === primary
-                ? <FilledButton key={a.key} color={a.key === 'buy' ? 'olive' : undefined} onClick={a.run}>{label(a)}</FilledButton>
-                : <OutlinedButton key={a.key} onClick={a.run}>{label(a)}</OutlinedButton>)}
-            </div>
-          </section>
 
           <section aria-label="Ta main" className="flat__hand hand-cards">
             {handIds.map((id) => {
@@ -587,7 +567,14 @@ export function Table({ net, room, game }: { net: NetState; room: RoomView; game
             })}
           </section>
 
-          <section aria-label="Table de jeu" className="flat__table">
+          <section aria-label="Table de jeu" className={`flat__table${panel ? ' has-panel' : ''}`}>
+            <div className="flat__bar">
+              <IconButton icon={panel ? Icon.shut : Icon.open} label={panel ? 'Replier les actions' : 'Déplier les actions'} variant="text" color="ink" aria-expanded={panel} onClick={togglePanel} />
+              <span className="flat__menu-btn">
+                <IconButton icon={<MenuIcon />} label={unread ? `Menu, ${plural(unread, 'nouveau message', 'nouveaux messages')}` : 'Menu'} variant="text" color="ink" aria-expanded={menu} onClick={openMenu} />
+                {unread > 0 && <span className="flat__dot" aria-hidden="true" />}
+              </span>
+            </div>
             <div className="flat__band">
               {[1, 2, 3].map((k) => <FlatSeat key={at(k).id} room={room} p={at(k)} active={game.activeId === at(k).id} move={lastMove(game, at(k), now, 5000)} />)}
             </div>
@@ -609,6 +596,23 @@ export function Table({ net, room, game }: { net: NetState; room: RoomView; game
                 })}
               </div>
               {pilesEl}
+              <div role="group" aria-label="Actions du tour" className={`flat__side${panel ? ' is-open' : ''}`}>
+                <div className="flat__say">
+                  <span className="flat__status" role="status">{say}</span>
+                  {/* Repliée, l'aide se limite au compte à rebours d'un achat demandé. */}
+                  {more && (panel || (requested && !selected.length)) && <span className="flat__hint">{more}</span>}
+                  {buyMeter}
+                  {secs !== null && myTurn && <span className={`timer${secs <= 10 ? ' is-low' : ''}`} aria-label={`${secs} secondes restantes`}>{secs} s</span>}
+                </div>
+                <div className="flat__buttons">
+                  {!me.laid && selected.length > 0 && !drew && canStage && <OutlinedButton onClick={stage}>Valider</OutlinedButton>}
+                  {shown.map((a) => a === primary
+                    ? <FilledButton key={a.key} color={a.key === 'buy' || !panel ? 'olive' : undefined} onClick={a.run}>{label(a)}</FilledButton>
+                    : !panel && a.key === 'cancel' && !requested
+                      ? <IconButton key={a.key} icon="close" label={a.label} variant="outlined" onClick={a.run} />
+                      : <OutlinedButton key={a.key} onClick={a.run}>{label(a)}</OutlinedButton>)}
+                </div>
+              </div>
             </div>
             {askFs && (
               <div className="flat__ask" role="note">
@@ -623,19 +627,32 @@ export function Table({ net, room, game }: { net: NetState; room: RoomView; game
         <FlatMenu open={menu} onClose={() => setMenu(false)} tab={tab} onTab={setTab} alert={announce}
           panels={[
             <>
-              <p className="label" style={{ margin: 0 }}>Objectif : {round.goal}</p>
-              <p className="sm" style={{ margin: 0 }}>{plural(game.hand.length, 'carte')} en main · {pts} pts si la manche finissait · {buysLeft}</p>
-              {scoresPanel}
+              <p className="sm flat-menu__goal"><strong>Manche {game.roundIdx + 1} : {round.goal}</strong><span>{buysLeft}</span></p>
+              {game.roundIdx > 0 && (
+                <table className="flat-menu__scores">
+                  <thead><tr><th scope="col">Joueur</th>{Array.from({ length: game.roundIdx }, (_, i) => <th key={i} scope="col">M{i + 1}</th>)}<th scope="col">Total</th></tr></thead>
+                  <tbody>
+                    {[...game.players].sort((a, b) => a.total - b.total).map((p) => (
+                      <tr key={p.id} className={p.id === room.you ? 'is-me' : undefined}>
+                        <th scope="row">{p.id === room.you ? 'Toi' : p.name}</th>
+                        {Array.from({ length: game.roundIdx }, (_, i) => <td key={i}>{p.scores[i] ?? '–'}</td>)}
+                        <td>{p.total}</td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              )}
+              <p className="sm" style={{ margin: 0 }}>{game.roundIdx === 0 && 'Les scores arrivent à la fin de la manche. '}Ta main vaut {plural(pts, 'pt')} si la manche finissait maintenant.</p>
               {roundsPanel}
+              <div className="label flat-menu__room">Salle {room.code}{connection(net)}</div>
             </>,
             logPanel,
             <Chat room={room} />,
           ]}
           tools={<>
+            <Tool icon={Icon.sort} text={SORT_TABS[sort].label} label={`Main triée ${SORT_TABS[sort].label.toLowerCase()}. Changer le tri`} onClick={() => setSort((sort + 1) % SORT_TABS.length)} />
+            <Tool icon={sound ? Icon.soundOn : Icon.soundOff} text={sound ? 'Son activé' : 'Son coupé'} label="Effets sonores" pressed={sound} onClick={toggleSound} />
             <Header bare net={net} context={`Manche ${game.roundIdx + 1} / ${ROUNDS.length}`} alert={myTurn ? 'À toi de jouer' : canBuy ? `Achat possible : le ${buyCard}` : null} />
-            <span className="label">Trier ta main</span>
-            <Tabs variant="pill" label="Trier ta main" tabs={SORT_TABS} active={sort} onChange={setSort} />
-            <TextButton size="sm" color="ink" onClick={toggleSound} aria-pressed={sound}>{sound ? 'Effets sonores : activés' : 'Effets sonores : coupés'}</TextButton>
           </>} />
       </div>
     );

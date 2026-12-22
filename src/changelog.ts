@@ -8,6 +8,16 @@ export interface Release {
 
 export const RELEASES: Release[] = [
   {
+    version: '0.10.0',
+    date: '21 déc. 2026',
+    title: 'Un jeu de cartes à nous',
+    changes: [
+      'Nouvelles cartes : valets, dames et rois dessinés, joker étoilé et dos à motif, sur tous les écrans.',
+      'Téléphone couché : la colonne de droite se replie. Les boutons se posent au-dessus de ta main, qui prend toute la largeur. La flèche en haut à droite la déplie.',
+      'Le menu devient un volet : scores manche par manche, journal, discussion, et les réglages toujours en bas.',
+    ],
+  },
+  {
     version: '0.9.0',
     date: '21 déc. 2026',
     title: 'Le téléphone couché',

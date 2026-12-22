@@ -1,21 +1,29 @@
 import type { CSSProperties, ReactNode } from 'react';
 import { card, type CardId } from '../../shared/cards';
+import { CardArt, Pip } from './CardArt';
 
 function tone(id: CardId) {
   const c = card(id);
   return c.joker ? 'pcard--joker' : c.red ? 'pcard--red' : '';
 }
 
+/** Rang et couleur dans le coin : la seule partie visible quand les cartes se chevauchent. */
+function Corner({ id }: { id: CardId }) {
+  const c = card(id);
+  if (c.joker) return <span className="pcard__corner pcard__joker" aria-hidden="true">{[...'JOKER'].map((l) => <span key={l}>{l}</span>)}</span>;
+  return <span className="pcard__corner"><span className="pcard__rank">{c.label}</span><Pip symbol={c.symbol} className="pcard__pip" /></span>;
+}
+
 /** Petite carte : combinaisons posées, emplacements d'objectif. */
 export function MiniCard({ id, first }: { id: CardId; first: boolean }) {
   const c = card(id);
   return (
-    <span role="img" aria-label={c.aria} className={`pcard pcard--mini${first ? '' : ' is-next'} ${tone(id)}`} >
+    <span role="img" aria-label={c.aria} className={`pcard pcard--mini${first ? '' : ' is-next'} ${tone(id)}`}>
       <span className="pcard__corner">
         <span className="pcard__rank">{c.label}</span>
-        <span aria-hidden="true" className="pcard__pip">{c.symbol}</span>
+        <Pip symbol={c.symbol} className="pcard__pip" />
       </span>
-      <span aria-hidden="true" className="pcard__foot">{c.symbol}</span>
+      <Pip symbol={c.symbol} className="pcard__foot" />
     </span>
   );
 }
@@ -31,11 +39,8 @@ export function HandCard(props: { id: CardId; selected: boolean; fresh: boolean;
     <button type="button" aria-label={c.aria + (props.fresh ? ', nouvelle carte' : '')} aria-pressed={props.selected} disabled={props.disabled}
       onClick={props.onPick} onDoubleClick={props.onDouble}
       className={`pcard pcard--hand ${tone(props.id)}${props.fresh ? ' is-fresh' : ''}`} style={props.style}>
-      <span style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 2 }}>
-        <span className="pcard__rank">{c.label}</span>
-        <span aria-hidden="true" className="pcard__pip">{c.symbol}</span>
-      </span>
-      <span aria-hidden="true" className="pcard__big">{c.symbol}</span>
+      <Corner id={props.id} />
+      <CardArt joker={c.joker} label={c.label} symbol={c.symbol} />
     </button>
   );
 }
@@ -45,9 +50,8 @@ export function PileCard({ id, label, disabled, live, onClick }: { id: CardId; l
   const c = card(id);
   return (
     <button type="button" aria-label={label} disabled={disabled} onClick={onClick} className={`pcard pcard--pile ${tone(id)}${live ? ' is-live' : ''}`}>
-      <span className="pcard__rank" style={{ fontSize: 18 }}>{c.label}</span>
-      <span aria-hidden="true" style={{ alignSelf: 'center', fontSize: 30, lineHeight: 1 }}>{c.symbol}</span>
-      <span aria-hidden="true" style={{ height: 12 }} />
+      <Corner id={id} />
+      <CardArt joker={c.joker} label={c.label} symbol={c.symbol} />
     </button>
   );
 }
