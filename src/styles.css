@@ -397,9 +397,11 @@ body { padding-left: var(--safe-l); padding-right: var(--safe-r); }
 .tool { box-sizing: border-box; flex: 1 1 0; min-width: 44px; min-height: 52px; padding: 2px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; border: none; border-radius: var(--radius-sm); background: none; color: var(--fg-1); font-family: var(--font-label); font-weight: 600; font-size: 12px; line-height: 1.1; text-align: center; text-decoration: none; cursor: pointer; }
 .tool:hover { background: var(--bg-surface-2); }
 .tool--leave { color: var(--card-red); }
-:root:has(.flat) .toast-host { top: 8px; left: max(8px, var(--safe-l)); right: auto; bottom: auto; max-width: 380px; }
+/* Sous le bandeau et ses bulles : on doit toujours voir à qui c'est le tour. */
+:root:has(.flat) .toast-host { top: 120px; left: max(8px, var(--safe-l)); right: auto; bottom: auto; max-width: 380px; }
 
 @media (orientation: landscape) and (max-height: 500px) {
+  :root:has(.flat) .toast-host { top: 78px; }
   .toast-host { top: 8px; left: max(8px, var(--safe-l)); right: auto; bottom: auto; max-width: 380px; }
   /* Accueil, salle et résultats : moins de marges, l'en-tête sur une ligne, le bouton principal toujours visible. */
   .app-header { min-height: 52px !important; padding-top: 4px !important; padding-bottom: 4px !important; flex-wrap: nowrap !important; }
