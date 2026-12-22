@@ -360,6 +360,21 @@ body { padding-left: var(--safe-l); padding-right: var(--safe-r); }
   .melds-zone { min-height: 126px; }
   .melds { max-height: 96px; }
 }
+/* Petite fenêtre : les adversaires et la pioche se resserrent, pour que la main ne cache plus la pioche ni la défausse. */
+@media (min-width: 721px) and (max-height: 760px) {
+  :root { --card-w: 66px; --card-h: 96px; --card-overlap: -24px; --card-rank: 18px; }
+  .app-header { min-height: 56px !important; padding-block: 4px !important; }
+  .felt { padding: 14px 40px 20px; gap: 8px; }
+  .felt .seat__backs { display: none !important; }
+  .felt .seat--top, .felt .seat--side { padding-bottom: 0; }
+  .felt .move-bubble { bottom: auto; top: 100%; }
+  .melds-zone { min-height: 100px; gap: 6px; }
+  .melds { max-height: 88px; }
+  .felt .deck, .felt .pcard--pile, .felt .pile-empty { width: 56px; height: 81px; }
+  .felt .pile-extra { min-height: 0; }
+  .table-section > .hand { bottom: 108px; }
+  .action-bar { min-height: 88px; }
+}
 
 /* Téléphone couché, et plein écran sur ordinateur (agrandi par `zoom`). Les conditions sont dans Table.tsx. */
 .flat { position: fixed; inset: 0; background: var(--felt); color: var(--color-white); font-family: var(--font-body); }

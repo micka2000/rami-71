@@ -613,7 +613,8 @@ export function viewFor(g: Game, pid: string): GameView {
     hand: me ? me.hand.slice() : [],
     deckCount: g.deck.length,
     discardTop: top,
-    melds: g.melds,
+    // Copie : chez l’hôte, le moteur modifie ces listes sur place, et l’écran compare avec la vue d’avant.
+    melds: g.melds.map((m) => ({ ...m, cards: m.cards.slice() })),
     buyable: canBuy ? top : null,
     buyRequests: g.buyRequests.slice(),
     buyEndsAt: g.buyEndsAt,
