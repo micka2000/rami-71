@@ -8,6 +8,16 @@ export interface Release {
 
 export const RELEASES: Release[] = [
   {
+    version: '0.20.0',
+    date: '22 déc. 2026',
+    title: 'Fin de paquet et prénoms',
+    changes: [
+      'Paquet vide : la défausse est remélangée une seule fois. S’il se vide de nouveau, la table vote.',
+      'Deux joueurs du même prénom se distinguent : le deuxième devient « Ana 2 ».',
+      'Les fenêtres « Quitter » et « Règles » s’affichent de nouveau devant la table.',
+    ],
+  },
+  {
     version: '0.19.1',
     date: '22 déc. 2026',
     title: 'Finitions et sécurité',

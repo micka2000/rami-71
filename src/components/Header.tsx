@@ -63,7 +63,7 @@ export function Header({ net, context, alert = null, bare = false, extra = null 
           <li>Un joker au plus par combinaison. Pour chaque type de l’objectif, une combinaison reste sans joker jusqu’à la fin de la manche : personne ne peut y ajouter de joker. Un joker ne se défausse pas.</li>
           <li><strong>Déplacer un joker</strong> : objectif posé, à ton tour, une vraie carte de ta main peut prendre la place d’un joker de la table. Le joker ne vient jamais dans ta main : il va aussitôt dans une autre combinaison sans joker, du même type (brelan vers brelan, suite vers suite). Si aucune ne peut le recevoir, il ne bouge pas. Un joker ne sort d’une suite que si elle est complète de l’as à l’as (14 cartes).</li>
           <li><strong>Joker dans une suite</strong> : il garde sa place. Si une carte la prend au milieu, tu choisis le bout où il va. À un bout, il continue dans le même sens jusqu’à l’as, puis passe à l’autre bout.</li>
-          <li><strong>Paquet vide</strong> : la défausse est remélangée, deux fois au plus. Ensuite, la table vote pour arrêter la manche ou continuer ; à égalité, on arrête. Si plus personne ne peut finir, la manche s’arrête toute seule et chacun compte ses points.</li>
+          <li><strong>Paquet vide</strong> : la défausse est remélangée une fois. S’il se vide de nouveau, la table vote pour arrêter la manche ou continuer ; à égalité, on arrête. Si plus personne ne peut finir, la manche s’arrête toute seule et chacun compte ses points.</li>
           <li><strong>Acheter</strong> : hors de ton tour, touche « Je veux acheter ». Un chrono de 12 s laisse les autres se joindre. Le joueur dont c’est le tour reste prioritaire : s’il prend la carte, l’achat est annulé. Sinon la carte va au plus proche dans l’ordre du tour, pas au plus rapide, et l’acheteur prend aussi une carte cachée du paquet. 3 achats par manche, et plus aucun une fois ton objectif posé.</li>
           <li>Objectif posé, tu peux compléter toutes les combinaisons de la table. Vider ta main termine la manche.</li>
           <li>Points restants en main : as et figures 10, joker 50, les autres à leur valeur. Le total le plus bas gagne.</li>
@@ -84,7 +84,9 @@ export function Header({ net, context, alert = null, bare = false, extra = null 
       </>
     );
   }
+  // Les fenêtres restent hors de l'en-tête : son z-index les coincerait sous la main et la barre d'action.
   return (
+    <>
     <header className={`app-header${room ? ' is-room' : ''}`} style={{ width: '100%', minHeight: 72, boxSizing: 'border-box', padding: 'var(--space-3) var(--space-8)', display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: 'var(--space-4) var(--space-6)', background: 'var(--bg-surface)', borderBottom: '1px solid var(--border-subtle)', color: 'var(--fg-1)', fontFamily: 'var(--font-body)' }}>
       <div style={{ display: 'flex', alignItems: 'center', gap: 'var(--space-3)' }}>
         <img src={logo} alt="" width={40} height={40} style={{ display: 'block' }} />
@@ -106,7 +108,8 @@ export function Header({ net, context, alert = null, bare = false, extra = null 
         <span className={inGame ? 'hide-sm' : undefined}><TextButton size="sm" color="ink" href={bugUrl} target="_blank" rel="noopener">Signaler un bug</TextButton></span>
         {room && <TextButton size="sm" color="ink" icon="close" onClick={() => setConfirm(true)} aria-label="Quitter"><span className={inGame ? 'hide-sm' : undefined}>Quitter</span></TextButton>}
       </div>
-      {modals}
     </header>
+    {modals}
+    </>
   );
 }
