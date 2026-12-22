@@ -479,6 +479,7 @@ export function exchangeJoker(g: Game, pid: string, fromId: string, id: CardId, 
 export function discard(g: Game, pid: string, id: CardId, now: number) {
   requireTurn(g, pid, 'play');
   const p = seat(g, pid);
+  if (!p.hand.includes(id)) fail('Cette carte n’est pas dans ta main.');
   if (card(id).joker && p.hand.some((c) => !card(c).joker)) fail('Un joker ne se défausse pas.');
   // Un achat en attente est attribué avant que la carte soit recouverte.
   if (g.buyRequests.length) resolveBuy(g, now, true);

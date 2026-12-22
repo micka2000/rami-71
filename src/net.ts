@@ -172,7 +172,7 @@ function saveSnapshot() {
 }
 
 function openLobby(code: string, first: ClientMsg, restore: { snapshot: string } | undefined, solo: boolean) {
-  lobby = new Lobby({ codeGen: () => code });
+  lobby = new Lobby({ codeGen: () => code, owner: local });
   if (restore) lobby.restore(restore.snapshot);
   lobby.handle(local, { type: 'hello', secret: secret(), name: savedName() });
   if (!restore) lobby.handle(local, first);
@@ -216,13 +216,16 @@ function startHost(first: ClientMsg, restore?: { code: string; snapshot: string;
   p.on('connection', (c) => {
     const client: Client = { send: (m) => { if (c.open) c.send(m); } };
     guests.add(c);
+    let signed = false;
     c.on('data', (d) => {
       // Défi d'authentification : on prouve à l'invité qu'on est bien l'hôte de cette salle.
       if (d && typeof d === 'object' && (d as { type?: unknown }).type === 'auth') {
         const nonce = String((d as { nonce?: unknown }).nonce ?? '').slice(0, 64);
-        if (!nonce) return;
+        // Une signature par connexion : signer coûte du calcul à l'hôte.
+        if (!nonce || signed) return;
+        signed = true;
         void getHostKey().then(async (k) => {
-          const sig = await k.sign(code, nonce);
+          const sig = await k.sign(code, c.peer, nonce);
           if (c.open) c.send({ type: 'authProof', pub: k.pub, sig } satisfies ServerMsg);
         });
         return;
@@ -311,7 +314,7 @@ function startGuest(code: string, isRetry = false) {
       const m = d as Partial<Extract<ServerMsg, { type: 'authProof' }>>;
       if (!m || m.type !== 'authProof' || typeof m.pub !== 'string' || typeof m.sig !== 'string') return;
       const pub = m.pub;
-      void verifyHost(pub, code, nonce, m.sig).then((ok) => {
+      void verifyHost(pub, code, p.id, nonce, m.sig).then((ok) => {
         if (conn !== c || authed) return;
         const pinned = sessionStorage.getItem(pinKey(code));
         if (!ok || (pinned && pinned !== pub)) {

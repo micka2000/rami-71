@@ -73,10 +73,13 @@ export class Lobby {
 
   private now: () => number;
   private codeGen?: () => string;
+  private owner?: Client;
 
-  constructor(opts: { now?: () => number; codeGen?: () => string } = {}) {
+  /** `owner` : l'hôte. Lui seul peut ouvrir une salle : dans son onglet, une nouvelle salle remplacerait la sienne. */
+  constructor(opts: { now?: () => number; codeGen?: () => string; owner?: Client } = {}) {
     this.now = opts.now ?? Date.now;
     this.codeGen = opts.codeGen;
+    this.owner = opts.owner;
   }
 
   private newCode(): string {
@@ -89,6 +92,8 @@ export class Lobby {
   }
 
   connect(client: Client, secret: string, name: string) {
+    // Une connexion, une identité : sinon un seul invité occuperait plusieurs places.
+    if ((this.clientSecret.get(client) ?? secret) !== secret) return;
     let s = this.sessions.get(secret);
     if (!s) {
       s = { id: randomHex(6), name: cleanName(name), room: null };
@@ -172,6 +177,7 @@ export class Lobby {
       if (text) console.log(`[bug] ${new Date(now).toISOString()} ${s.name} (salle ${s.room ?? '-'}) : ${text}`);
       return;
     }
+    if ((msg.type === 'solo' || msg.type === 'create') && this.owner && client !== this.owner) fail('Seul l’hôte peut ouvrir une salle.');
     if (msg.type === 'solo') {
       // Partie d'essai : une salle, 3 bots, lancement immédiat.
       this.leave(s);
@@ -245,10 +251,11 @@ export class Lobby {
       }
       case 'nudge': {
         const target = room.members.find((x) => x.id === msg.target);
+        if (!target) return;
         const key = `${s.id}>${msg.target}`;
         if (now - (this.nudgedAt.get(key) ?? -Infinity) < NUDGE_COOLDOWN_MS) return;
         this.nudgedAt.set(key, now);
-        if (target) for (const c of target.clients) c.send({ type: 'nudged', from: me.name });
+        for (const c of target.clients) c.send({ type: 'nudged', from: me.name });
         return;
       }
       case 'start':

@@ -8,6 +8,12 @@ export interface Release {
 
 export const RELEASES: Release[] = [
   {
+    version: '0.15.1',
+    date: '22 déc. 2026',
+    title: 'Des salles mieux protégées',
+    changes: ['Un invité mal intentionné ne peut plus effacer la partie, prendre plusieurs places ni se faire passer pour l’hôte.', 'Toute la table doit recharger la page avant de jouer.'],
+  },
+  {
     version: '0.15.0',
     date: '22 déc. 2026',
     title: 'Une absence ne bloque plus la table',
