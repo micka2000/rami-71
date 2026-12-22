@@ -1,4 +1,13 @@
-// Effets sonores synthétisés (Web Audio) : aucun fichier à télécharger.
+// Effets sonores (Web Audio). Les sons enregistrés sont chargés juste après l'accueil ; en attendant,
+// ou si le chargement échoue, le son synthétisé prend le relais. « Fin de manche » n'existe qu'en synthèse.
+import buyUrl from './sounds/buy.wav?url';
+import discardUrl from './sounds/discard.wav?url';
+import drawUrl from './sounds/draw.wav?url';
+import invalidUrl from './sounds/invalid.wav?url';
+import layUrl from './sounds/lay.wav?url';
+import turnUrl from './sounds/turn.wav?url';
+import winUrl from './sounds/win.wav?url';
+
 const KEY = 'rami71-sfx';
 let ctx: AudioContext | null = null;
 
@@ -7,6 +16,7 @@ export function soundOn(): boolean {
 }
 export function setSoundOn(on: boolean) {
   localStorage.setItem(KEY, on ? 'on' : 'off');
+  if (on) loadSounds();
 }
 
 function audio(): AudioContext | null {
@@ -55,10 +65,44 @@ function swish(c: AudioContext, at: number, dur: number, vol: number, freq: numb
 
 export type Sfx = 'turn' | 'draw' | 'discard' | 'lay' | 'buy' | 'win' | 'roundEnd' | 'invalid';
 
+const FILES: Partial<Record<Sfx, string>> = { turn: turnUrl, draw: drawUrl, discard: discardUrl, lay: layUrl, buy: buyUrl, win: winUrl, invalid: invalidUrl };
+const loaded: Partial<Record<Sfx, ArrayBuffer | AudioBuffer>> = {};
+let loading = false;
+
+/** Télécharge les sons une fois (environ 350 Ko), sauf s'ils sont coupés. */
+export function loadSounds() {
+  if (loading || !soundOn()) return;
+  loading = true;
+  for (const [s, url] of Object.entries(FILES) as [Sfx, string][]) {
+    fetch(url).then((r) => (r.ok ? r.arrayBuffer() : undefined)).then((b) => { if (b) loaded[s] = b; }).catch(() => { /* synthèse */ });
+  }
+}
+
+/** Joue le son enregistré s'il est là. Il est décodé à la première écoute. */
+function sample(c: AudioContext, s: Sfx, vol: number): boolean {
+  const b = loaded[s];
+  if (!b) return false;
+  const start = (buf: AudioBuffer) => {
+    const src = c.createBufferSource();
+    const g = c.createGain();
+    src.buffer = buf;
+    g.gain.value = vol;
+    src.connect(g).connect(c.destination);
+    src.start();
+  };
+  if (b instanceof AudioBuffer) start(b);
+  else {
+    delete loaded[s];
+    c.decodeAudioData(b).then((buf) => { loaded[s] = buf; start(buf); }, () => { /* illisible : synthèse la prochaine fois */ });
+  }
+  return true;
+}
+
 export function play(s: Sfx, opts: { soft?: boolean } = {}) {
   const c = audio();
   if (!c) return;
   const v = opts.soft ? 0.5 : 1;
+  if (sample(c, s, v)) return;
   switch (s) {
     case 'turn': tone(c, 660, 0, 0.25, 0.12 * v); tone(c, 880, 0.12, 0.3, 0.12 * v); break;
     case 'draw': swish(c, 0, 0.12, 0.5 * v, 2400); break;

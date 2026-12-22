@@ -7,6 +7,7 @@ import Peer, { type DataConnection } from 'peerjs';
 import { Lobby, type Client } from '../shared/lobby';
 import type { ClientMsg, RoomView, ServerMsg } from '../shared/protocol';
 import { clockSync } from '../shared/clock';
+import { play } from './sound';
 import { endRoundNow, type Game } from '../shared/game';
 import { loadHostKey, newHostKey, newNonce, verifyHost, type HostKey } from '../shared/hostauth';
 
@@ -109,7 +110,7 @@ function receive(msg: ServerMsg) {
     case 'error':
       // Refus d'entrer dans une salle (complète, déjà commencée) : affiché sous le champ du code.
       if (state.role === 'guest' && !state.room) set({ joinError: msg.message });
-      else notify({ variant: 'sky', title: msg.message });
+      else { play('invalid'); notify({ variant: 'sky', title: msg.message }); }
       break;
     case 'nudged':
       notify({ variant: 'olive', title: `${msg.from} te relance`, message: `${msg.from} attend que tu sois prêt pour lancer la partie.` });

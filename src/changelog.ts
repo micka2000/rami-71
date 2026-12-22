@@ -8,6 +8,24 @@ export interface Release {
 
 export const RELEASES: Release[] = [
   {
+    version: '0.17.0',
+    date: '22 déc. 2026',
+    title: 'De vrais sons de cartes',
+    changes: ['Nouveaux sons pour piocher, défausser, poser, acheter, gagner et quand c’est ton tour.', 'Un son signale maintenant un coup refusé.'],
+  },
+  {
+    version: '0.16.0',
+    date: '22 déc. 2026',
+    title: 'La règle de la tournante',
+    changes: ['Au début de chaque manche, aucune carte n’est retournée : le premier joueur pioche dans le paquet et il est le seul à voir sa carte.', 'La première carte visible, à prendre ou à acheter, est la défausse du premier joueur.'],
+  },
+  {
+    version: '0.15.3',
+    date: '22 déc. 2026',
+    title: 'Tout l’écran sur iPhone',
+    changes: ['iPhone couché : le menu, les boutons et les cartes vont jusqu’au bord, sauf du côté de l’encoche.'],
+  },
+  {
     version: '0.15.2',
     date: '22 déc. 2026',
     title: 'Toujours la dernière version',

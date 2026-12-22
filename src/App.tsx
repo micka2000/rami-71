@@ -1,6 +1,7 @@
-import { useCallback } from 'react';
+import { useCallback, useEffect } from 'react';
 import { Toast } from './ds';
 import { clearNotice, useNet } from './net';
+import { loadSounds } from './sound';
 import { useLatestVersion } from './update';
 import { Home } from './screens/Home';
 import { Table } from './screens/Table';
@@ -17,6 +18,8 @@ export function App() {
   const room = net.room;
   const game = room?.game;
   useLatestVersion(net.role === 'idle');
+  // Après le premier affichage, pour que les sons soient prêts dès le premier tour.
+  useEffect(() => { const t = setTimeout(loadSounds, 800); return () => clearTimeout(t); }, []);
 
   let screen;
   if (!room || !game) screen = <Home net={net} />;
