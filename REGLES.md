@@ -141,6 +141,8 @@ L'hôte peut activer un chrono de 45 s par tour avant le lancement. À la fin du
 dans le paquet à la place du joueur s'il ne l'a pas fait, puis défausse la dernière carte reçue
 (jamais un joker, sauf s'il ne reste que des jokers).
 
+Avec ou sans chrono, l'hôte peut passer le tour d'un joueur déconnecté : la même règle s'applique.
+
 ## 9. Déplacer un joker (« échange de joker »)
 
 Règle validée par Mamoun le 21 décembre 2026, dans le jeu depuis la v0.8.0.

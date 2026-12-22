@@ -503,16 +503,27 @@ export function discard(g: Game, pid: string, id: CardId, now: number) {
 /** Tour expiré (règle « 45 s par tour ») : pioche si besoin, puis défausse la carte piochée ou une autre. */
 export function expireTurn(g: Game, now: number, rng: Rng = Math.random): boolean {
   if (g.status !== 'playing' || g.turnEndsAt === null || now < g.turnEndsAt) return false;
+  log(g, now, `Temps écoulé pour ${g.players[g.active].name}`);
+  playForActive(g, now, rng);
+  return true;
+}
+
+/** Joueur déconnecté : l'hôte fait jouer son tour, avec la même règle que le chrono. */
+export function skipTurn(g: Game, pid: string, now: number, rng: Rng = Math.random) {
+  if (g.status !== 'playing' || g.vote || g.players[g.active].id !== pid) fail('Ce n’est pas son tour.');
+  log(g, now, `L’hôte passe le tour de ${seat(g, pid).name}`);
+  playForActive(g, now, rng);
+}
+
+function playForActive(g: Game, now: number, rng: Rng) {
   const p = g.players[g.active];
-  log(g, now, `Temps écoulé pour ${p.name}`);
   if (g.phase === 'draw') {
     draw(g, p.id, 'deck', now, rng);
-    if (g.status !== 'playing' || g.vote) return true;
+    if (g.status !== 'playing' || g.vote) return;
   }
   const last = p.hand[p.hand.length - 1];
   const pick = !card(last).joker ? last : p.hand.find((c) => !card(c).joker) ?? last;
   discard(g, p.id, pick, now);
-  return true;
 }
 
 function endRound(g: Game, winner: string | null, now: number) {

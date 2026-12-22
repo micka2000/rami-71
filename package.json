@@ -1,6 +1,6 @@
 {
   "name": "rami-71",
-  "version": "0.14.0",
+  "version": "0.15.0",
   "private": true,
   "type": "module",
   "description": "Rami 71 multijoueur en ligne (bêta), pair-à-pair, hébergé sur GitHub Pages",

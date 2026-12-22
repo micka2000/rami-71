@@ -8,6 +8,12 @@ export interface Release {
 
 export const RELEASES: Release[] = [
   {
+    version: '0.15.0',
+    date: '22 déc. 2026',
+    title: 'Une absence ne bloque plus la table',
+    changes: ['Si c’est le tour d’un joueur déconnecté, l’hôte peut le passer : le jeu pioche puis défausse à sa place.'],
+  },
+  {
     version: '0.14.0',
     date: '22 déc. 2026',
     title: 'Choisis ton tapis',

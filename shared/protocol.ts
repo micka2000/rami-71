@@ -31,6 +31,8 @@ export type ClientMsg =
   | { type: 'discard'; card: CardId }
   | { type: 'nextReady'; ready: boolean }
   | { type: 'skipAbsent' }
+  /** L'hôte fait jouer le tour d'un joueur déconnecté. L'id évite de passer le tour du suivant. */
+  | { type: 'skipTurn'; id: string }
   | { type: 'backToLobby' }
   | { type: 'chat'; text: string }
   | { type: 'cancelBuy' }

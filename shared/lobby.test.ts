@@ -117,6 +117,58 @@ describe('salle', () => {
   });
 });
 
+describe('passer le tour d’un joueur déconnecté', () => {
+  function table() {
+    const lobby = new Lobby();
+    const cs = ['Ana', 'Bob', 'Cléo', 'Dan'].map((n) => {
+      const c = client();
+      lobby.handle(c, { type: 'hello', secret: n, name: n });
+      return c;
+    });
+    lobby.handle(cs[0], { type: 'create' });
+    for (const c of cs.slice(1)) lobby.handle(c, { type: 'join', code: cs[0].room!.code });
+    for (const c of cs.slice(1)) lobby.handle(c, { type: 'ready', ready: true });
+    lobby.handle(cs[0], { type: 'start' });
+    const g = [...(lobby as unknown as { rooms: Map<string, { game: Game }> }).rooms.values()][0].game;
+    g.active = 1;
+    g.phase = 'draw';
+    return { lobby, cs, g, bob: g.players[1] };
+  }
+
+  it('l’hôte le passe : une carte piochée, une défaussée, au suivant ; un double toucher ne passe pas le suivant', () => {
+    const { lobby, cs, g, bob } = table();
+    lobby.disconnect(cs[1]);
+    const before = bob.hand.length;
+    lobby.handle(cs[0], { type: 'skipTurn', id: bob.id });
+    lobby.handle(cs[0], { type: 'skipTurn', id: bob.id });
+    expect(cs[0].errors).toEqual([]);
+    expect(bob.hand).toHaveLength(before);
+    expect(g.active).toBe(2);
+    expect(g.phase).toBe('draw');
+  });
+
+  it('déjà pioché : il ne pioche pas une deuxième fois', () => {
+    const { lobby, cs, g, bob } = table();
+    lobby.handle(cs[1], { type: 'draw', source: 'deck' });
+    const [hand, deck] = [bob.hand.length, g.deck.length];
+    lobby.disconnect(cs[1]);
+    lobby.handle(cs[0], { type: 'skipTurn', id: bob.id });
+    expect(bob.hand).toHaveLength(hand - 1);
+    expect(g.deck).toHaveLength(deck);
+    expect(g.active).toBe(2);
+  });
+
+  it('refusé pour un joueur en ligne, et à un autre que l’hôte', () => {
+    const { lobby, cs, g, bob } = table();
+    lobby.handle(cs[0], { type: 'skipTurn', id: bob.id });
+    expect(cs[0].errors.at(-1)).toMatch(/en ligne/);
+    lobby.disconnect(cs[1]);
+    lobby.handle(cs[2], { type: 'skipTurn', id: bob.id });
+    expect(cs[2].errors.at(-1)).toMatch(/hôte/);
+    expect(g.active).toBe(1);
+  });
+});
+
 describe('échange de joker par le réseau', () => {
   it('le message « exchange » est appliqué, un message mal formé est refusé sans rien casser', () => {
     const lobby = new Lobby();

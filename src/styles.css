@@ -281,7 +281,8 @@ body { padding-left: env(safe-area-inset-left); padding-right: env(safe-area-ins
   .table-center { gap: var(--space-3); }
   .melds-zone { min-height: 200px; }
   .melds { max-height: 176px; }
-  .table-section > .hand { position: sticky; bottom: 104px; z-index: 5; }
+  .action-bar { padding-block: 10px; }
+  .table-section > .hand { position: sticky; bottom: 124px; z-index: 5; }
 }
 @media (min-width: 721px) and (max-height: 840px) {
   .melds-zone { min-height: 126px; }

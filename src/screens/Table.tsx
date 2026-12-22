@@ -70,7 +70,7 @@ function store(key: string, on: boolean) {
   try { localStorage.setItem(key, on ? '1' : '0'); } catch { /* navigation privée */ }
 }
 
-type ActionKey = 'stop' | 'go' | 'low' | 'high' | 'swap' | 'add' | 'draw' | 'take' | 'buy' | 'cancel' | 'stage' | 'lay' | 'discard';
+type ActionKey = 'stop' | 'go' | 'low' | 'high' | 'swap' | 'add' | 'draw' | 'take' | 'buy' | 'cancel' | 'stage' | 'lay' | 'discard' | 'skip';
 interface Action { key: ActionKey; label: string; enabled: boolean; run: () => void }
 
 /** Écran 2 · Table de jeu. */
@@ -309,6 +309,10 @@ export function Table({ net, room, game }: { net: NetState; room: RoomView; game
   const buySecs = game.buyEndsAt !== null ? Math.max(0, Math.ceil((game.buyEndsAt - now) / 1000)) : null;
   const wantedCard = askers.length && top ? card(top).short : '';
 
+  // Joueur déconnecté dont c'est le tour : l'hôte peut le passer, sinon la table attendrait sans fin.
+  const activeAway = !myTurn && !vote && room.players.find((p) => p.id === game.activeId)?.connected === false;
+  const canSkip = activeAway && room.hostId === room.you;
+
   // Les actions de la phase en cours, la prochaine action utile en premier.
   const actions: Action[] = [];
   if (vote) {
@@ -322,6 +326,7 @@ export function Table({ net, room, game }: { net: NetState; room: RoomView; game
     actions.push(...(flat ? [high, back, low] : [low, high, back]));
   } else if (!myTurn) {
     if (canBuy && !requested) actions.push({ key: 'buy', label: askers.length ? `Me joindre à l’achat du ${buyCard}` : `Je veux acheter le ${buyCard}`, enabled: true, run: () => { setNotice(null); send({ type: 'buy' }); } });
+    if (canSkip) actions.push({ key: 'skip', label: `Passer le tour de ${active.name}`, enabled: true, run: () => send({ type: 'skipTurn', id: active.id }) });
     if (requested) actions.push({ key: 'cancel', label: 'Renoncer à l’achat', enabled: true, run: () => { cancelledByMe.current = true; send({ type: 'cancelBuy' }); } });
   } else if (canDraw) {
     actions.push({ key: 'draw', label: 'Piocher', enabled: true, run: () => draw('deck') });
@@ -342,7 +347,7 @@ export function Table({ net, room, game }: { net: NetState; room: RoomView; game
   const shown = actions.filter((a) => a.enabled);
   const primary = shown.find((a) => a.key !== 'cancel') ?? null;
   // Entrée ne lance jamais un achat, un vote ni un choix de bout : il faut les choisir.
-  const keyPrimary = primary && !['buy', 'stop', 'go', 'low', 'high'].includes(primary.key) ? primary : null;
+  const keyPrimary = primary && !['buy', 'skip', 'stop', 'go', 'low', 'high'].includes(primary.key) ? primary : null;
   const voteSecs = vote ? Math.max(0, Math.ceil((vote.endsAt - now) / 1000)) : 0;
   const voteHint = vote ? `${vote.voted.length} vote${vote.voted.length > 1 ? 's' : ''} sur ${vote.voters}. Fin du vote dans ${voteSecs} s.` : '';
 
@@ -359,8 +364,10 @@ export function Table({ net, room, game }: { net: NetState; room: RoomView; game
       // Le coût d'abord : sur téléphone, seules les deux premières lignes se voient.
       hint = `Tu prends aussi une carte cachée du paquet : deux cartes de plus en main. Il te reste ${plural(me.achats, 'achat')}. ${askers.length ? 'Tu peux te joindre à l’achat' : 'Un chrono de 12 s laisse les autres se joindre'}. La carte va au plus proche dans l’ordre du tour.`;
     } else {
-      status = `Au tour de ${active.name}`;
-      hint = askers.length ? `${askersText} ${askers.length > 1 ? 'veulent' : 'veut'} acheter le ${wantedCard}.` : 'Tu peux déjà préparer tes combinaisons en attendant ton tour.';
+      status = activeAway ? `Connexion perdue : ${active.name}` : `Au tour de ${active.name}`;
+      hint = canSkip ? 'Tu peux passer son tour : le jeu pioche puis défausse à sa place.'
+        : activeAway ? 'L’hôte peut passer son tour.'
+        : askers.length ? `${askersText} ${askers.length > 1 ? 'veulent' : 'veut'} acheter le ${wantedCard}.` : 'Tu peux déjà préparer tes combinaisons en attendant ton tour.';
     }
   } else if (swapFrom && one) {
     const kind = swapFrom.type === 'suite' ? 'la suite' : 'le brelan';
@@ -586,6 +593,7 @@ export function Table({ net, room, game }: { net: NetState; room: RoomView; game
     if (!myTurn && !selected.length) {
       if (requested) return [`Achat du ${buyCard} demandé`, buySecs ? `Réponse dans ${buySecs} s` : `Réponse quand ${active.name} aura pioché`];
       if (canBuy) return [`Acheter le ${buyCard} ?`, `+2 cartes en main. ${plural(me.achats, 'achat')} restant${me.achats > 1 ? 's' : ''}.`];
+      if (activeAway) return [`Connexion perdue : ${active.name}`, canSkip ? 'Le jeu pioche et défausse à sa place.' : 'L’hôte peut passer son tour.'];
       return [`Au tour de ${active.name}`, askers.length ? `${askersText} ${askers.length > 1 ? 'veulent' : 'veut'} le ${wantedCard}.` : me.laid ? '' : 'Prépare ton objectif en attendant.'];
     }
     if (swapFrom && one) {

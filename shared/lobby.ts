@@ -3,7 +3,7 @@
 
 import type { Side } from './cards';
 import {
-  castVote, expireVote, type Game, GameError, newGame, draw, requestBuy, cancelBuy, resolveBuy, lay, addToMeld, exchangeJoker, discard, expireTurn, setNextReady, viewFor,
+  castVote, expireVote, type Game, GameError, newGame, draw, requestBuy, cancelBuy, resolveBuy, lay, addToMeld, exchangeJoker, discard, expireTurn, skipTurn, setNextReady, viewFor,
 } from './game';
 import { botStep, botBuy } from './bot';
 import { BOT_BUY_DELAY_MS, BOT_DRAW_GAP_MS, BOT_STEP_GAP_MS, MAX_PLAYERS, type ChatLine, type ClientMsg, type RoomView, type Rules, type ServerMsg } from './protocol';
@@ -290,6 +290,16 @@ export class Lobby {
         const absent = room.members.filter((m) => !m.bot && m.clients.size === 0 && !g.nextReady.includes(m.id));
         if (!absent.length) fail('Personne n’est déconnecté.');
         for (const m of absent) setNextReady(g, m.id, true, now);
+        break;
+      }
+      case 'skipTurn': {
+        if (!isHost) fail('Seul l’hôte peut passer le tour d’un joueur.');
+        const g = needGame(room);
+        const target = room.members.find((m) => m.id === msg.id);
+        // Double toucher, ou tour déjà joué : rien à faire.
+        if (!target || g.status !== 'playing' || g.vote || g.players[g.active].id !== target.id) return;
+        if (target.bot || target.clients.size > 0) fail(`${target.name} est en ligne : son tour ne se passe pas.`);
+        skipTurn(g, target.id, now);
         break;
       }
       case 'nextReady':
