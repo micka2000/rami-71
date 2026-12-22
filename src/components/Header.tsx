@@ -14,7 +14,7 @@ export function connection(net: NetState) {
   if (net.status === 'connecting') conn = <Badge variant="outline">Connexion…</Badge>;
   else if (net.status === 'closed') conn = <Badge variant="outline">Hôte injoignable, reconnexion…</Badge>;
   else if (net.role === 'host') conn = <span className="hide-sm"><Badge variant="blue">Tu héberges la salle</Badge></span>;
-  else if (net.role === 'guest') conn = <Badge variant="live">{net.latency !== null && net.latency > 400 ? 'Connexion lente' : 'Connecté'}</Badge>;
+  else if (net.role === 'guest') conn = net.latency !== null && net.latency > 400 ? <Badge variant="live">Connexion lente</Badge> : <span className="hide-sm"><Badge variant="live">Connecté</Badge></span>;
   return conn;
 }
 
@@ -84,13 +84,13 @@ export function Header({ net, context, alert = null, bare = false }: { net: NetS
     );
   }
   return (
-    <header className="app-header" style={{ width: '100%', minHeight: 72, boxSizing: 'border-box', padding: 'var(--space-3) var(--space-8)', display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: 'var(--space-4) var(--space-6)', background: 'var(--bg-surface)', borderBottom: '1px solid var(--border-subtle)', color: 'var(--fg-1)', fontFamily: 'var(--font-body)' }}>
+    <header className={`app-header${room ? ' is-room' : ''}`} style={{ width: '100%', minHeight: 72, boxSizing: 'border-box', padding: 'var(--space-3) var(--space-8)', display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: 'var(--space-4) var(--space-6)', background: 'var(--bg-surface)', borderBottom: '1px solid var(--border-subtle)', color: 'var(--fg-1)', fontFamily: 'var(--font-body)' }}>
       <div style={{ display: 'flex', alignItems: 'center', gap: 'var(--space-3)' }}>
         <img src={logo} alt="" width={40} height={40} style={{ display: 'block' }} />
-        <span className="h4" style={{ margin: 0 }}>Rami 71</span>
+        <span className="h4 app-header__name" style={{ margin: 0 }}>Rami 71</span>
         <Badge variant="olive">Bêta</Badge>
       </div>
-      {(room || context) && <span className="label" style={{ color: 'var(--fg-3)' }}>{room ? `Salle ${room.code}${context ? ` · ${context}` : ''}` : context}</span>}
+      {(room || context) && <span className="label app-header__where" style={{ color: 'var(--fg-3)' }}>{room ? `Salle ${room.code}${context ? ` · ${context}` : ''}` : context}</span>}
       <div style={{ flex: '1 1 0', minWidth: 0 }} />
       {conn}
       {room && !inGame && (

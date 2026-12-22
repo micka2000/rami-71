@@ -196,6 +196,10 @@ button.prep__chip { cursor: pointer; }
   .main-pad { padding: var(--space-3) var(--space-3) var(--space-4) !important; }
   .app-header { padding: var(--space-2) var(--space-4) !important; min-height: 0 !important; gap: var(--space-2) var(--space-3) !important; }
   .hdr-avatars { display: none !important; }
+  /* Dans une salle, l'en-tête tient sur une ligne : la place va à la table. */
+  .app-header.is-room .app-header__name, .app-header.is-room .mb-badge--olive { display: none; }
+  .app-header__where { max-width: 104px; }
+  .app-header .mb-btn--sm { padding-inline: 10px; }
   .hide-sm { display: none; }
   .action-bar__hint { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; font-size: 13px; }
   .seat__pill { text-align: center; background: transparent !important; }
