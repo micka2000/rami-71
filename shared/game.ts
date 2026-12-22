@@ -1,6 +1,7 @@
 // Moteur de partie : état complet, actions, vue filtrée par joueur.
 // Pur et synchrone : le serveur l'appelle, les tests aussi.
 
+import { de } from './french';
 import {
   type CardId, type MeldType, ROUNDS, card, fullDeck, handPoints, arrangeMeld, checkObjective, hasJoker, jokerCount,
   isBrelan, arrangeSuite, growSuite, laidOrder, pickOrder, RANKS, type Side,
@@ -423,7 +424,7 @@ export function addToMeld(g: Game, pid: string, meldId: string, ids: CardId[], n
   removeFromHand(p, ids);
   m.cards = grown(m, ids, side);
   const owner = g.players.find((x) => x.id === m.owner);
-  log(g, now, `${p.name} a ajouté ${ids.map((id) => card(id).short).join(' ')} ${owner?.id === pid ? 'à sa combinaison' : `à la combinaison de ${owner?.name ?? '?'}`}`, p.id);
+  log(g, now, `${p.name} a ajouté ${ids.map((id) => card(id).short).join(' ')} ${owner?.id === pid ? 'à sa combinaison' : `à la combinaison ${de(owner?.name ?? '?')}`}`, p.id);
   if (!p.hand.length) endRound(g, pid, now);
 }
 
@@ -473,7 +474,7 @@ export function exchangeJoker(g: Game, pid: string, fromId: string, id: CardId, 
   to.cards = grown(to, [joker], side);
   const owner = g.players.find((x) => x.id === to.owner);
   const dest = to.type === 'suite' ? 'une suite' : 'un brelan';
-  log(g, now, `${p.name} a posé le ${card(id).short} à la place d’un joker, déplacé dans ${owner?.id === pid ? (to.type === 'suite' ? 'sa suite' : 'son brelan') : `${dest} de ${owner?.name ?? '?'}`}`, p.id);
+  log(g, now, `${p.name} a posé le ${card(id).short} à la place d’un joker, déplacé dans ${owner?.id === pid ? (to.type === 'suite' ? 'sa suite' : 'son brelan') : `${dest} ${de(owner?.name ?? '?')}`}`, p.id);
   if (!p.hand.length) endRound(g, pid, now);
 }
 
@@ -513,7 +514,7 @@ export function expireTurn(g: Game, now: number, rng: Rng = Math.random): boolea
 /** Joueur déconnecté : l'hôte fait jouer son tour, avec la même règle que le chrono. */
 export function skipTurn(g: Game, pid: string, now: number, rng: Rng = Math.random) {
   if (g.status !== 'playing' || g.vote || g.players[g.active].id !== pid) fail('Ce n’est pas son tour.');
-  log(g, now, `L’hôte passe le tour de ${seat(g, pid).name}`);
+  log(g, now, `L’hôte passe le tour ${de(seat(g, pid).name)}`);
   playForActive(g, now, rng);
 }
 

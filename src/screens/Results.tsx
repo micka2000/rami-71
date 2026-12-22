@@ -1,3 +1,4 @@
+import { de } from '../../shared/french';
 import { useEffect, useRef } from 'react';
 import { Avatar, Badge, FilledButton, OutlinedButton, Progress } from '../ds';
 import { Header } from '../components/Header';
@@ -67,7 +68,7 @@ export function Results({ net, room, game }: { net: NetState; room: RoomView; ga
     const others = ranked.filter((p) => p.id !== me.id);
     const where = r === 1
       ? (others[0] && others[0].total === me.total ? `à égalité avec ${others[0].name}` : others[0] ? `${plural(others[0].total - me.total, 'pt')} d’avance sur ${others[0].name}` : '')
-      : `à ${plural(me.total - lead.total, 'pt')} de ${lead.name}`;
+      : `à ${plural(me.total - lead.total, 'pt')} ${de(lead.name)}`;
     const last = me.scores[me.scores.length - 1] ?? 0;
     mine = finished
       ? `Tu finis ${ord(r)}${where ? `, ${where}` : ''}.`
@@ -197,7 +198,7 @@ export function Results({ net, room, game }: { net: NetState; room: RoomView; ga
               <section className="panel results-panel" style={{ padding: 'var(--space-6)', gap: 'var(--space-4)' }}>
                 <h2 className="h4" style={{ margin: 0 }}>Une revanche ?</h2>
                 <span className="sm" style={{ color: 'var(--fg-2)' }}>
-                  {isHost ? 'Les mêmes joueurs retrouvent la salle d’attente, prêts pour une nouvelle partie.' : `En attente de ${room.players.find((p) => p.host)?.name ?? 'l’hôte'} : c’est l’hôte qui relance la partie.`}
+                  {isHost ? 'Les mêmes joueurs retrouvent la salle d’attente, prêts pour une nouvelle partie.' : `En attente ${de(room.players.find((p) => p.host)?.name ?? 'l’hôte')} : c’est l’hôte qui relance la partie.`}
                 </span>
                 {isHost && (
                   <div className="results-buttons">

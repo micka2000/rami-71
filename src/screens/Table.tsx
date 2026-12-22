@@ -1,3 +1,4 @@
+import { de, que } from '../../shared/french';
 import { useEffect, useLayoutEffect, useMemo, useRef, useState, type FormEvent, type ReactNode } from 'react';
 import { Avatar, Badge, FilledButton, IconButton, OutlinedButton, Tabs, TextButton, TextField } from '../ds';
 import { FeltPicker } from '../components/FeltPicker';
@@ -325,7 +326,7 @@ export function Table({ net, room, game }: { net: NetState; room: RoomView; game
     actions.push(...(flat ? [high, back, low] : [low, high, back]));
   } else if (!myTurn) {
     if (canBuy && !requested) actions.push({ key: 'buy', label: askers.length ? `Me joindre à l’achat du ${buyCard}` : `Je veux acheter le ${buyCard}`, enabled: true, run: () => { setNotice(null); send({ type: 'buy' }); } });
-    if (canSkip) actions.push({ key: 'skip', label: `Passer le tour de ${active.name}`, enabled: true, run: () => send({ type: 'skipTurn', id: active.id }) });
+    if (canSkip) actions.push({ key: 'skip', label: `Passer le tour ${de(active.name)}`, enabled: true, run: () => send({ type: 'skipTurn', id: active.id }) });
     if (requested) actions.push({ key: 'cancel', label: 'Renoncer à l’achat', enabled: true, run: () => { cancelledByMe.current = true; send({ type: 'cancelBuy' }); } });
   } else if (canDraw) {
     actions.push({ key: 'draw', label: 'Piocher', enabled: true, run: () => draw('deck') });
@@ -361,14 +362,14 @@ export function Table({ net, room, game }: { net: NetState; room: RoomView; game
   if (!myTurn && !selected.length) {
     if (requested) {
       status = `Achat demandé : le ${buyCard}`;
-      hint = (buySecs ? `Attribution dans ${buySecs} s` : `Attribution dès que ${active.name} a pioché`)
+      hint = (buySecs ? `Attribution dans ${buySecs} s` : `Attribution dès ${que(active.name)} a pioché`)
         + `, au plus proche dans l’ordre du tour (${askersText}). ${active.name} reste prioritaire s’il prend la carte.`;
     } else if (canBuy) {
       status = askers.length ? `${askersText} ${askers.length > 1 ? 'veulent' : 'veut'} acheter le ${buyCard}` : `Tu peux acheter le ${buyCard}`;
       // Le coût d'abord : sur téléphone, seules les deux premières lignes se voient.
       hint = `Tu prends aussi une carte cachée du paquet : deux cartes de plus en main. Il te reste ${plural(me.achats, 'achat')}. ${askers.length ? 'Tu peux te joindre à l’achat' : 'Un chrono de 12 s laisse les autres se joindre'}. La carte va au plus proche dans l’ordre du tour.`;
     } else {
-      status = activeAway ? `Connexion perdue : ${active.name}` : `Au tour de ${active.name}`;
+      status = activeAway ? `Connexion perdue : ${active.name}` : `Au tour ${de(active.name)}`;
       hint = canSkip ? 'Tu peux passer son tour : le jeu pioche puis défausse à sa place.'
         : activeAway ? 'L’hôte peut passer son tour.'
         : askers.length ? `${askersText} ${askers.length > 1 ? 'veulent' : 'veut'} acheter le ${wantedCard}.` : 'Tu peux déjà préparer tes combinaisons en attendant ton tour.';
@@ -468,7 +469,7 @@ export function Table({ net, room, game }: { net: NetState; room: RoomView; game
   const actionBar = (
     <section aria-label="Actions du tour" className="action-bar">
       <div className="action-bar__text">
-        {status !== `Au tour de ${active.name}` && <span className="turn-chip"><Badge variant={vote || myTurn ? 'olive' : 'outline'}>{vote ? 'Vote' : myTurn ? 'À toi de jouer' : `Tour de ${active.name}`}</Badge></span>}
+        {status !== `Au tour ${de(active.name)}` && <span className="turn-chip"><Badge variant={vote || myTurn ? 'olive' : 'outline'}>{vote ? 'Vote' : myTurn ? 'À toi de jouer' : `Tour ${de(active.name)}`}</Badge></span>}
         <span className="label" role="status" style={{ color: 'var(--fg-accent)', fontSize: 15 }}>{status}</span>
         {hint && <span className="sm action-bar__hint" style={{ color: 'var(--fg-2)' }}>{hint}</span>}
         {!me.laid && staged.some(Boolean) && (
@@ -502,7 +503,7 @@ export function Table({ net, room, game }: { net: NetState; room: RoomView; game
                         const picking = !!swapFrom && swap!.picking;
                         const from = swapFrom?.id === m.id;
                         return canAdd && (!picking || swapTargets.includes(m))
-                          ? <button key={m.id} type="button" className={`meld${from ? ' is-from' : ''}`} aria-label={picking ? `Placer le joker dans la combinaison de ${owner} : ${m.cards.map((id) => card(id).aria).join(', ')}` : `Ajouter ta sélection à la combinaison de ${owner}`} onClick={() => touchMeld(m)}>{inner}</button>
+                          ? <button key={m.id} type="button" className={`meld${from ? ' is-from' : ''}`} aria-label={picking ? `Placer le joker dans la combinaison ${de(owner)} : ${m.cards.map((id) => card(id).aria).join(', ')}` : `Ajouter ta sélection à la combinaison ${de(owner)}`} onClick={() => touchMeld(m)}>{inner}</button>
                           : <div key={m.id} className={`meld${from ? ' is-from' : ''}`}>{inner}</div>;
   };
   const buyMeter = game.buyEndsAt !== null && (
@@ -602,7 +603,7 @@ export function Table({ net, room, game }: { net: NetState; room: RoomView; game
       if (requested) return [`Achat du ${buyCard} demandé`, buySecs ? `Réponse dans ${buySecs} s` : `Réponse quand ${active.name} aura pioché`];
       if (canBuy) return [`Acheter le ${buyCard} ?`, `+2 cartes en main. ${plural(me.achats, 'achat')} restant${me.achats > 1 ? 's' : ''}.`];
       if (activeAway) return [`Connexion perdue : ${active.name}`, canSkip ? 'Le jeu pioche et défausse à sa place.' : 'L’hôte peut passer son tour.'];
-      return [`Au tour de ${active.name}`, askers.length ? `${askersText} ${askers.length > 1 ? 'veulent' : 'veut'} le ${wantedCard}.` : me.laid ? '' : 'Prépare ton objectif en attendant.'];
+      return [`Au tour ${de(active.name)}`, askers.length ? `${askersText} ${askers.length > 1 ? 'veulent' : 'veut'} le ${wantedCard}.` : me.laid ? '' : 'Prépare ton objectif en attendant.'];
     }
     if (swapFrom && one) {
       if (swap!.picking) return ['Où va le joker ?', 'Touche une combinaison entourée.'];
@@ -768,7 +769,7 @@ export function Table({ net, room, game }: { net: NetState; room: RoomView; game
                   {pilesEl}
 
                   <div className="turn-pill" style={myTurn ? { background: 'var(--color-olive)', color: 'var(--color-ink)' } : { background: 'var(--felt-dim)', color: 'var(--color-white)' }}>
-                    <span className="label" style={{ fontSize: 14 }}>{vote ? 'Vote en cours' : myTurn ? 'À toi de jouer' : `Au tour de ${active.name}`}</span>
+                    <span className="label" style={{ fontSize: 14 }}>{vote ? 'Vote en cours' : myTurn ? 'À toi de jouer' : `Au tour ${de(active.name)}`}</span>
                     {secs !== null && <span className="label" style={{ fontSize: 14, fontVariantNumeric: 'tabular-nums' }}>· {secs} s</span>}
                   </div>
                 </div>

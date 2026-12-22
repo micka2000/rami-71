@@ -1,3 +1,4 @@
+import { de } from '../../shared/french';
 import { useEffect, useRef, useState } from 'react';
 import { Avatar, Badge, FilledButton, OutlinedButton, Progress, Switch, TextButton, TextField, TonalButton } from '../ds';
 import { FeltPicker } from '../components/FeltPicker';
@@ -228,7 +229,7 @@ function RoomPanel({ room }: { room: RoomView }) {
     <section className="panel room-panel" style={{ boxSizing: 'border-box', padding: 'var(--space-8)', gap: 'var(--space-6)' }}>
       <div style={{ display: 'flex', flexWrap: 'wrap', justifyContent: 'space-between', alignItems: 'flex-end', gap: 'var(--space-4)' }}>
         <div style={{ display: 'flex', flexDirection: 'column', gap: 'var(--space-1)' }}>
-          <span className="label" style={{ color: 'var(--fg-3)' }}>{isHost ? 'Ta salle' : `Salle de ${host.name}`}</span>
+          <span className="label" style={{ color: 'var(--fg-3)' }}>{isHost ? 'Ta salle' : `Salle ${de(host.name)}`}</span>
           <h1 className="h2" style={{ margin: 0 }}>{room.code}</h1>
         </div>
         <TonalButton icon="share" onClick={copyLink}>{canShare ? 'Partager le lien' : 'Copier le lien'}</TonalButton>
