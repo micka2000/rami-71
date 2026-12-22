@@ -152,6 +152,12 @@ function getHostKey(): Promise<HostKey> {
 /** Clé publique de l'hôte retenue par l'invité au premier contact, par salle. */
 const pinKey = (code: string) => `rami71.hostPin.${code}`;
 
+/** Liaison coupée sans au revoir (téléphone éteint, réseau perdu, onglet fermé) : PeerJS ne le signale pas. */
+function onFailed(c: DataConnection, run: () => void) {
+  const pc = c.peerConnection;
+  pc?.addEventListener('connectionstatechange', () => { if (pc.connectionState === 'failed') run(); });
+}
+
 // ── Hôte ──
 
 let peer: Peer | null = null;
@@ -188,13 +194,22 @@ function startHost(first: ClientMsg, restore?: { code: string; snapshot: string;
 
   // Liaison au service perdue alors que la salle existe (iPhone qui passe sur WhatsApp) :
   // on se reconnecte avec le même code, sans jamais créer une autre salle.
-  const recover = (delay: number) => setTimeout(() => {
-    if (peer !== p) return;
-    if (!p.destroyed && p.disconnected) return void p.reconnect();
-    if (p.destroyed && lobby) startHost(first, { code, snapshot: lobby.snapshot() }, 0);
-  }, delay);
+  // Un seul essai à la fois, de plus en plus espacé : insister prolonge le refus du service.
+  let tries = 0;
+  let retry: number | undefined;
+  const recover = () => {
+    if (retry !== undefined) return;
+    retry = window.setTimeout(() => {
+      retry = undefined;
+      if (peer !== p) return;
+      if (!p.destroyed && p.disconnected) return void p.reconnect();
+      if (p.destroyed && lobby) startHost(first, { code, snapshot: lobby.snapshot() }, 0);
+    }, Math.min(2000 * 2 ** tries++, 30000));
+  };
   p.on('open', () => {
     if (peer !== p) return;
+    // Simple retour du service : la salle est déjà ouverte, on n'y touche surtout pas.
+    if (lobby) { tries = 0; return; }
     openLobby(code, first, restore, false);
   });
   p.on('connection', (c) => {
@@ -214,15 +229,16 @@ function startHost(first: ClientMsg, restore?: { code: string; snapshot: string;
       lobby?.handle(client, d);
     });
     const gone = () => { guests.delete(c); lobby?.disconnect(client); };
+    onFailed(c, () => { gone(); c.close(); });
     c.on('close', gone);
     c.on('error', gone);
   });
-  p.on('disconnected', () => { if (peer === p && !p.destroyed) p.reconnect(); });
+  p.on('disconnected', () => { if (peer === p && !p.destroyed && lobby) recover(); });
   p.on('error', (e) => {
     if (peer !== p) return;
     if (e.type === 'unavailable-id') {
       // Notre ancienne connexion n'est pas encore libérée par le service (jusqu'à environ une minute).
-      if (lobby) return void recover(3000);
+      if (lobby) return void recover();
       if (restore) {
         if (attempt < RESTORE_RETRIES) return void setTimeout(() => { if (peer === p) startHost(first, restore, attempt + 1); }, 2000);
         notify({ variant: 'ink', title: 'Impossible de reprendre la salle', message: 'Le service de mise en relation ne l’a pas libérée. Crée une nouvelle salle.' });
@@ -233,7 +249,7 @@ function startHost(first: ClientMsg, restore?: { code: string; snapshot: string;
     }
     if (SIGNAL_ERRORS.includes(e.type)) {
       // Déjà hôte : la partie continue, on se reconnecte au service sans bruit (iPhone qui change d'appli, réseau mobile).
-      if (lobby) return void recover(2000);
+      if (lobby) return void recover();
       // Pas encore ouverte : on réessaie avant d'abandonner (plus longtemps pour reprendre une salle existante).
       if (attempt < (restore ? RESTORE_RETRIES : SIGNAL_RETRIES)) return void setTimeout(() => { if (peer === p) startHost(first, restore, attempt + 1); }, Math.min(1000 * 2 ** attempt, 5000));
       notify({ variant: 'ink', title: 'Service de mise en relation injoignable', message: 'Vérifie ta connexion, puis réessaie. Tu peux aussi jouer seul contre des bots, sans réseau.' });
@@ -313,6 +329,7 @@ function startGuest(code: string, isRetry = false) {
       });
     });
     c.on('close', () => lost(c, code));
+    onFailed(c, () => lost(c, code));
     c.on('error', () => lost(c, code));
   });
   p.on('error', (e) => {
@@ -325,7 +342,8 @@ function startGuest(code: string, isRetry = false) {
       set({ joinError: 'Ton réseau bloque la connexion au jeu. Essaie en Wi-Fi.' });
       console.warn('Rami 71 · erreur de mise en relation', e.type);
       teardown();
-    } else if (e.type === 'peer-unavailable' || SIGNAL_ERRORS.includes(e.type)) {
+    } else if (!conn?.open && (e.type === 'peer-unavailable' || SIGNAL_ERRORS.includes(e.type))) {
+      // Liaison directe encore bonne : le service ne sert plus, la partie continue.
       lost(conn, code);
     }
   });
