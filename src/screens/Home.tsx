@@ -42,10 +42,10 @@ export function Home({ net }: { net: NetState }) {
     if (net.room) window.scrollTo({ top: 0 });
   }, [!!net.room]);
 
-  // iPhone : le pop-up d'installation s'ouvre tout seul sur l'accueil. Pas pour un invité, attendu à une table.
+  // iPhone et iPad : le pop-up d'installation s'ouvre tout seul sur l'accueil. Pas pour un invité, attendu à une table.
   const guest = !!fromLink && !ownRoom;
   useEffect(() => {
-    if (guest || install.phone !== 'ios') return;
+    if (guest || !install.phone || install.phone === 'android') return;
     const t = setTimeout(() => setSheet(true), 1500);
     return () => clearTimeout(t);
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -126,7 +126,7 @@ export function Home({ net }: { net: NetState }) {
             ) : <button type="button" className="lb lb--text" onClick={() => setAskCode(true)}>J’ai un code de salle</button>}
             {install.phone && (
               <button type="button" className="lb lb--line" onClick={() => { if (!install.prompt()) setSheet(true); }}>
-                {install.phone === 'ios' ? APPLE : DOWNLOAD}Ajouter à l’écran d’accueil
+                {install.phone === 'android' ? DOWNLOAD : APPLE}Ajouter à l’écran d’accueil
               </button>
             )}
           </div>

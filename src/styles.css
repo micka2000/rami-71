@@ -683,6 +683,21 @@ html:has(.lobby) { background: var(--felt); }
 .is-app .guide__card:nth-of-type(1) { transform: translate(-120%, -30%) rotate(-14deg); }
 .is-app .guide__card:nth-of-type(2) { transform: translate(-50%, -42%); }
 .is-app .guide__card:nth-of-type(3) { transform: translate(20%, -30%) rotate(14deg); }
+/* iPad : écran couché, barre en haut, menus qui s'ouvrent depuis le coin droit. */
+.sheet__box.is-ipad { align-self: center; width: min(560px, calc(100% - 32px)); padding: 26px 26px 20px; border-radius: 26px; }
+.guide--pad { --gz: 1.15; width: calc(420px * var(--gz)); height: calc(300px * var(--gz)); }
+.guide--pad .guide__screen { width: 420px; height: 300px; border-radius: 24px; }
+.guide--pad .guide__site { padding-top: 40px; }
+.guide--pad .guide__bar { top: 8px; bottom: auto; }
+.guide--pad .guide__bar svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.guide--pad .guide__menu, .guide--pad .guide__share > .guide__line:nth-child(n + 3) { display: none; }
+.guide--pad .guide__share { left: auto; overflow: hidden; right: 8px; top: 50px; bottom: auto; width: 196px; height: auto; padding: 12px 0 8px; border-radius: 18px; transform: scale(0.6); transform-origin: 92% 0; box-shadow: 0 6px 24px rgba(0, 0, 0, 0.3); }
+.guide--pad .guide__add { left: 82px; right: auto; top: 40px; bottom: auto; width: 240px; height: auto; padding: 14px 0 4px; border-radius: 18px; transform: translateY(30px) scale(0.9); box-shadow: 0 6px 24px rgba(0, 0, 0, 0.3); }
+.guide--pad .is-share .guide__share, .guide--pad .is-add .guide__add { transform: none; }
+.guide--pad .guide__home { padding: 30px 40px; grid-template-columns: repeat(6, 1fr); gap: 14px; }
+.guide--pad .guide__app { border-radius: 24px; transform-origin: 84% 18%; }
+.guide--pad .guide__app p { top: 36px; }
+.guide--pad .is-app .guide__app { transform: none; border-radius: 0; }
 
 @media (max-width: 600px) {
   .deal { --deal-w: 74px; }
