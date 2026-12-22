@@ -86,16 +86,26 @@ function jokerBalanceOk(ids: CardId[]): boolean {
 
 /**
  * Suite : 4 cartes ou plus qui se suivent, même couleur. L'as se place en bas (A-2-3-4)
- * ou en haut (J-Q-K-A), jamais des deux côtés. Renvoie les cartes dans l'ordre, jokers placés,
- * ou null si ce n'est pas une suite.
+ * ou en haut (J-Q-K-A). Seule la suite complète de 14 cartes a un as à chaque bout.
+ * Renvoie les cartes dans l'ordre, jokers placés, ou null si ce n'est pas une suite.
  */
 export function arrangeSuite(ids: CardId[]): CardId[] | null {
   const len = ids.length;
-  if (len < 4 || len > 13 || !jokerBalanceOk(ids)) return null;
+  if (len < 4 || len > 14 || !jokerBalanceOk(ids)) return null;
   const cards = ids.map(card);
   const nat = cards.filter((c) => !c.joker);
   const jokers = cards.filter((c) => c.joker);
   if (nat.some((c) => c.suit !== nat[0].suit)) return null;
+  if (len === 14) {
+    const at = new Map<number, CardId>();
+    for (const c of nat) {
+      const p = c.rank === 'A' && at.has(1) ? 14 : POS[c.rank!];
+      if (at.has(p)) return null;
+      at.set(p, c.id);
+    }
+    const js = jokers.map((c) => c.id);
+    return Array.from({ length: 14 }, (_, i) => at.get(i + 1) ?? js.shift()!);
+  }
   for (const aceHigh of [false, true]) {
     const lo = aceHigh ? 2 : 1;
     const hi = aceHigh ? 14 : 13;

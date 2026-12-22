@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { BUY_WINDOW_MS, addToMeld, discard, requestBuy, resolveBuy, draw, expireTurn, lay, newGame, setNextReady, viewFor, type Game } from './game';
+import { BUY_WINDOW_MS, addToMeld, exchangeJoker, exchangeTargets, discard, requestBuy, resolveBuy, draw, expireTurn, lay, newGame, setNextReady, viewFor, type Game, type Meld } from './game';
 
 const P = [{ id: 'a', name: 'Ana' }, { id: 'b', name: 'Bob' }, { id: 'c', name: 'Cléo' }, { id: 'd', name: 'Dan' }];
 
@@ -175,5 +175,114 @@ describe('fin de manche', () => {
     expect(expireTurn(g, 45_000, seeded(3))).toBe(true);
     expect(p.hand).toHaveLength(12);
     expect(g.players[g.active].id).not.toBe(p.id);
+  });
+});
+
+describe('échange de joker', () => {
+  const B10 = ['10H.0', '10C.0', 'JK.1'], BQ = ['QS.0', 'QH.0', 'QC.0'], B7 = ['7S.0', '7H.0', '7C.0'];
+  const MID = ['2', '3', '4', '5', '6', '7', '8', '9', '10', 'J', 'Q', 'K'].map((r) => `${r}H.0`);
+  const S5 = ['5C.0', '6C.0', '7C.0', '8C.0'];
+
+  /** Joueur actif posé, avec cette main ; combinaisons [siège après lui, cartes]. */
+  function table(hand: string[], melds: [number, string[]][]) {
+    const g = setup();
+    const at = (k: number) => g.players[(g.active + k) % 4];
+    const p = at(0);
+    p.hand = hand.slice();
+    p.laid = true;
+    g.phase = 'play';
+    g.melds = melds.map(([k, cards], i): Meld => ({ id: `m${i}`, owner: at(k).id, type: cards.length > 3 && cards[0].slice(0, -3) !== cards[1].slice(0, -3) ? 'suite' : 'brelan', cards: cards.slice() }));
+    return { g, p };
+  }
+  /** Coup refusé avec ce message, et rien n'a bougé. */
+  function refused(g: Game, pid: string, from: string, id: string, to: string, msg: RegExp) {
+    const before = JSON.stringify(g);
+    expect(() => exchangeJoker(g, pid, from, id, to, 1)).toThrow(msg);
+    expect(JSON.stringify(g)).toBe(before);
+  }
+
+  it('l’exemple de Mamoun : 10♠ dans le brelan de 10 de Nadia, le joker dans son brelan de Dames', () => {
+    const { g, p } = table(['10S.0', '2D.0'], [[1, B10], [1, BQ]]);
+    exchangeJoker(g, p.id, 'm0', '10S.0', 'm1', 1);
+    expect(g.melds[0].cards.slice().sort()).toEqual(['10C.0', '10H.0', '10S.0']);
+    expect(g.melds[1].cards).toContain('JK.1');
+    expect(p.hand).toEqual(['2D.0']);
+    expect(g.log[0].text).toMatch(/a échangé un joker contre le 10♠/);
+    // Le brelan de 10 est maintenant le seul vierge : il est protégé.
+    p.hand.push('JK.2');
+    expect(() => addToMeld(g, p.id, 'm0', ['JK.2'], 2)).toThrow(/rester sans joker/);
+  });
+
+  it('plusieurs échanges dans le même tour', () => {
+    const { g, p } = table(['10S.0', 'QD.0', '2D.0'], [[1, B10], [1, BQ]]);
+    exchangeJoker(g, p.id, 'm0', '10S.0', 'm1', 1);
+    exchangeJoker(g, p.id, 'm1', 'QD.0', 'm0', 2);
+    expect(g.melds[0].cards).toContain('JK.1');
+    expect(g.melds[1].cards).toHaveLength(4);
+    expect(p.hand).toEqual(['2D.0']);
+  });
+
+  it('un brelan plein (3 cartes et un joker) accepte l’échange', () => {
+    const { g, p } = table(['10S.0', '2D.0'], [[1, [...B10, '10D.0']], [1, BQ]]);
+    expect(() => addToMeld(g, p.id, 'm0', ['10S.0'], 1)).toThrow();
+    exchangeJoker(g, p.id, 'm0', '10S.0', 'm1', 1);
+    expect(g.melds[0].cards).toHaveLength(4);
+  });
+
+  it('destination refusée : déjà un joker, pleine, autre type, même combinaison, dernière vierge d’un autre joueur', () => {
+    const { g, p } = table(['10S.0', '2D.0'], [
+      [1, B10], [1, ['QS.0', 'QH.0', 'JK.2']], [1, ['KS.0', 'KH.0', 'KC.0', 'KD.0']], [1, S5], [2, B7],
+    ]);
+    refused(g, p.id, 'm0', '10S.0', 'm1', /en a déjà un|ne complètent pas/);
+    refused(g, p.id, 'm0', '10S.0', 'm2', /ne complètent pas/);
+    refused(g, p.id, 'm0', '10S.0', 'm3', /autre brelan/);
+    refused(g, p.id, 'm0', '10S.0', 'm0', /autre combinaison/);
+    refused(g, p.id, 'm0', '10S.0', 'm4', /rester sans joker/);
+    expect(exchangeTargets(g, g.melds[0], '10S.0')).toEqual([]);
+  });
+
+  it('chez un autre joueur, permis s’il garde un brelan vierge', () => {
+    const { g, p } = table(['10S.0', '2D.0'], [[1, B10], [2, BQ], [2, B7]]);
+    expect(exchangeTargets(g, g.melds[0], '10S.0').map((m) => m.id)).toEqual(['m1', 'm2']);
+    exchangeJoker(g, p.id, 'm0', '10S.0', 'm2', 1);
+    expect(g.melds[2].cards).toContain('JK.1');
+  });
+
+  it('carte refusée : mauvaise valeur, couleur déjà là, joker, absente de la main, combinaison sans joker', () => {
+    const { g, p } = table(['9S.0', '10H.1', 'JK.3', 'QD.0'], [[1, B10], [1, BQ]]);
+    refused(g, p.id, 'm0', '9S.0', 'm1', /remplacer le joker/);
+    refused(g, p.id, 'm0', '10H.1', 'm1', /remplacer le joker/);
+    refused(g, p.id, 'm0', 'JK.3', 'm1', /remplacer le joker/);
+    refused(g, p.id, 'm0', '10S.0', 'm1', /pas dans ta main/);
+    refused(g, p.id, 'm1', 'QD.0', 'm0', /pas de joker/);
+    refused(g, p.id, 'm9', 'QD.0', 'm0', /introuvable/);
+  });
+
+  it('refusé avant d’avoir posé, avant de piocher et hors de son tour', () => {
+    const { g, p } = table(['10S.0', '2D.0'], [[1, B10], [1, BQ]]);
+    p.laid = false;
+    refused(g, p.id, 'm0', '10S.0', 'm1', /Pose d’abord/);
+    p.laid = true;
+    g.phase = 'draw';
+    refused(g, p.id, 'm0', '10S.0', 'm1', /Pioche/);
+    g.phase = 'play';
+    refused(g, g.players.find((x) => x !== p)!.id, 'm0', '10S.0', 'm1', /ton tour/);
+  });
+
+  it('suite : le joker sort seulement si elle est complète de l’as à l’as', () => {
+    const short = table(['AH.0', '2D.0'], [[1, [...MID, 'JK.1']], [1, S5]]);
+    refused(short.g, short.p.id, 'm0', 'AH.0', 'm1', /as à l’as/);
+    const { g, p } = table(['AH.1', '2D.0'], [[1, ['AH.0', ...MID, 'JK.1']], [1, S5]]);
+    exchangeJoker(g, p.id, 'm0', 'AH.1', 'm1', 1);
+    expect(g.melds[0].cards).toHaveLength(14);
+    expect(g.melds[0].cards).not.toContain('JK.1');
+    expect(g.melds[1].cards).toContain('JK.1');
+  });
+
+  it('échanger avec sa dernière carte termine la manche', () => {
+    const { g, p } = table(['10S.0'], [[1, B10], [1, BQ]]);
+    exchangeJoker(g, p.id, 'm0', '10S.0', 'm1', 1);
+    expect(g.status).toBe('roundOver');
+    expect(g.roundWinner).toBe(p.id);
   });
 });

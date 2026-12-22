@@ -67,3 +67,20 @@ describe('préparation d’une suite', () => {
     expect(arrangeSuite(['QH.1', 'JK.1', '9H.1', '10H.1'])).toEqual(['9H.1', '10H.1', 'JK.1', 'QH.1']);
   });
 });
+
+describe('suite complète de l’as à l’as', () => {
+  const mid = ['2', '3', '4', '5', '6', '7', '8', '9', '10', 'J', 'Q', 'K'].map((r) => `${r}H.0`);
+  it('14 cartes, un as à chaque bout, quel que soit l’ordre', () => {
+    expect(arrangeSuite(['AH.1', ...mid.slice().reverse(), 'AH.0'])).toEqual(['AH.1', ...mid, 'AH.0']);
+  });
+  it('un joker peut y tenir la place d’un as ou d’une autre carte', () => {
+    expect(arrangeSuite([...mid, 'AH.0', 'JK.1'])).toEqual(['AH.0', ...mid, 'JK.1']);
+    expect(arrangeSuite(['AH.0', 'AH.1', 'JK.1', ...mid.slice(1)])).toEqual(['AH.0', 'JK.1', ...mid.slice(1), 'AH.1']);
+  });
+  it('deux as refusés dans une suite plus courte, 15 cartes et doublons refusés', () => {
+    expect(isSuite(['AH.0', 'AH.1', ...mid.slice(1)])).toBe(false);
+    expect(isSuite(['AH.0', '2H.0', '3H.0', '4H.0', 'AH.1'])).toBe(false);
+    expect(isSuite(['AH.0', ...mid, 'AH.1', 'JK.1'])).toBe(false);
+    expect(isSuite(['AH.0', ...mid, '5H.1'])).toBe(false);
+  });
+});

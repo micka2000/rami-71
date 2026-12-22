@@ -1,7 +1,7 @@
 # Règles de Rami 71
 
 Ce fichier est la référence des règles du jeu, avec tous les cas particuliers. Il décrit ce que
-le jeu applique aujourd'hui (v0.7.6), les règles validées par Mamoun, et ce qui reste à trancher.
+le jeu applique aujourd'hui (v0.8.0), les règles validées par Mamoun, et ce qui reste à trancher.
 
 - Le code qui applique ces règles : `shared/cards.ts` (combinaisons, objectifs) et `shared/game.ts`
   (tour, achat, jokers, fin de manche). Chaque règle validée a son test dans `shared/*.test.ts`.
@@ -32,8 +32,8 @@ le jeu applique aujourd'hui (v0.7.6), les règles validées par Mamoun, et ce qu
 
 **Suite**
 - 4 cartes ou plus, de la même couleur, qui se suivent.
-- L'as se place en bas (A 2 3 4) ou en haut (V D R A), jamais des deux côtés à la fois : une suite
-  fait donc 13 cartes au plus.
+- L'as se place en bas (A 2 3 4) ou en haut (V D R A). Seule la suite complète, de l'As à l'As, en a un à
+  chaque bout : elle fait 14 cartes, le maximum.
 - Une suite ne peut pas contenir deux fois la même carte (par exemple deux 7♥).
 
 **Brelan**
@@ -70,7 +70,7 @@ Règle validée par Mamoun le 21 décembre 2026.
    (s'il contient des brelans). Le tableau de la section 2 donne le maximum pour chaque manche.
 3. **Une combinaison vierge le reste jusqu'à la fin de la manche.** Personne ne peut y ajouter de
    joker, ni son propriétaire ni un autre joueur, tant qu'elle est la seule vierge de son type chez ce joueur.
-   On peut toujours y ajouter des cartes normales.
+   On peut toujours y ajouter des cartes normales. Seul un échange de joker (section 9) peut la remplacer par une autre.
 4. **Le joker ajouté plus tard.** Si un joueur a posé plusieurs combinaisons d'un même type sans
    joker, un joueur qui a posé (lui ou un autre) peut ajouter un joker à l'une d'elles, tant
    qu'une autre combinaison de ce type reste vierge chez ce joueur. Dès que le joker est ajouté,
@@ -126,9 +126,9 @@ L'hôte peut activer un chrono de 45 s par tour avant le lancement. À la fin du
 dans le paquet à la place du joueur s'il ne l'a pas fait, puis défausse la dernière carte reçue
 (jamais un joker, sauf s'il ne reste que des jokers).
 
-## 9. L'échange de joker (validé, pas encore dans le jeu)
+## 9. L'échange de joker
 
-Règle validée par Mamoun le 21 décembre 2026, prévue pour la v0.8. Aujourd'hui, un joker posé ne bouge plus.
+Règle validée par Mamoun le 21 décembre 2026, dans le jeu depuis la v0.8.0.
 
 1. **Qui et quand** : tout joueur qui a posé son objectif, pendant son tour, après avoir pioché.
    Il peut faire **plusieurs échanges dans le même tour**.
@@ -144,7 +144,7 @@ Règle validée par Mamoun le 21 décembre 2026, prévue pour la v0.8. Aujourd'h
    (un brelan de 4 cartes est plein), et son propriétaire garde au moins une combinaison vierge de ce type.
    La combinaison que le joker vient de quitter compte comme vierge.
 
-**Suite de 14 cartes** : pour permettre le point 5, l'as pourra être aux deux bouts, seulement dans une suite
+**Suite de 14 cartes** : l'as peut être aux deux bouts, seulement dans une suite
 complète de 14 cartes. Une suite plus courte garde un seul as, en bas ou en haut.
 
 **L'exemple de Mamoun** : Nadia a un brelan de 10 avec un joker et un brelan de Dames vierge.

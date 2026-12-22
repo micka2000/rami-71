@@ -2,7 +2,7 @@
 // source de vérité. Les clients envoient des actions, on vérifie les règles et on diffuse l'état.
 
 import {
-  type Game, GameError, newGame, draw, requestBuy, cancelBuy, resolveBuy, lay, addToMeld, discard, expireTurn, setNextReady, viewFor,
+  type Game, GameError, newGame, draw, requestBuy, cancelBuy, resolveBuy, lay, addToMeld, exchangeJoker, discard, expireTurn, setNextReady, viewFor,
 } from './game';
 import { botStep, botBuy } from './bot';
 import { BOT_BUY_DELAY_MS, BOT_DRAW_GAP_MS, BOT_STEP_GAP_MS, MAX_PLAYERS, type ChatLine, type ClientMsg, type RoomView, type Rules, type ServerMsg } from './protocol';
@@ -271,6 +271,9 @@ export class Lobby {
         break;
       case 'add':
         addToMeld(needGame(room), s.id, String(msg.meldId), sanitizeGroups([msg.cards])[0], now);
+        break;
+      case 'exchange':
+        exchangeJoker(needGame(room), s.id, String(msg.meldId), String(msg.card), String(msg.toMeldId), now);
         break;
       case 'discard':
         discard(needGame(room), s.id, String(msg.card), now);

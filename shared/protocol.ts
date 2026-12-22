@@ -26,6 +26,7 @@ export type ClientMsg =
   | { type: 'buy' }
   | { type: 'lay'; groups: CardId[][] }
   | { type: 'add'; meldId: string; cards: CardId[] }
+  | { type: 'exchange'; meldId: string; card: CardId; toMeldId: string }
   | { type: 'discard'; card: CardId }
   | { type: 'nextReady'; ready: boolean }
   | { type: 'skipAbsent' }

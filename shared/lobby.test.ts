@@ -116,3 +116,27 @@ describe('salle', () => {
     expect(room.game.roundIdx).toBe(1);
   });
 });
+
+describe('échange de joker par le réseau', () => {
+  it('le message « exchange » est appliqué, un message mal formé est refusé sans rien casser', () => {
+    const lobby = new Lobby();
+    const me = client();
+    lobby.handle(me, { type: 'hello', secret: 's', name: 'Ana' });
+    lobby.handle(me, { type: 'solo' });
+    const g = (lobby as unknown as { rooms: Map<string, { game: Game | null }> }).rooms.get(me.room!.code)!.game!;
+    const p = g.players.find((x) => x.id === me.room!.you)!;
+    g.active = g.players.indexOf(p);
+    g.phase = 'play';
+    Object.assign(p, { laid: true, hand: ['10S.0', '2D.0'] });
+    g.melds = [
+      { id: 'x', owner: p.id, type: 'brelan', cards: ['10H.0', '10C.0', 'JK.1'] },
+      { id: 'y', owner: p.id, type: 'brelan', cards: ['QS.0', 'QH.0', 'QC.0'] },
+    ];
+    lobby.handle(me, { type: 'exchange' } as never);
+    expect(me.errors.at(-1)).toMatch(/introuvable/);
+    expect(p.hand).toHaveLength(2);
+    lobby.handle(me, { type: 'exchange', meldId: 'x', card: '10S.0', toMeldId: 'y' });
+    expect(me.room!.game!.melds[1].cards).toContain('JK.1');
+    expect(me.room!.game!.hand).toEqual(['2D.0']);
+  });
+});

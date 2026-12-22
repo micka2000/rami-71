@@ -2,7 +2,7 @@
 // chercher l'objectif dans sa main, le poser, compléter les combinaisons, défausser la carte la moins utile.
 
 import { type CardId, type RoundDef, ROUNDS, card, checkObjective, RANKS, SUITS } from './cards';
-import { type Game, addError, buyError, draw, lay, addToMeld, discard, requestBuy } from './game';
+import { type Game, addError, buyError, draw, lay, addToMeld, exchangeJoker, exchangeTargets, discard, requestBuy } from './game';
 
 const POS: Record<string, number> = Object.fromEntries(RANKS.map((r, i) => [r, i + 1]));
 
@@ -115,7 +115,7 @@ export function botStep(g: Game, botId: string, now: number): boolean {
   if (g.phase === 'draw') {
     const top = g.discard[g.discard.length - 1];
     // Objectif posé : la défausse vaut la peine si elle complète une combinaison de la table.
-    const useful = top && (p.laid ? g.melds.some((m) => addError(g, m, [top]) === null) : wantsCard(top, p.hand, ROUNDS[g.roundIdx]));
+    const useful = top && (p.laid ? g.melds.some((m) => addError(g, m, [top]) === null || exchangeTargets(g, m, top).length > 0) : wantsCard(top, p.hand, ROUNDS[g.roundIdx]));
     draw(g, botId, useful ? 'discard' : 'deck', now);
     return true;
   }
@@ -133,6 +133,13 @@ export function botStep(g: Game, botId: string, now: number): boolean {
         const m = g.melds.find((x) => addError(g, x, [id]) === null);
         if (m) {
           addToMeld(g, botId, m.id, [id], now);
+          added = true;
+          break;
+        }
+        // Sinon, la carte peut prendre la place d'un joker.
+        const from = g.melds.find((x) => exchangeTargets(g, x, id).length > 0);
+        if (from) {
+          exchangeJoker(g, botId, from.id, id, exchangeTargets(g, from, id)[0].id, now);
           added = true;
           break;
         }

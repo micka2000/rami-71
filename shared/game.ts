@@ -281,7 +281,7 @@ export function lay(g: Game, pid: string, groups: CardId[][], now: number) {
  * Jokers : un seul par combinaison, et pour chaque type, une combinaison de l'objectif du joueur
  * qui l'a posée reste vierge (sans joker) jusqu'à la fin de la manche.
  */
-export function addError(g: Game, m: Meld, ids: CardId[]): string | null {
+export function addError(g: Pick<Game, 'melds'>, m: Meld, ids: CardId[]): string | null {
   if (!ids.length) return 'Sélectionne au moins une carte.';
   const next = m.cards.concat(ids);
   const ok = m.type === 'suite' ? !!arrangeSuite(next) : isBrelan(next);
@@ -307,6 +307,56 @@ export function addToMeld(g: Game, pid: string, meldId: string, ids: CardId[], n
   m.cards = arrangeMeld(m.type, next);
   const owner = g.players.find((x) => x.id === m.owner);
   log(g, now, `${p.name} a ajouté ${ids.map((id) => card(id).short).join(' ')} ${owner?.id === pid ? 'à sa combinaison' : `à la combinaison de ${owner?.name ?? '?'}`}`, p.id);
+  if (!p.hand.length) endRound(g, pid, now);
+}
+
+/** La combinaison une fois le joker remplacé par cette carte, ou null si la carte ne peut pas prendre sa place. */
+export function withoutJoker(m: Meld, id: CardId): CardId[] | null {
+  if (card(id).joker || !hasJoker(m.cards)) return null;
+  const cards = m.cards.filter((c) => !card(c).joker).concat(id);
+  // Un joker ne sort d'une suite que si elle est complète de l'as à l'as.
+  if (m.type === 'suite') return cards.length === 14 ? arrangeSuite(cards) : null;
+  return isBrelan(cards) ? arrangeMeld('brelan', cards) : null;
+}
+
+/** Pourquoi cette carte ne peut pas prendre la place du joker de `from` et l'envoyer dans `to`, ou null si c'est permis. */
+export function exchangeError(g: Pick<Game, 'melds'>, from: Meld, id: CardId, to: Meld): string | null {
+  if (!hasJoker(from.cards)) return 'Cette combinaison n’a pas de joker.';
+  const cards = withoutJoker(from, id);
+  if (!cards) {
+    return from.type === 'suite'
+      ? 'Un joker ne sort d’une suite que si elle est complète de l’as à l’as.'
+      : 'Cette carte ne peut pas remplacer le joker de ce brelan.';
+  }
+  if (to.id === from.id) return 'Le joker doit aller dans une autre combinaison.';
+  if (to.type !== from.type) return `Ce joker doit aller dans ${from.type === 'suite' ? 'une autre suite' : 'un autre brelan'}.`;
+  // La combinaison que le joker quitte compte déjà comme vierge.
+  const melds = g.melds.map((x) => (x.id === from.id ? { ...x, cards } : x));
+  return addError({ melds }, melds.find((x) => x.id === to.id) ?? to, [from.cards.find((c) => card(c).joker)!]);
+}
+
+/** Combinaisons qui peuvent recevoir le joker de `from` si cette carte prend sa place. */
+export function exchangeTargets(g: Pick<Game, 'melds'>, from: Meld, id: CardId): Meld[] {
+  return withoutJoker(from, id) ? g.melds.filter((to) => exchangeError(g, from, id, to) === null) : [];
+}
+
+/** Échange de joker : la carte prend la place du joker, qui part aussitôt dans une autre combinaison du même type. */
+export function exchangeJoker(g: Game, pid: string, fromId: string, id: CardId, toId: string, now: number) {
+  requireTurn(g, pid, 'play');
+  const p = seat(g, pid);
+  if (!p.laid) fail('Pose d’abord ton objectif avant d’échanger un joker.');
+  const from = g.melds.find((x) => x.id === fromId) ?? fail('Combinaison introuvable.');
+  const to = g.melds.find((x) => x.id === toId) ?? fail('Combinaison introuvable.');
+  if (!p.hand.includes(id)) fail('Cette carte n’est pas dans ta main.');
+  const err = exchangeError(g, from, id, to);
+  if (err) fail(err);
+  const joker = from.cards.find((c) => card(c).joker)!;
+  removeFromHand(p, [id]);
+  from.cards = withoutJoker(from, id)!;
+  to.cards = arrangeMeld(to.type, to.cards.concat(joker));
+  const owner = g.players.find((x) => x.id === to.owner);
+  const dest = to.type === 'suite' ? 'une suite' : 'un brelan';
+  log(g, now, `${p.name} a échangé un joker contre le ${card(id).short} et l’a placé dans ${owner?.id === pid ? (to.type === 'suite' ? 'sa suite' : 'son brelan') : `${dest} de ${owner?.name ?? '?'}`}`, p.id);
   if (!p.hand.length) endRound(g, pid, now);
 }
 

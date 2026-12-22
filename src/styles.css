@@ -77,8 +77,11 @@ button:focus-visible { outline: var(--focus-ring-width) solid var(--focus-ring);
 @keyframes melds-more { 0%, 96% { mask-image: linear-gradient(#000 calc(100% - 12px), transparent); } 100% { mask-image: none; } }
 .melds:empty { display: none; }
 .melds:focus-visible { outline: 2px solid var(--color-olive); outline-offset: 2px; border-radius: var(--radius-md); }
+/* Une longue suite se resserre pour rester visible en entier sur téléphone. */
+.meld, .meld > div { max-width: 100%; box-sizing: border-box; }
 .meld { display: flex; flex-direction: column; align-items: center; gap: var(--space-1); background: none; border: none; padding: 4px; border-radius: var(--radius-md); color: inherit; }
 button.meld { cursor: pointer; outline: 2px dashed var(--color-olive); outline-offset: 2px; }
+.meld.is-from { outline: 2px solid var(--color-olive); outline-offset: 2px; background: var(--color-blue-dim); }
 button.meld:hover { background: var(--color-blue-dim); }
 button.meld:focus-visible { outline-style: solid; }
 .on-felt { color: var(--color-sky); }

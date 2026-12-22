@@ -478,6 +478,27 @@ if (import.meta.env.DEV) {
       l.broadcast(room);
       return g.melds.length;
     },
+    /** Prépare un échange de joker : objectif posé, à moi de jouer (n = nombre de brelans qui peuvent recevoir le joker). */
+    swapDemo: (n = 1) => {
+      const l = lobby as unknown as { rooms: Map<string, { game: Game | null }>; broadcast: (r: unknown) => void } | null;
+      const room = l ? [...l.rooms.values()][0] : null;
+      const g = room?.game;
+      if (!l || !room || !g) return 'pas de partie';
+      const [a, b] = g.players;
+      Object.assign(g, { active: 0, phase: 'play' });
+      for (const p of g.players) p.laid = true;
+      a.hand = ['10S.0', 'AH.1', '4C.0', '9D.0'];
+      const long = ['AH.0', ...['2', '3', '4', '5', '6', '7', '8', '9', '10', 'J', 'Q', 'K'].map((r) => `${r}H.0`), 'JK.2'];
+      g.melds = [
+        { id: 'd1', owner: b.id, type: 'brelan', cards: ['10H.1', '10C.0', 'JK.1'] },
+        { id: 'd2', owner: b.id, type: 'brelan', cards: ['QS.0', 'QH.1', 'QC.0'] },
+        ...(n > 1 ? [{ id: 'd3', owner: b.id, type: 'brelan' as const, cards: ['7S.0', '7H.1', '7C.0'] }] : []),
+        { id: 'd4', owner: a.id, type: 'suite', cards: long },
+        { id: 'd5', owner: a.id, type: 'suite', cards: ['5C.0', '6C.0', '7C.1', '8C.0'] },
+      ];
+      l.broadcast(room);
+      return g.melds.length;
+    },
     endRound: (final = false, winner = 1) => {
       const l = lobby as unknown as { rooms: Map<string, { game: Game | null }>; broadcast: (r: unknown) => void } | null;
       const room = l ? [...l.rooms.values()][0] : null;

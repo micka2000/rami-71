@@ -6,7 +6,7 @@ import { notify, send, type NetState } from '../net';
 import { play, setSoundOn, soundOn, type Sfx } from '../sound';
 import { clock, plural } from '../format';
 import { ROUNDS, arrangeSuite, card, handPoints, hasJoker, jokerCount, meldType, slotDefs, sortHand, type CardId } from '../../shared/cards';
-import { BUY_WINDOW_MS, type GameView, type Meld, type PlayerView } from '../../shared/game';
+import { BUY_WINDOW_MS, addError, exchangeTargets, withoutJoker, type GameView, type Meld, type PlayerView } from '../../shared/game';
 import type { RoomView } from '../../shared/protocol';
 
 const SORT_TABS = [{ label: 'Par couleur' }, { label: 'Par valeur' }];
@@ -46,7 +46,7 @@ function store(key: string, on: boolean) {
   try { localStorage.setItem(key, on ? '1' : '0'); } catch { /* navigation privée */ }
 }
 
-type ActionKey = 'draw' | 'take' | 'buy' | 'cancel' | 'stage' | 'lay' | 'discard';
+type ActionKey = 'swap' | 'add' | 'draw' | 'take' | 'buy' | 'cancel' | 'stage' | 'lay' | 'discard';
 interface Action { key: ActionKey; label: string; enabled: boolean; run: () => void }
 
 /** Écran 2 · Table de jeu. */
@@ -66,7 +66,12 @@ export function Table({ net, room, game }: { net: NetState; room: RoomView; game
   const [allRounds, setAllRounds] = useState(false);
   const [notice, setNotice] = useState<string | null>(null);
   const [fullLog, setFullLog] = useState(false);
+  /** Échange de joker en cours : la combinaison touchée, puis le choix de la destination. */
+  const [swap, setSwap] = useState<{ from: string; picking: boolean } | null>(null);
   const narrow = useNarrow();
+  // Une autre carte choisie, ou la fin du tour, abandonne l'échange en cours.
+  const selectedKey = selected.join();
+  useEffect(() => setSwap(null), [selectedKey, drew]);
   // Annonce de la nouvelle manche, une fois, à l'arrivée sur la table.
   useEffect(() => {
     if (announced === game.roundIdx || game.roundIdx === 0) { announced = game.roundIdx; return; }
@@ -132,7 +137,7 @@ export function Table({ net, room, game }: { net: NetState; room: RoomView; game
     const l = fresh[fresh.length - 1];
     const t = l.text;
     const fx: Sfx | null = /a acheté/.test(t) ? 'buy'
-      : /a posé son objectif|a ajouté/.test(t) ? 'lay'
+      : /a posé son objectif|a ajouté|a échangé/.test(t) ? 'lay'
       : /a défaussé|ferme le jeu/.test(t) ? 'discard'
       : /pioche|a pioché|a pris le/.test(t) ? 'draw' : null;
     if (fx) play(fx, { soft: l.who !== room.you });
@@ -170,6 +175,9 @@ export function Table({ net, room, game }: { net: NetState; room: RoomView; game
   const canDiscard = drew && !!one && (!one.joker || onlyJokers);
   const canAdd = drew && me.laid && selected.length > 0;
   const canBuy = !!game.buyable;
+  const swapMeld = canAdd && one && swap ? game.melds.find((m) => m.id === swap.from) : undefined;
+  const swapTargets = swapMeld && one ? exchangeTargets(game, swapMeld, one.id) : [];
+  const swapFrom = swapTargets.length ? swapMeld! : null;
 
   function toggle(id: CardId) {
     setSelected((s) => (s.includes(id) ? s.filter((x) => x !== id) : s.concat(id)));
@@ -198,6 +206,19 @@ export function Table({ net, room, game }: { net: NetState; room: RoomView; game
   function addTo(meld: Meld) {
     send({ type: 'add', meldId: meld.id, cards: selected });
     setSelected([]);
+  }
+  function exchange(from: Meld, to: Meld) {
+    send({ type: 'exchange', meldId: from.id, card: selected[0], toMeldId: to.id });
+    setSelected([]);
+  }
+  function touchMeld(m: Meld) {
+    if (swapFrom && swap?.picking) { exchange(swapFrom, m); return; }
+    if (one && exchangeTargets(game, m, one.id).length) { setSwap({ from: m.id, picking: false }); return; }
+    if (one && addError(game, m, [one.id]) && withoutJoker(m, one.id)) {
+      notify({ variant: 'blue', title: 'Échange impossible', message: `Aucun${m.type === 'suite' ? 'e autre suite' : ' autre brelan'} ne peut recevoir ce joker.` });
+      return;
+    }
+    addTo(m);
   }
   function toggleSound() {
     setSound((s) => { setSoundOn(!s); if (!s) play('turn'); return !s; });
@@ -229,6 +250,12 @@ export function Table({ net, room, game }: { net: NetState; room: RoomView; game
   } else if (canDraw) {
     actions.push({ key: 'draw', label: 'Piocher', enabled: true, run: () => draw('deck') });
     if (top) actions.push({ key: 'take', label: `Prendre le ${card(top).short}`, enabled: canTake, run: () => draw('discard') });
+  } else if (swapFrom && one) {
+    if (!swap!.picking) {
+      actions.push({ key: 'swap', label: 'Échanger le joker', enabled: true, run: () => { if (swapTargets.length === 1) exchange(swapFrom, swapTargets[0]); else setSwap({ from: swapFrom.id, picking: true }); } });
+      actions.push({ key: 'add', label: `Ajouter le ${one.short}`, enabled: addError(game, swapFrom, [one.id]) === null, run: () => addTo(swapFrom) });
+    }
+    actions.push({ key: 'cancel', label: 'Annuler', enabled: true, run: () => setSwap(null) });
   } else if (drew) {
     if (!me.laid) {
       actions.push({ key: 'lay', label: 'Poser l’objectif', enabled: canLay, run: layObjective });
@@ -257,9 +284,16 @@ export function Table({ net, room, game }: { net: NetState; room: RoomView; game
       status = `Au tour de ${active.name}`;
       hint = askers.length ? `${askersText} ${askers.length > 1 ? 'veulent' : 'veut'} acheter le ${wantedCard}.` : 'Tu peux déjà préparer tes combinaisons en attendant ton tour.';
     }
+  } else if (swapFrom && one) {
+    const kind = swapFrom.type === 'suite' ? 'la suite' : 'le brelan';
+    const to = swapTargets[0];
+    status = swap!.picking ? `Choisis ${kind} qui reçoit le joker` : `Le ${one.short} peut prendre la place du joker`;
+    hint = swap!.picking ? 'Touche une des combinaisons entourées.'
+      : swapTargets.length > 1 ? `Tu choisiras ensuite ${kind} qui reçoit le joker.`
+      : `Le joker ira dans ${kind} ${to.cards.map((id) => card(id).short).join(' ')} (${nameOf(to.owner)}).`;
   } else if (one) {
     status = one.joker && !onlyJokers ? 'Un joker ne se défausse pas' : drew ? `Prêt à défausser le ${one.short}` : `${one.short} sélectionné`;
-    hint = drew ? 'La défausse termine ton tour. Sélectionne plusieurs cartes pour former une combinaison.' : 'Sélectionne d’autres cartes pour former une combinaison.';
+    hint = drew && me.laid ? 'Ou touche une combinaison de la table pour la compléter ou échanger son joker.' : drew ? 'La défausse termine ton tour. Sélectionne plusieurs cartes pour former une combinaison.' : 'Sélectionne d’autres cartes pour former une combinaison.';
   } else if (me.laid) {
     status = canAdd ? 'Touche une combinaison de la table pour y ajouter ta sélection' : drew ? 'Choisis la carte à défausser' : canDraw ? 'Pioche pour commencer' : 'Objectif posé';
     hint = drew ? 'Complète les combinaisons posées si tu peux, puis défausse une carte. Ta dernière carte fermera le jeu.' : 'Ton objectif est posé : complète les combinaisons de la table à ton tour.';
@@ -282,13 +316,14 @@ export function Table({ net, room, game }: { net: NetState; room: RoomView; game
   if (notice && !myTurn) { status = notice; hint = ''; }
 
   // Raccourcis : P piocher, Entrée action principale, Échap désélectionner.
-  const keyState = useRef({ canDraw, primary: keyPrimary, selected });
-  keyState.current = { canDraw, primary: keyPrimary, selected };
+  const keyState = useRef({ canDraw, primary: keyPrimary, selected, swapping: !!swapFrom });
+  keyState.current = { canDraw, primary: keyPrimary, selected, swapping: !!swapFrom };
   useEffect(() => {
     function onKey(e: KeyboardEvent) {
       const t = e.target instanceof Element ? e.target : null;
       if (e.metaKey || e.ctrlKey || e.altKey || (t && t.closest('input, textarea, select, [contenteditable="true"], [role="dialog"]'))) return;
       const s = keyState.current;
+      if (e.key === 'Escape' && s.swapping) { setSwap(null); return; }
       if (e.key === 'Escape' && s.selected.length) { setSelected([]); return; }
       if ((e.key === 'ArrowLeft' || e.key === 'ArrowRight') && t && t.closest('.hand')) {
         const cards = [...document.querySelectorAll<HTMLButtonElement>('.hand .pcard--hand')];
@@ -382,9 +417,11 @@ export function Table({ net, room, game }: { net: NetState; room: RoomView; game
                       {game.melds.map((m) => {
                         const owner = m.owner === room.you ? 'Toi' : (room.players.find((p) => p.id === m.owner)?.name ?? '?');
                         const inner = <><MiniRow ids={m.cards} /><span className="xs on-felt">{owner}</span></>;
-                        return canAdd
-                          ? <button key={m.id} type="button" className="meld" aria-label={`Ajouter ta sélection à la combinaison de ${owner}`} onClick={() => addTo(m)}>{inner}</button>
-                          : <div key={m.id} className="meld">{inner}</div>;
+                        const picking = !!swapFrom && swap!.picking;
+                        const from = swapFrom?.id === m.id;
+                        return canAdd && (!picking || swapTargets.includes(m))
+                          ? <button key={m.id} type="button" className={`meld${from ? ' is-from' : ''}`} aria-label={picking ? `Placer le joker dans la combinaison de ${owner} : ${m.cards.map((id) => card(id).aria).join(', ')}` : `Ajouter ta sélection à la combinaison de ${owner}`} onClick={() => touchMeld(m)}>{inner}</button>
+                          : <div key={m.id} className={`meld${from ? ' is-from' : ''}`}>{inner}</div>;
                       })}
                     </div>
                   </div>
@@ -451,7 +488,7 @@ export function Table({ net, room, game }: { net: NetState; room: RoomView; game
                   <div key={i} style={{ boxSizing: 'border-box', minHeight: 112, padding: 'var(--space-3) var(--space-4)', borderRadius: 'var(--radius-md)', display: 'flex', flexDirection: 'column', gap: 'var(--space-2)', ...(g ? { background: 'var(--bg-accent-subtle)' } : { border: '1.5px dashed var(--border-control)' }) }}>
                     <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'baseline', gap: 'var(--space-2)' }}>
                       <span className="label" style={{ fontSize: 14, color: 'var(--fg-1)' }}>{d.type === 'suite' ? 'Suite' : 'Brelan'}</span>
-                      <span className="xs" style={{ color: 'var(--fg-2)' }}>{d.joker ? '1 joker autorisé' : 'sans joker'}</span>
+                      {!me.laid && <span className="xs" style={{ color: 'var(--fg-2)' }}>{d.joker ? '1 joker autorisé' : 'sans joker'}</span>}
                     </div>
                     {g ? (
                       <>

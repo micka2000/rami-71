@@ -8,6 +8,17 @@ export interface Release {
 
 export const RELEASES: Release[] = [
   {
+    version: '0.8.0',
+    date: '21 déc. 2026',
+    title: 'L’échange de joker',
+    changes: [
+      'Objectif posé, à ton tour : ta vraie carte peut prendre la place d’un joker de la table. Choisis la carte, touche la combinaison, puis « Échanger le joker ».',
+      'Le joker va aussitôt dans une autre combinaison sans joker, du même type : brelan vers brelan, suite vers suite.',
+      'Une suite peut aller de l’as à l’as, soit 14 cartes. C’est la seule dont un joker peut sortir.',
+      'Les bots échangent aussi les jokers.',
+    ],
+  },
+  {
     version: '0.7.7',
     date: '21 déc. 2026',
     title: 'Une table plus lisible',

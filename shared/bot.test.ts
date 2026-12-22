@@ -42,3 +42,20 @@ describe('bot', () => {
     }
   });
 });
+
+describe('bot et échange de joker', () => {
+  it('échange un joker quand sa carte ne peut pas être ajoutée', () => {
+    const g = newGame(['a', 'b', 'c', 'd'].map((id) => ({ id, name: id })), { timer: false, now: 0, rng: seeded(1) });
+    const p = g.players[g.active];
+    Object.assign(p, { laid: true, hand: ['10S.0', '2D.0'] });
+    g.phase = 'play';
+    g.melds = [
+      { id: 'x', owner: p.id, type: 'brelan', cards: ['10H.0', '10C.0', '10D.0', 'JK.1'] },
+      { id: 'y', owner: p.id, type: 'brelan', cards: ['QS.0', 'QH.0', 'QC.0'] },
+    ];
+    botStep(g, p.id, 1);
+    expect(g.melds[0].cards).toContain('10S.0');
+    expect(g.melds[1].cards).toContain('JK.1');
+    expect(p.hand).toEqual([]);
+  });
+});
