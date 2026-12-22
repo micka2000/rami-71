@@ -3,7 +3,7 @@
   "version": "1.0.0",
   "private": true,
   "type": "module",
-  "description": "Rami 71 multijoueur en ligne (bêta), pair-à-pair, hébergé sur GitHub Pages",
+  "description": "Rami 71 multijoueur en ligne, pair-à-pair, hébergé sur GitHub Pages",
   "scripts": {
     "dev": "vite",
     "build": "tsc --noEmit && vite build",

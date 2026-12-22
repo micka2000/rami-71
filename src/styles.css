@@ -344,10 +344,18 @@ body { padding-left: var(--safe-l); padding-right: var(--safe-r); }
 
 /* Menu : un volet à droite, la table reste visible à gauche. */
 .flat-menu { position: absolute; inset: 0; z-index: var(--z-sticky); display: flex; justify-content: flex-end; }
-.flat-menu[hidden], .flat-menu [hidden] { display: none; }
+/* Ouvert ou replié, le menu glisse. Il répond dès la première image, et la table reprend les touches dès qu'on ferme. */
+.flat-menu { overflow: hidden; --menu-ms: 280ms; --menu-ease: cubic-bezier(0.3, 0.7, 0.2, 1); }
+.flat-menu[hidden] { visibility: hidden; pointer-events: none; transition: visibility 0s var(--menu-ms); }
+.flat-menu [hidden] { display: none; }
+.flat-menu__veil { transition: opacity var(--menu-ms) var(--menu-ease); }
+.flat-menu[hidden] .flat-menu__veil { opacity: 0; }
+.flat-menu__panel { transition: transform var(--menu-ms) var(--menu-ease); }
+.flat-menu[hidden] .flat-menu__panel { transform: translateX(100%); }
+.flat-menu__page { animation: flat-page-in 160ms var(--ease-out); }
+@keyframes flat-page-in { from { transform: translateY(6px); opacity: 0; } }
 .flat-menu__veil { flex: 1; min-width: 0; border: none; padding: 0; background: color-mix(in srgb, var(--felt-dim) 55%, transparent); cursor: pointer; }
-.flat-menu__panel { --fg-1: var(--color-white); --fg-2: var(--felt-soft); --fg-3: var(--felt-soft); flex: none; box-sizing: border-box; width: calc(460px + var(--safe-r)); max-width: 100%; padding: 0 var(--safe-r) env(safe-area-inset-bottom) 0; display: flex; background: var(--felt-dim); color: var(--fg-1); box-shadow: var(--shadow-lg); animation: flat-menu-in 120ms var(--ease-out); }
-@keyframes flat-menu-in { from { transform: translateX(40px); opacity: 0; } }
+.flat-menu__panel { --fg-1: var(--color-white); --fg-2: var(--felt-soft); --fg-3: var(--felt-soft); flex: none; box-sizing: border-box; width: calc(460px + var(--safe-r)); max-width: 100%; padding: 0 var(--safe-r) env(safe-area-inset-bottom) 0; display: flex; background: var(--felt-dim); color: var(--fg-1); box-shadow: var(--shadow-lg); }
 .flat-menu__panel :focus-visible { outline: 2px solid var(--color-olive); outline-offset: -2px; }
 .flat-menu__panel svg { width: 22px; height: 22px; flex: none; }
 .flat-menu__panel button { font-family: var(--font-label); color: inherit; cursor: pointer; }
@@ -463,7 +471,7 @@ body { padding-left: var(--safe-l); padding-right: var(--safe-r); }
   .flat__mine { max-height: 142px; }
   .flat__goal-empty { width: 76px; height: 58px; font-size: 13px; }
 }
-@media (prefers-reduced-motion: reduce) { .flat-menu__panel { animation: none; } }
+@media (prefers-reduced-motion: reduce) { .flat-menu, .flat-menu *, .tt--ronde { transition: none !important; } .flat-menu__page { animation: none; } }
 
 /* Gestes : bouton en haut, cinq choix, bulle près du siège de leur auteur. */
 .app-header.is-room { position: relative; z-index: 20; }
@@ -536,6 +544,8 @@ button, a, label, .switch-hit { touch-action: manipulation; }
 
 /* Mouvement des cartes : des copies volent au-dessus de la table, sous les fenêtres et le menu. */
 .motion { position: fixed; inset: 0; z-index: calc(var(--z-sticky) + 1); pointer-events: none; overflow: hidden; contain: strict; }
+/* Sur téléphone et en plein écran, le menu couvre la table : aucune carte ne vole par-dessus. */
+:root:has(.flat-menu:not(.flat-menu--dock):not([hidden])) .motion { visibility: hidden; }
 .motion__card { position: absolute; left: 0; top: 0; will-change: transform; }
 .motion__turn { position: absolute; inset: 0; transform-style: preserve-3d; }
 .motion__back { position: absolute; inset: 0; border-radius: 8px; border-width: 3px; transform: rotateY(180deg); backface-visibility: hidden; }
@@ -772,10 +782,13 @@ html:has(.lobby) { background: var(--felt); }
 .keys kbd { font-family: var(--font-label); font-size: 12px; font-weight: 600; padding: 1px 6px; border-radius: 4px; background: var(--felt); color: var(--color-white); }
 @media (pointer: coarse) { .keys, .tt .kbd-hint { display: none; } }
 
-.tt--ronde { --around: color-mix(in srgb, var(--felt-soft), var(--felt-tint)); --around-2: color-mix(in srgb, var(--felt-soft) 30%, white);
-  --mw: clamp(32px, min(7.2vh, 4.2vw), 72px); --pw: clamp(56px, min(13vh, 8.6vw), 150px); --hw: clamp(56px, min(12vh, 7.4vw), 140px); --gw: clamp(28px, min(5vh, 3.2vw), 50px);
-  overflow-y: auto; background: var(--around); color: var(--color-ink); }
-.tt--ronde .tt__game { min-height: 560px; gap: 10px 24px; padding: calc(8px + env(safe-area-inset-top)) max(14px, var(--safe-r)) max(14px, env(safe-area-inset-bottom)) max(14px, var(--safe-l)); grid-template: "bar bar" 44px "table table" minmax(0, 1fr) "goals side" minmax(96px, auto) "hand hand" auto / minmax(0, 1fr) minmax(0, 1fr); }
+/* Enregistrées pour s'animer : la table suit le menu image par image. */
+@property --dock { syntax: '<length>'; inherits: true; initial-value: 0px; }
+@property --dock-h { syntax: '<length>'; inherits: true; initial-value: 0px; }
+.tt--ronde { transition: --dock 280ms cubic-bezier(0.3, 0.7, 0.2, 1), --dock-h 280ms cubic-bezier(0.3, 0.7, 0.2, 1); --dock-w: clamp(272px, 30vw, 400px); --dock: 0px; --dock-h: 0px; --tw: calc(100vw - var(--dock)); --around: color-mix(in srgb, var(--felt-soft), var(--felt-tint)); --around-2: color-mix(in srgb, var(--felt-soft) 30%, white);
+  --mw: clamp(32px, min(7.2vh, var(--tw) * 0.042), 72px); --pw: clamp(56px, min(13vh, var(--tw) * 0.086), 150px); --hw: clamp(56px, min(12vh, var(--tw) * 0.074), 140px); --gw: clamp(28px, min(5vh, var(--tw) * 0.032), 50px);
+  display: flex; align-items: flex-start; overflow-y: auto; background: var(--around); color: var(--color-ink); }
+.tt--ronde .tt__game { flex: 1; min-width: 0; min-height: 560px; gap: 10px 24px; padding: calc(8px + env(safe-area-inset-top)) max(14px, var(--safe-r)) max(14px, env(safe-area-inset-bottom)) max(14px, var(--safe-l)); grid-template: "bar bar" 44px "table table" minmax(0, 1fr) "goals side" minmax(96px, auto) "hand hand" auto / minmax(0, 1fr) minmax(0, 1fr); }
 .tt--ronde .tt__rim { display: flex; padding: 10px; border-radius: 999px; background: var(--color-ink-90); box-shadow: 0 8px 22px rgba(0, 0, 0, 0.22); }
 .tt__felt { flex: 1; }
 .tt--ronde .tt__felt { position: relative; box-sizing: border-box; border-radius: 999px; background: var(--felt); color: var(--color-white); display: grid; grid-template: "l t r" minmax(40px, auto) "l c r" minmax(calc(var(--pw) * 1.44 + 28px), 1fr) / minmax(0, 1fr) minmax(0, 1.5fr) minmax(0, 1fr); gap: 6px 14px; padding: 18px 44px 12px; }
@@ -802,9 +815,17 @@ html:has(.lobby) { background: var(--felt); }
 .tt--ronde .flat__side .mb-btn--outlined { background: var(--color-white); border-color: var(--felt); }
 .tt--ronde .timer:not(.is-low) { background: var(--around-2); color: var(--color-ink); }
 .tt--ronde .tt__felt :focus-visible { outline-color: var(--color-olive); }
+/* Menu ouvert : la table se décale et se resserre à côté, on continue de jouer. */
+.tt--ronde.is-docked { --dock: var(--dock-w); }
+.tt--ronde .flat-menu--dock { position: sticky; top: 0; inset-inline: auto; flex: none; width: var(--dock); height: 100%; }
+.tt--ronde .flat-menu--dock { justify-content: flex-start; }
+.tt--ronde .flat-menu--dock .flat-menu__panel { width: var(--dock-w); max-width: none; transform: none; box-shadow: none; }
+.tt--ronde .flat-menu--dock .flat-menu__rail { width: 68px; }
+.tt--ronde.is-docked .tt__felt { padding-inline: 30px; }
+@media (max-width: 860px) { .tt--ronde.is-docked .flat__seat .mb-avatar { display: none; } }
 /* Tablette droite : la largeur commande, la table est plus haute que large. */
 @media (min-width: 721px) and (orientation: portrait) {
-  .tt--ronde { --mw: clamp(40px, 6.2vw, 72px); --pw: clamp(80px, min(14vw, 11vh), 150px); --hw: clamp(70px, 11.7vw, 130px); --gw: clamp(38px, 5.4vw, 60px); }
+  .tt--ronde { --mw: clamp(40px, var(--tw) * 0.062, 72px); --pw: clamp(80px, min(var(--tw) * 0.14, 11vh), 150px); --hw: clamp(70px, var(--tw) * 0.117, 130px); --gw: clamp(38px, var(--tw) * 0.054, 60px); }
   .tt--ronde .tt__game { row-gap: 14px; grid-template: "bar" 44px "table" minmax(0, 1fr) "goals" auto "side" minmax(96px, auto) "hand" auto / minmax(0, 1fr); }
   .tt--ronde .tt__rim { border-radius: 240px; }
   .tt--ronde .tt__felt { border-radius: 230px; padding: 32px 30px 26px; grid-template-columns: repeat(3, minmax(0, 1fr)); }
@@ -814,6 +835,16 @@ html:has(.lobby) { background: var(--felt); }
   .tt--ronde .flat__side { align-items: center; }
   .tt--ronde .flat__say { text-align: center; }
   .tt--ronde .flat__buttons { justify-content: center; }
+  /* Le menu passe sous la table : à côté, il ne laisserait pas assez de largeur aux cartes. */
+  .tt--ronde { --dock-full: clamp(250px, 27vh, 340px); flex-direction: column; align-items: stretch; }
+  .tt--ronde .tt__game { flex: 1 0 auto; height: calc(100% - var(--dock-h)); }
+  .tt--ronde.is-docked { --dock: 0px; --dock-h: var(--dock-full); --pw: clamp(64px, min(var(--tw) * 0.12, 8.6vh), 120px); --hw: clamp(66px, var(--tw) * 0.104, 120px); --gw: clamp(34px, var(--tw) * 0.046, 52px); }
+  .tt--ronde.is-docked .tt__game { row-gap: 8px; }
+  .tt--ronde.is-docked .tt__felt { padding-block: 18px 14px; }
+  .tt--ronde.is-docked .tt__felt, .tt--ronde.is-docked .tt__felt::before, .tt--ronde.is-docked .tt__rim { border-radius: 999px; }
+  .tt--ronde .flat-menu--dock { top: auto; bottom: 0; width: 100%; height: var(--dock-h); }
+  .tt--ronde .flat-menu--dock .flat-menu__panel { width: 100%; height: var(--dock-full); }
+  .tt--ronde .flat-menu--dock .flat-menu__rail { width: 84px; }
 }
 
 .tt--droit { --around: var(--felt); --around-2: var(--felt-dim);
@@ -849,3 +880,8 @@ html:has(.lobby) { background: var(--felt); }
 .tt--droit .flat__buttons { margin-top: auto; }
 .tt--droit .flat__buttons .mb-btn:not(.mb-btn--icon) { flex: 1 1 auto; padding: 0 12px; }
 .tt--droit .flat__side .mb-btn--outlined { background: var(--color-white); border-color: var(--color-white); }
+/* Palette des gestes : calée sur le bord de l'écran, elle ne sort jamais à gauche. */
+.tt__bar { position: relative; }
+.tt__bar .gestures { position: static; }
+.tt__bar .gestures__pal, .tt__bar .gestures > .gesture { right: 0; }
+.tt--droit .gestures__pal { grid-template-columns: repeat(3, 92px); }

@@ -36,8 +36,8 @@ export class CardMotion extends Component<Props> {
     return { x: (b.left + b.width / 2) / z, y: (b.top + b.height / 2) / z, w: el.offsetWidth, r: Math.atan2(m.b, m.a) * 180 / Math.PI };
   };
   private find = (q: string) => this.layer.current?.parentElement?.querySelector<HTMLElement>(q) ?? null;
-  private meldCard = (id: CardId) => this.find(`.meld [data-card="${id}"]`);
-  private handCard = (id: CardId) => this.find(`.hand-cards [data-card="${id}"]`);
+  private meldCard = (id: CardId) => this.find(`.meld [data-card="${CSS.escape(id)}"]`);
+  private handCard = (id: CardId) => this.find(`.hand-cards [data-card="${CSS.escape(id)}"]`);
 
   getSnapshotBeforeUpdate(prev: Props): Before | null {
     const a = prev.game, b = this.props.game;
@@ -60,7 +60,7 @@ export class CardMotion extends Component<Props> {
     const lines = played(old, game);
     const by = (re: RegExp) => lines.find((l) => l.who && re.test(l.text))?.who;
     const seat = (id: string | undefined): Spot | null => {
-      const el = id === you ? this.find('.hand-cards') : id ? this.find(`[data-seat="${id}"]`) : null;
+      const el = id === you ? this.find('.hand-cards') : id ? this.find(`[data-seat="${CSS.escape(id)}"]`) : null;
       return el && { ...this.spot(el), w: id === you ? from.deck!.w : from.deck!.w * 0.35, r: 0 };
     };
 

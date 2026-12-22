@@ -14,6 +14,7 @@ export const RELEASES: Release[] = [
     changes: [
       'Un nouvel accueil : le jeu distribue les cartes pendant que tu t’installes.',
       'En fenêtre sur ordinateur et sur tablette : une nouvelle table ronde, adaptée à la taille de l’écran, avec les combinaisons à côté de chaque joueur.',
+      'En fenêtre, le menu s’ouvre à côté de la table : elle se décale, et tu continues de jouer avec les scores ou les messages sous les yeux.',
       'Téléphone droit : une ligne par joueur, ta main sur deux rangées et les boutons sous le pouce. Plus rien ne défile.',
       'Les cartes bougent : piocher, prendre, acheter, défausser et poser se voient à toute la table.',
       'Sur téléphone, un bouton pour ajouter Rami 71 à ton écran d’accueil. Sur iPhone, une animation montre les étapes.',

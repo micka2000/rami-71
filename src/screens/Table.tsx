@@ -75,6 +75,9 @@ function store(key: string, on: boolean) {
 type ActionKey = 'stop' | 'go' | 'low' | 'high' | 'swap' | 'add' | 'draw' | 'take' | 'buy' | 'cancel' | 'stage' | 'lay' | 'discard' | 'skip';
 interface Action { key: ActionKey; label: string; enabled: boolean; run: () => void }
 
+/** Le menu rangé à côté de la table : gardé quand l'écran des scores s'intercale entre deux manches. */
+let dockOpen = false;
+
 /** Écran 2 · Table de jeu. */
 export function Table({ net, room, game }: { net: NetState; room: RoomView; game: GameView }) {
   const round = ROUNDS[game.roundIdx];
@@ -102,7 +105,10 @@ export function Table({ net, room, game }: { net: NetState; room: RoomView; game
   const upright = narrow && !flat;
   useEffect(() => (flat || upright ? barsFollowFelt() : undefined), [flat, upright]);
   const zoom = useFlatZoom();
-  const [menu, setMenu] = useState(false);
+  // En fenêtre, le menu reste ouvert à côté de la table, d'une manche à l'autre.
+  const dock = !flat && !upright;
+  const [menu, setMenuOpen] = useState(dock && dockOpen);
+  function setMenu(on: boolean) { if (dock) dockOpen = on; setMenuOpen(on); }
   const [tab, setTab] = useState(0);
   // Gardé ici : tourner le téléphone change de vue sans perdre le message commencé.
   const [draft, setDraft] = useState('');
@@ -390,8 +396,8 @@ export function Table({ net, room, game }: { net: NetState; room: RoomView; game
   }
 
   // Raccourcis : P piocher, Entrée action principale, Échap désélectionner.
-  const keyState = useRef({ canDraw, primary: keyPrimary, selected, swapping: !!swapFrom || choosing, menu });
-  keyState.current = { canDraw, primary: keyPrimary, selected, swapping: !!swapFrom || choosing, menu };
+  const keyState = useRef({ canDraw, primary: keyPrimary, selected, swapping: !!swapFrom || choosing, menu: menu && !dock });
+  keyState.current = { canDraw, primary: keyPrimary, selected, swapping: !!swapFrom || choosing, menu: menu && !dock };
   useEffect(() => {
     function onKey(e: KeyboardEvent) {
       const t = e.target instanceof Element ? e.target : null;
@@ -495,10 +501,9 @@ export function Table({ net, room, game }: { net: NetState; room: RoomView; game
     buy: `${askers.length ? 'Me joindre' : `Acheter ${buyCard}`} (+2 cartes)`, swap: 'Déplacer le joker', add: one ? `Ajouter ${one.short}` : 'Ajouter',
   };
   const label = (a: Action) => (a.key === 'cancel' && requested ? 'Renoncer' : FLAT_LABELS[a.key] ?? a.label);
-  const ronde = !flat && !upright;
   const menuBtn = (
     <span className="flat__menu-btn">
-      <IconButton icon={<MenuIcon />} label={unread ? `Menu, ${plural(unread, 'nouveau message', 'nouveaux messages')}` : 'Menu'} variant="text" color="ink" aria-expanded={menu} onClick={openMenu} />
+      <IconButton icon={<MenuIcon />} label={unread ? `Menu, ${plural(unread, 'nouveau message', 'nouveaux messages')}` : 'Menu'} variant="text" color="ink" aria-expanded={menu} onClick={() => (menu ? setMenu(false) : openMenu())} />
       {unread > 0 && <span className="flat__dot" aria-hidden="true" />}
     </span>
   );
@@ -514,7 +519,7 @@ export function Table({ net, room, game }: { net: NetState; room: RoomView; game
       <div className="flat__buttons">
         {!me.laid && selected.length > 0 && !drew && canStage && !choosing && !vote && <OutlinedButton onClick={() => stage()}>Valider</OutlinedButton>}
         {shown.map((a) => a === primary
-          ? <FilledButton key={a.key} color={flat || upright ? 'olive' : undefined} onClick={a.run}>{label(a)}{ronde && (a.key === 'draw' ? <kbd className="kbd-hint">P</kbd> : a === keyPrimary ? <kbd className="kbd-hint">Entrée</kbd> : null)}</FilledButton>
+          ? <FilledButton key={a.key} color={flat || upright ? 'olive' : undefined} onClick={a.run}>{label(a)}{dock && (a.key === 'draw' ? <kbd className="kbd-hint">P</kbd> : a === keyPrimary ? <kbd className="kbd-hint">Entrée</kbd> : null)}</FilledButton>
           : a.key === 'cancel' && !requested
             ? <IconButton key={a.key} icon="close" label={a.label} variant="outlined" onClick={a.run} />
             : <OutlinedButton key={a.key} onClick={a.run}>{label(a)}</OutlinedButton>)}
@@ -524,7 +529,7 @@ export function Table({ net, room, game }: { net: NetState; room: RoomView; game
   const menuEl = (
     <Header net={net} context={`Manche ${game.roundIdx + 1} / ${ROUNDS.length}`} alert={vote ? 'Vote en cours' : myTurn ? 'À toi de jouer' : canBuy ? `Achat possible : le ${buyCard}` : null}
       menu={({ tools, leave, modals }) => (
-        <FlatMenu open={menu} onClose={() => setMenu(false)} tab={tab} onTab={setTab} unread={unread} alert={announce} leave={leave} modals={modals}
+        <FlatMenu dock={dock} open={menu} onClose={() => setMenu(false)} tab={tab} onTab={setTab} unread={unread} alert={dock ? '' : announce} leave={leave} modals={modals}
           panels={[
             <MenuScores game={game} you={room.you} hand={pts} buys={buysLeft} />,
             <MenuLog game={game} you={room.you} clock={clock} />,
@@ -536,7 +541,7 @@ export function Table({ net, room, game }: { net: NetState; room: RoomView; game
                 {tools}
               </div>
               <FeltPicker />
-              {ronde && <p className="keys"><kbd>P</kbd> piocher · <kbd>Entrée</kbd> action principale · <kbd>Échap</kbd> désélectionner · double-clic sur une carte choisie pour la défausser</p>}
+              {dock && <p className="keys"><kbd>P</kbd> piocher · <kbd>Entrée</kbd> action principale · <kbd>Échap</kbd> désélectionner · double-clic sur une carte choisie pour la défausser</p>}
               <div className="label menu-settings__room">Salle {room.code}{connection(net)}</div>
             </div>,
           ]} />
@@ -605,9 +610,9 @@ export function Table({ net, room, game }: { net: NetState; room: RoomView; game
   // Le même contenu, placé par styles.css ; rien ne défile.
   const rows = upright && handIds.length > 7 ? [handIds.slice(0, Math.ceil(handIds.length / 2)), handIds.slice(Math.ceil(handIds.length / 2))] : [handIds];
   return (
-    <div className={`tt ${upright ? 'tt--droit' : 'tt--ronde'}`}>
+    <div className={`tt ${upright ? 'tt--droit' : 'tt--ronde'}${dock && menu ? ' is-docked' : ''}`}>
       <CardMotion game={game} you={room.you} zoom={1} />
-      <div className="tt__game" {...(menu ? { inert: '' } : {})}>
+      <div className="tt__game" {...(menu && !dock ? { inert: '' } : {})}>
         <div className="mb-visually-hidden" aria-live="polite">{announce}</div>
         {gestureLive}
         <div className="mb-visually-hidden" aria-live="polite">{order.moved}</div>
@@ -615,7 +620,7 @@ export function Table({ net, room, game }: { net: NetState; room: RoomView; game
         <div className="tt__bar">
           <h1>Manche {game.roundIdx + 1} sur {ROUNDS.length} <small>{round.goal}</small></h1>
           {gestureBtn}
-          {ronde && fs.kind === 'native' && <IconButton icon={<FullscreenIcon on={fs.on} />} label={fs.label} variant="text" color="ink" onClick={fs.toggle} />}
+          {dock && fs.kind === 'native' && <IconButton icon={<FullscreenIcon on={fs.on} />} label={fs.label} variant="text" color="ink" onClick={fs.toggle} />}
           {menuBtn}
         </div>
 

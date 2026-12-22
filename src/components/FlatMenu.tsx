@@ -13,20 +13,21 @@ const TABS = [
 export const CHAT_TAB = 2;
 
 /**
- * Menu du téléphone couché, aux couleurs du tapis : onglets à la verticale, contenu à côté.
+ * Menu de la table, aux couleurs du tapis : onglets à la verticale, contenu à côté.
+ * Sur téléphone et en plein écran il passe par-dessus la table ; en fenêtre (`dock`) il se range à côté et on continue de jouer.
  * Il reste monté une fois fermé, pour garder un message commencé.
  */
-export function FlatMenu({ open, onClose, tab, onTab, unread, alert, panels, leave, modals }: {
-  open: boolean; onClose: () => void; tab: number; onTab: (i: number) => void; unread: number; alert: string; panels: ReactNode[];
+export function FlatMenu({ dock, open, onClose, tab, onTab, unread, alert, panels, leave, modals }: {
+  dock: boolean; open: boolean; onClose: () => void; tab: number; onTab: (i: number) => void; unread: number; alert: string; panels: ReactNode[];
   /** « Quitter », visible depuis tous les onglets. */ leave: ReactNode; modals: ReactNode;
 }) {
   const box = useRef<HTMLDivElement>(null);
   const close = useRef(onClose);
   close.current = onClose;
   useEffect(() => {
-    if (!open) return;
+    if (!open || dock) return;
     const before = document.activeElement as HTMLElement | null;
-    box.current?.querySelector<HTMLElement>('.flat-menu__close')?.focus();
+    box.current?.querySelector<HTMLElement>('.flat-menu__close')?.focus({ preventScroll: true });
     const onKey = (e: globalThis.KeyboardEvent) => {
       // Une fenêtre ouverte par-dessus (règles, quitter) se ferme d'abord.
       if (e.key === 'Escape' && !box.current?.querySelector('.mb-modal')) close.current();
@@ -34,7 +35,7 @@ export function FlatMenu({ open, onClose, tab, onTab, unread, alert, panels, lea
     // En phase de capture : on regarde avant que la fenêtre du dessus ne se ferme.
     window.addEventListener('keydown', onKey, true);
     return () => { window.removeEventListener('keydown', onKey, true); before?.focus?.(); };
-  }, [open]);
+  }, [open, dock]);
   function onArrow(e: KeyboardEvent) {
     const step = e.key === 'ArrowDown' ? 1 : e.key === 'ArrowUp' ? -1 : 0;
     if (!step) return;
@@ -44,8 +45,8 @@ export function FlatMenu({ open, onClose, tab, onTab, unread, alert, panels, lea
     box.current?.querySelectorAll<HTMLElement>('[role="tab"]')[next]?.focus();
   }
   return (
-    <div ref={box} role="dialog" aria-modal="true" aria-label="Menu de la partie" className="flat-menu" hidden={!open}>
-      <button type="button" className="flat-menu__veil" tabIndex={-1} aria-label="Fermer le menu et revenir à la table" onClick={onClose} />
+    <div ref={box} {...(dock ? { role: 'complementary' } : { role: 'dialog', 'aria-modal': true })} aria-label="Menu de la partie" className={`flat-menu${dock ? ' flat-menu--dock' : ''}`} hidden={!open}>
+      {!dock && <button type="button" className="flat-menu__veil" tabIndex={-1} aria-label="Fermer le menu et revenir à la table" onClick={onClose} />}
       <div className="flat-menu__panel">
         <div className="flat-menu__rail">
           <button type="button" className="flat-menu__close" aria-label="Fermer le menu" onClick={onClose}>{Icon.close}</button>
