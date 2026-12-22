@@ -236,3 +236,43 @@ describe('échange de joker par le réseau', () => {
     expect(me.room!.game!.hand).toEqual(['2D.0']);
   });
 });
+
+describe('prénoms identiques', () => {
+  it('le deuxième reçoit un numéro, gardé après un retour, retiré s’il change de prénom', () => {
+    const lobby = new Lobby();
+    const enter = (secret: string, name: string, code?: string) => {
+      const c = client();
+      lobby.handle(c, { type: 'hello', secret, name });
+      lobby.handle(c, code ? { type: 'join', code } : { type: 'create' });
+      return c;
+    };
+    const host = enter('a', 'Ana');
+    const code = host.room!.code;
+    const two = enter('b', 'ana', code);
+    enter('c', 'Aná', code);
+    const names = () => host.room!.players.map((p) => p.name);
+    expect(names()).toEqual(['Ana', 'ana 2', 'Aná 3']);
+
+    lobby.disconnect(two);
+    const back = client();
+    lobby.handle(back, { type: 'hello', secret: 'b', name: 'ana' });
+    expect(names()).toEqual(['Ana', 'ana 2', 'Aná 3']);
+    lobby.handle(back, { type: 'setName', name: 'Bob' });
+    expect(names()).toEqual(['Ana', 'Bob', 'Aná 3']);
+  });
+
+  it('un prénom très long garde son numéro, et un bot compte aussi', () => {
+    const lobby = new Lobby();
+    const host = client();
+    lobby.handle(host, { type: 'hello', secret: 'a', name: 'x'.repeat(24) });
+    lobby.handle(host, { type: 'create' });
+    const b = client();
+    lobby.handle(b, { type: 'hello', secret: 'b', name: 'x'.repeat(24) });
+    lobby.handle(b, { type: 'join', code: host.room!.code });
+    expect(host.room!.players[1].name).toBe(`${'x'.repeat(21)} 2`);
+    lobby.handle(host, { type: 'addBot' });
+    const bot = host.room!.players[2].name;
+    lobby.handle(b, { type: 'setName', name: bot });
+    expect(host.room!.players[1].name).toBe(`${bot} 2`);
+  });
+});

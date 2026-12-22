@@ -67,6 +67,15 @@ function cleanName(raw: unknown): string {
   return s || 'Joueur';
 }
 
+/** Prénom affiché dans la salle : « Ana 2 » si une autre personne s'appelle déjà Ana. */
+function freeName(room: Room, id: string, name: string): string {
+  const key = (n: string) => n.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
+  const taken = new Set(room.members.filter((m) => m.id !== id).map((m) => key(m.name)));
+  let free = name;
+  for (let n = 2; taken.has(key(free)); n++) free = `${name.slice(0, NAME_MAX - 3).trimEnd()} ${n}`;
+  return free;
+}
+
 export class Lobby {
   private rooms = new Map<string, Room>();
   /** secret du client → session (l'identifiant public n'est jamais le secret). */
@@ -113,7 +122,8 @@ export class Lobby {
     const m = room?.members.find((x) => x.id === s!.id);
     if (room && m) {
       m.clients.add(client);
-      m.name = s.name;
+      // En partie, le prénom reste celui de la table.
+      if (!room.game) m.name = freeName(room, s.id, s.name);
       room.emptySince = null;
       this.broadcast(room);
     } else {
@@ -183,7 +193,7 @@ export class Lobby {
       const room = s.room ? this.rooms.get(s.room) : undefined;
       const m = room?.members.find((x) => x.id === s.id);
       if (room && m && !room.game) {
-        m.name = s.name;
+        m.name = freeName(room, s.id, s.name);
         this.broadcast(room);
       }
       return;
@@ -374,7 +384,7 @@ export class Lobby {
 
   private enter(room: Room, s: Session, client: Client) {
     s.room = room.code;
-    room.members.push({ id: s.id, name: s.name, ready: false, latency: null, clients: new Set([client]) });
+    room.members.push({ id: s.id, name: freeName(room, s.id, s.name), ready: false, latency: null, clients: new Set([client]) });
     // Les autres onglets de la même session suivent aussi.
     for (const [c, sec] of this.clientSecret) if (this.sessions.get(sec) === s) room.members[room.members.length - 1].clients.add(c);
     this.broadcast(room);

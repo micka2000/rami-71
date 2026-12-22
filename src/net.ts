@@ -8,7 +8,7 @@ import { Lobby, type Client } from '../shared/lobby';
 import { GESTURES, type ClientMsg, type Gesture, type RoomView, type ServerMsg } from '../shared/protocol';
 import { clockSync } from '../shared/clock';
 import { play } from './sound';
-import { endRoundNow, type Game } from '../shared/game';
+import { endRoundNow, FREE_RESHUFFLES, type Game } from '../shared/game';
 import { loadHostKey, newHostKey, newNonce, verifyHost, type HostKey } from '../shared/hostauth';
 
 export interface Notice {
@@ -598,7 +598,7 @@ if (import.meta.env.DEV) {
       const g = room?.game;
       if (!l || !room || !g) return 'pas de partie';
       g.discard = g.deck.splice(0).concat(g.discard);
-      Object.assign(g, { active: 0, phase: 'draw', reshuffles: 2, buyable: null });
+      Object.assign(g, { active: 0, phase: 'draw', reshuffles: FREE_RESHUFFLES, buyable: null });
       l.broadcast(room);
       return g.discard.length;
     },

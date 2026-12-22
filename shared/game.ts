@@ -9,8 +9,8 @@ import {
 
 export const BUYS_PER_ROUND = 3;
 export const TURN_SECONDS = 45;
-/** La défausse refait le paquet deux fois ; ensuite, les joueurs votent. */
-export const FREE_RESHUFFLES = 2;
+/** La défausse refait le paquet une fois ; quand il se vide de nouveau, les joueurs votent. */
+export const FREE_RESHUFFLES = 1;
 export const VOTE_MS = 30000;
 const LOG_MAX = 40;
 
@@ -180,7 +180,7 @@ function reshuffle(g: Game, rng: Rng) {
 function takeFromDeck(g: Game, now: number, rng: Rng): CardId | null {
   if (!g.deck.length && g.discard.length > 1 && (g.reshuffles ?? 0) < FREE_RESHUFFLES) {
     reshuffle(g, rng);
-    log(g, now, `Paquet vide : la défausse est remélangée (${g.reshuffles} sur ${FREE_RESHUFFLES})`);
+    log(g, now, `Paquet vide : la défausse est remélangée`);
   }
   return g.deck.pop() ?? null;
 }

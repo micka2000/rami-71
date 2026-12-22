@@ -122,11 +122,11 @@ Règle validée par Mamoun le 21 décembre 2026.
   posant ou complétant avec ses dernières cartes, sans avoir besoin de défausser.
 - **Plus personne ne peut finir** : la manche s'arrête toute seule, sans gagnant. Le jeu ne le fait que s'il en est
   certain ; dans le doute, on continue.
-- **Paquet vide** : la défausse est remélangée, **deux fois au plus** par manche. Quand le paquet se vide encore,
+- **Paquet vide** : la défausse est remélangée **une seule fois** par manche. Quand le paquet se vide une deuxième fois,
   les joueurs **votent** : arrêter et compter les points, ou continuer (la défausse est remélangée, et on revote
   au paquet vide suivant). La majorité l'emporte, une égalité arrête la manche. Les bots ne votent pas. Après 30 s,
   ceux qui n'ont pas répondu ne comptent pas ; si personne n'a voté, on arrête.
-  Règle de Mamoun ; le détail du vote a été choisi le 22 décembre 2026.
+  Règle de Mamoun, confirmée le 22 décembre 2026 ; le détail du vote a été choisi le même jour.
 - Chaque joueur compte les cartes qui lui restent en main :
 
 | Cartes | Points |

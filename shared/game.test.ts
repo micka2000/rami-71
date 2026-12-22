@@ -337,11 +337,11 @@ describe('fin de manche sans gagnant', () => {
     g.reshuffles = reshuffles;
     return { g, p: g.players[g.active] };
   }
-  it('remélange deux fois, puis fait voter ; la partie attend', () => {
-    const { g, p } = empty(3, 1);
+  it('remélange une seule fois, puis fait voter ; la partie attend', () => {
+    const { g, p } = empty(3, 0);
     draw(g, p.id, 'deck', 1);
-    expect([g.reshuffles, g.vote, g.phase]).toEqual([2, null, 'play']);
-    const e = empty(3, 2);
+    expect([g.reshuffles, g.vote, g.phase]).toEqual([1, null, 'play']);
+    const e = empty(3, 1);
     draw(e.g, e.p.id, 'deck', 1);
     expect(e.g.vote).toEqual({ endsAt: 1 + VOTE_MS, votes: {} });
     expect(e.g.turnEndsAt).toBeNull();
@@ -349,7 +349,7 @@ describe('fin de manche sans gagnant', () => {
     expect(expireTurn(e.g, 1e9)).toBe(false);
   });
   it('majorité pour continuer : remélange, et on revote au paquet vide suivant', () => {
-    const { g, p } = empty(3, 2);
+    const { g, p } = empty(3, 1);
     draw(g, p.id, 'deck', 1);
     castVote(g, 'a', false, 2);
     castVote(g, 'b', true, 2);
@@ -363,23 +363,23 @@ describe('fin de manche sans gagnant', () => {
     expect(g.vote).not.toBeNull();
   });
   it('égalité, aucun vote ou aucun vrai joueur : la manche s’arrête et chacun compte', () => {
-    const a = empty(2, 2);
+    const a = empty(2, 1);
     draw(a.g, a.p.id, 'deck', 1);
     castVote(a.g, 'a', false, 2);
     castVote(a.g, 'b', true, 2);
     expect([a.g.status, a.g.endReason, a.g.roundWinner]).toEqual(['roundOver', 'vote', null]);
     expect(a.g.players.every((p) => p.scores.length === 1 && p.scores[0] > 0)).toBe(true);
-    const b = empty(2, 2);
+    const b = empty(2, 1);
     draw(b.g, b.p.id, 'deck', 1);
     expect(expireVote(b.g, VOTE_MS)).toBe(false);
     expect(expireVote(b.g, 1 + VOTE_MS)).toBe(true);
     expect(b.g.status).toBe('roundOver');
-    const c = empty(0, 2);
+    const c = empty(0, 1);
     draw(c.g, c.p.id, 'deck', 1);
     expect(c.g.status).toBe('roundOver');
   });
   it('sans réponse après 30 s, seuls les votes reçus comptent', () => {
-    const { g, p } = empty(4, 2);
+    const { g, p } = empty(4, 1);
     draw(g, p.id, 'deck', 1);
     castVote(g, 'a', false, 2);
     expireVote(g, 1 + VOTE_MS);
