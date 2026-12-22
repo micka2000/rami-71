@@ -8,6 +8,12 @@ export interface Release {
 
 export const RELEASES: Release[] = [
   {
+    version: '0.15.2',
+    date: '22 déc. 2026',
+    title: 'Toujours la dernière version',
+    changes: ['Ouvert depuis l’écran d’accueil du téléphone, le jeu passe tout seul à la dernière version, jamais pendant une partie.'],
+  },
+  {
     version: '0.15.1',
     date: '22 déc. 2026',
     title: 'Des salles mieux protégées',

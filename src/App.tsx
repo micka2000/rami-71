@@ -1,6 +1,7 @@
 import { useCallback } from 'react';
 import { Toast } from './ds';
 import { clearNotice, useNet } from './net';
+import { useLatestVersion } from './update';
 import { Home } from './screens/Home';
 import { Table } from './screens/Table';
 import { Results } from './screens/Results';
@@ -15,6 +16,7 @@ export function App() {
   const net = useNet();
   const room = net.room;
   const game = room?.game;
+  useLatestVersion(net.role === 'idle');
 
   let screen;
   if (!room || !game) screen = <Home net={net} />;
