@@ -8,6 +8,12 @@ export interface Release {
 
 export const RELEASES: Release[] = [
   {
+    version: '1.0.1',
+    date: '22 déc. 2026',
+    title: 'Plein écran sur toutes les tablettes',
+    changes: ['Le bouton plein écran apparaît aussi sur les tablettes où le navigateur ne sait pas masquer ses barres : la table passe en grand quand même.'],
+  },
+  {
     version: '1.0.0',
     date: '22 déc. 2026',
     title: 'Rami 71, première version officielle',

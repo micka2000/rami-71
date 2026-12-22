@@ -620,7 +620,7 @@ export function Table({ net, room, game }: { net: NetState; room: RoomView; game
         <div className="tt__bar">
           <h1>Manche {game.roundIdx + 1} sur {ROUNDS.length} <small>{round.goal}</small></h1>
           {gestureBtn}
-          {dock && fs.kind === 'native' && <IconButton icon={<FullscreenIcon on={fs.on} />} label={fs.label} variant="text" color="ink" onClick={fs.toggle} />}
+          {dock && fs.kind && <IconButton icon={<FullscreenIcon on={fs.on} />} label={fs.label} variant="text" color="ink" onClick={fs.toggle} />}
           {menuBtn}
         </div>
 
