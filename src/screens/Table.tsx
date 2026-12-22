@@ -844,7 +844,7 @@ function Move({ move }: { move: { at: number; text: string } | null }) {
 
 function seatInfo(room: RoomView, p: PlayerView) {
   const lp = room.players.find((x) => x.id === p.id);
-  const meta = <>{plural(p.count, 'carte')} · {p.laid ? 'plus d’achat' : <>{plural(p.achats, 'achat')}<span className="seat__long"> restant{p.achats > 1 ? 's' : ''}</span></>}{lp && !lp.connected && ' · déconnecté'}</>;
+  const meta = <>{plural(p.count, 'carte')} · <span style={{ whiteSpace: 'nowrap' }}>{p.laid ? 'plus d’achat' : <>{plural(p.achats, 'achat')}<span className="seat__long"> restant{p.achats > 1 ? 's' : ''}</span></>}</span>{lp && !lp.connected && ' · déconnecté'}</>;
   const status: ReactNode = p.laid
     ? <><span className="seat__long">Objectif posé</span><span className="seat__short">Posé</span></>
     : <><span className="seat__long">Pas encore posé</span><span className="seat__short">Pas posé</span></>;
