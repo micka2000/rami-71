@@ -19,11 +19,11 @@ export function Deal() {
 
   useEffect(() => {
     const el = box.current!;
-    let first = true;
+    let width = 0;
     const seen = new ResizeObserver(() => {
-      // Le clavier du téléphone réduit l'écran : on ne redistribue pas pendant la saisie.
-      if (!first && document.activeElement instanceof HTMLInputElement) return;
-      first = false;
+      // Le clavier du téléphone réduit la hauteur : on ne redistribue pas pendant la saisie. Une rotation change la largeur.
+      if (el.clientWidth === width && document.activeElement instanceof HTMLInputElement) return;
+      width = el.clientWidth;
       setSize(`${el.clientWidth}x${el.clientHeight}`);
     });
     seen.observe(el);
