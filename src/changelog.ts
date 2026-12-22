@@ -8,6 +8,12 @@ export interface Release {
 
 export const RELEASES: Release[] = [
   {
+    version: '0.14.0',
+    date: '22 déc. 2026',
+    title: 'Choisis ton tapis',
+    changes: ['Quatre couleurs de tapis : bleu, vert billard, bordeaux ou nuit. Chacun choisit la sienne, avant de jouer ou pendant la partie.', 'Sur ordinateur, ta main reste visible même quand la fenêtre est peu haute.', 'Sur téléphone, la pioche et la défausse ne passent plus sous ta main.'],
+  },
+  {
     version: '0.13.1',
     date: '22 déc. 2026',
     title: 'Parties en ligne plus solides',

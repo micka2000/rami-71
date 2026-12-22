@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { Avatar, Badge, FilledButton, OutlinedButton, Progress, Switch, TextButton, TextField, TonalButton } from '../ds';
+import { FeltPicker } from '../components/FeltPicker';
 import { Header } from '../components/Header';
 import { clearJoinError, notify, savedName, send, setName, type NetState } from '../net';
 import { presence } from '../format';
@@ -119,6 +120,7 @@ export function Home({ net }: { net: NetState }) {
                   : <FilledButton size="lg" icon="add" onClick={create}>Créer une salle</FilledButton>}
                 <TonalButton size="lg" onClick={solo}>Jouer contre des bots</TonalButton>
               </div>
+              <FeltPicker />
               <span className="sm" style={{ color: 'var(--fg-3)' }}>Un ami a déjà créé la salle ? Ouvre son lien ou entre son code : ne crée pas de nouvelle salle.</span>
             </>
           )}
@@ -274,6 +276,8 @@ function RoomPanel({ room }: { room: RoomView }) {
           )
           : <p className="sm" style={{ margin: 0, color: 'var(--fg-2)' }}>{room.rules.timer ? 'Chrono : 45 s par tour.' : 'Pas de chrono.'}</p>}
       </div>
+
+      <FeltPicker />
 
       <div className="room-actions">
         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'baseline', gap: 'var(--space-4)' }}>

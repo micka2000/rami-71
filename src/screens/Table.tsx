@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useRef, useState, type FormEvent, type ReactNode } from 'react';
 import { Avatar, Badge, FilledButton, IconButton, OutlinedButton, Tabs, TextButton, TextField } from '../ds';
+import { FeltPicker } from '../components/FeltPicker';
 import { Header, connection } from '../components/Header';
 import { CHAT_TAB, FlatMenu } from '../components/FlatMenu';
 import { Icon, MenuIcon, Tool } from '../components/icons';
@@ -708,6 +709,7 @@ export function Table({ net, room, game }: { net: NetState; room: RoomView; game
               )}
               <p className="sm" style={{ margin: 0 }}>{game.roundIdx === 0 && 'Les scores arrivent à la fin de la manche. '}Ta main vaut {plural(pts, 'pt')} si la manche finissait maintenant.</p>
               {roundsPanel}
+              <FeltPicker />
               <div className="label flat-menu__room">Salle {room.code}{connection(net)}</div>
             </>,
             logPanel,
@@ -747,7 +749,7 @@ export function Table({ net, room, game }: { net: NetState; room: RoomView; game
 
                   {pilesEl}
 
-                  <div className="turn-pill" style={myTurn ? { background: 'var(--color-olive)', color: 'var(--color-ink)' } : { background: 'var(--color-blue-dim)', color: 'var(--color-white)' }}>
+                  <div className="turn-pill" style={myTurn ? { background: 'var(--color-olive)', color: 'var(--color-ink)' } : { background: 'var(--felt-dim)', color: 'var(--color-white)' }}>
                     <span className="label" style={{ fontSize: 14 }}>{vote ? 'Vote en cours' : myTurn ? 'À toi de jouer' : `Au tour de ${active.name}`}</span>
                     {secs !== null && <span className="label" style={{ fontSize: 14, fontVariantNumeric: 'tabular-nums' }}>· {secs} s</span>}
                   </div>
@@ -799,6 +801,7 @@ export function Table({ net, room, game }: { net: NetState; room: RoomView; game
                 );
               })}
             </div>
+            <FeltPicker />
             <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'space-between', gap: 'var(--space-3)' }}>
               <span className="xs keys"><kbd>P</kbd> piocher · <kbd>Entrée</kbd> action principale · <kbd>Échap</kbd> désélectionner · double-clic sur une carte sélectionnée pour la défausser</span>
               <TextButton size="sm" color="ink" onClick={toggleSound} aria-pressed={sound}>{sound ? 'Effets sonores : activés' : 'Effets sonores : coupés'}</TextButton>
@@ -869,7 +872,7 @@ function TopSeat({ room, p, active, move }: { room: RoomView; p: PlayerView; act
   const s = seatInfo(room, p);
   return (
     <>
-      <div className={`seat__pill${active ? ' is-active' : ''}`} style={{ display: 'flex', alignItems: 'center', gap: 'var(--space-3)', padding: '6px 14px 6px 6px', borderRadius: 'var(--radius-md)', background: 'var(--color-blue-dim)' }}>
+      <div className={`seat__pill${active ? ' is-active' : ''}`} style={{ display: 'flex', alignItems: 'center', gap: 'var(--space-3)', padding: '6px 14px 6px 6px', borderRadius: 'var(--radius-md)', background: 'var(--felt-dim)' }}>
         <Avatar name={p.name} size={36} decorative />
         <div style={{ display: 'flex', flexDirection: 'column', minWidth: 0 }}>
           <span className="label" style={{ fontSize: 14, color: 'var(--color-white)' }}>{p.name}</span>
@@ -887,7 +890,7 @@ function SideSeat({ room, p, active, side, move }: { room: RoomView; p: PlayerVi
   const s = seatInfo(room, p);
   return (
     <div className={`seat--side seat--${side}`}>
-      <div style={{ display: 'inline-flex', boxShadow: active ? '0 0 0 3px var(--color-olive)' : '0 0 0 2px var(--color-blue-light)' }}>
+      <div style={{ display: 'inline-flex', boxShadow: active ? '0 0 0 3px var(--color-olive)' : '0 0 0 2px var(--felt-light)' }}>
         <Avatar name={p.name} size={48} decorative />
       </div>
       <div style={{ display: 'flex', flexDirection: 'column', minWidth: 0 }}>
