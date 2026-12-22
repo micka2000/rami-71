@@ -58,6 +58,7 @@ export function Header({ net, context, alert = null, bare = false }: { net: NetS
         <ul className="rules sm">
           <li>7 manches, chacune avec un objectif à poser : {ROUNDS.map((r) => r.goal).join(' ; ')}.</li>
           <li><strong>Suite</strong> : 4 cartes ou plus qui se suivent, même couleur. <strong>Brelan</strong> : 3 ou 4 cartes de même valeur, couleurs différentes.</li>
+          <li>Au début de chaque manche, aucune carte n’est retournée : le premier joueur pioche dans le paquet, et sa défausse est la première carte visible.</li>
           <li>À ton tour : pioche dans le paquet ou prends la défausse, pose si tu peux, puis défausse une carte.</li>
           <li>Un joker au plus par combinaison. Pour chaque type de l’objectif, une combinaison reste sans joker jusqu’à la fin de la manche : personne ne peut y ajouter de joker. Un joker ne se défausse pas.</li>
           <li><strong>Déplacer un joker</strong> : objectif posé, à ton tour, une vraie carte de ta main peut prendre la place d’un joker de la table. Le joker ne vient jamais dans ta main : il va aussitôt dans une autre combinaison sans joker, du même type (brelan vers brelan, suite vers suite). Si aucune ne peut le recevoir, il ne bouge pas. Un joker ne sort d’une suite que si elle est complète de l’as à l’as (14 cartes).</li>

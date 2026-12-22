@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { BUY_WINDOW_MS, VOTE_MS, addToMeld, castVote, expireVote, isBlocked, exchangeJoker, exchangeTargets, discard, requestBuy, resolveBuy, draw, expireTurn, lay, newGame, setNextReady, viewFor, type Game, type Meld } from './game';
+import { endRoundNow, BUY_WINDOW_MS, VOTE_MS, addToMeld, castVote, expireVote, isBlocked, exchangeJoker, exchangeTargets, discard, requestBuy, resolveBuy, draw, expireTurn, lay, newGame, setNextReady, viewFor, type Game, type Meld } from './game';
 
 const P = [{ id: 'a', name: 'Ana' }, { id: 'b', name: 'Bob' }, { id: 'c', name: 'Cléo' }, { id: 'd', name: 'Dan' }];
 
@@ -12,14 +12,36 @@ function setup(timer = false): Game {
 }
 
 describe('partie', () => {
-  it('distribue 12 cartes en manche 1, 1 carte en défausse, ne montre que sa main', () => {
+  it('distribue 12 cartes en manche 1, ne montre que sa main', () => {
     const g = setup();
     expect(g.players.every((p) => p.hand.length === 12)).toBe(true);
-    expect(g.discard).toHaveLength(1);
-    expect(g.deck).toHaveLength(108 - 48 - 1);
+    expect(g.deck).toHaveLength(108 - 48);
     const v = viewFor(g, 'b');
     expect(v.hand).toEqual(g.players[1].hand);
     expect(JSON.stringify(v)).not.toContain(g.players[0].hand[0] + '"]');
+  });
+
+  it('tournante : aucune carte retournée, à chaque manche', () => {
+    const g = setup();
+    for (let round = 0; round < 2; round++) {
+      const first = g.players[g.active];
+      const next = g.players[(g.active + 1) % 4];
+      expect(g.discard).toEqual([]);
+      for (const p of g.players) expect(viewFor(g, p.id)).toMatchObject({ discardTop: null, buyable: null });
+      expect(() => draw(g, first.id, 'discard', 1)).toThrow(/défausse est vide/);
+      expect(() => requestBuy(g, next.id, 1)).toThrow(/Aucune carte/);
+      const top = g.deck[g.deck.length - 1];
+      draw(g, first.id, 'deck', 1);
+      expect(viewFor(g, first.id).hand).toContain(top);
+      expect(JSON.stringify(viewFor(g, next.id))).not.toContain(`"${top}"`);
+      const card = first.hand.find((c) => !c.startsWith('JK'))!;
+      discard(g, first.id, card, 2);
+      expect(viewFor(g, next.id).discardTop).toBe(card);
+      if (round === 0) {
+        endRoundNow(g, null, 3);
+        for (const p of g.players) setNextReady(g, p.id, true, 4, seeded());
+      }
+    }
   });
 
   it('enchaîne pioche, défausse, sens horaire', () => {

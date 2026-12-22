@@ -63,7 +63,8 @@ describe('invité malveillant', () => {
     const g = (lobby as unknown as Inside).rooms.get(me.room!.code)!.game!;
     const i = g.players.findIndex((p) => p.id === me.room!.you);
     const other = g.players[(i + 1) % 4];
-    const top = g.discard.at(-1)!;
+    const top = g.deck.pop()!;
+    g.discard = [top];
     Object.assign(g, { active: i, phase: 'play', buyable: { card: top, from: 'personne' }, buyRequests: [other.id], buyEndsAt: Date.now() + 9000 });
     const before = other.hand.length;
     const absent = ['2S.0', '3S.0', '4S.0', '5S.0', '6S.0', '7S.0', '8S.0', '9S.0', '2D.0', '3D.0', '4D.0', '5D.0', '6D.0', '7D.0', '8D.0'].find((c) => !g.players[i].hand.includes(c))!;

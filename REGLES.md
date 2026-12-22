@@ -45,7 +45,9 @@ le jeu applique aujourd'hui (v0.8.0), les règles validées par Mamoun, et ce qu
 ## 4. Déroulé d'une manche
 
 1. Le donneur change à chaque manche. Il distribue une carte à la fois, en commençant par le joueur à sa gauche.
-2. Une carte est retournée pour commencer la défausse. Le joueur à gauche du donneur joue en premier.
+2. **Tournante : aucune carte n'est retournée.** La défausse est vide et le paquet entièrement face cachée.
+   Le joueur à gauche du donneur joue en premier : il pioche la carte du dessus du paquet et il est le seul à la voir.
+   Sa défausse est la première carte visible de la manche ; personne ne peut acheter avant.
 3. À son tour, le joueur :
    1. **pioche** une carte : celle du dessus du paquet, ou celle du dessus de la défausse ;
    2. **pose son objectif** s'il le peut, en une seule fois, avec exactement les combinaisons demandées ;

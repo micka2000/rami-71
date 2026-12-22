@@ -148,7 +148,8 @@ function startRound(g: Game, idx: number, now: number, rng: Rng) {
   for (let i = 0; i < def.cards; i++) {
     for (let k = 1; k <= g.players.length; k++) g.players[(g.dealer + k) % g.players.length].hand.push(g.deck.pop()!);
   }
-  g.discard = [g.deck.pop()!];
+  // Tournante : aucune carte retournée. La première carte visible est la défausse du premier joueur.
+  g.discard = [];
   g.active = (g.dealer + 1) % g.players.length;
   g.phase = 'draw';
   g.turnEndsAt = g.timer ? now + TURN_SECONDS * 1000 : null;
