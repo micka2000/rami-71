@@ -8,6 +8,12 @@ export interface Release {
 
 export const RELEASES: Release[] = [
   {
+    version: '0.11.0',
+    date: '21 déc. 2026',
+    title: 'Le plein écran sur ordinateur',
+    changes: ['En plein écran, la table prend la même vue que sur un téléphone couché, agrandie : tes cartes sur toute la largeur, les boutons juste au-dessus, le reste dans le menu.', 'Échap pour revenir à la vue habituelle, sans perdre les cartes choisies.'],
+  },
+  {
     version: '0.10.1',
     date: '21 déc. 2026',
     title: 'Nouveau logo',

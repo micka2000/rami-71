@@ -247,7 +247,7 @@ body { padding-left: env(safe-area-inset-left); padding-right: env(safe-area-ins
   .dock .action-bar, .results-buttons, .room-actions { padding-bottom: calc(var(--space-4) + env(safe-area-inset-bottom)); }
 }
 
-/* Téléphone couché. La même condition est dans Table.tsx. */
+/* Téléphone couché, et plein écran sur ordinateur (agrandi par `zoom`). Les conditions sont dans Table.tsx. */
 .flat { position: fixed; inset: 0; background: var(--bg-accent); color: var(--color-white); font-family: var(--font-body); }
 .flat__game { height: 100%; display: grid; grid-template: "table" minmax(0, 1fr) "hand" auto / minmax(0, 1fr); }
 .flat__table { grid-area: table; position: relative; min-width: 0; min-height: 0; display: flex; flex-direction: column; padding-left: max(8px, env(safe-area-inset-left)); }
@@ -305,6 +305,8 @@ body { padding-left: env(safe-area-inset-left); padding-right: env(safe-area-ins
 .flat__menu-btn { position: relative; display: inline-flex; }
 .flat__dot { position: absolute; top: 9px; right: 8px; width: 10px; height: 10px; border-radius: 50%; background: var(--color-olive); border: 2px solid var(--color-blue); pointer-events: none; }
 .flat__say { display: flex; flex-direction: column; align-items: flex-end; gap: 3px; max-width: 100%; text-align: right; }
+/* Un message long passe à la ligne au lieu de pousser la pioche. */
+.flat__side:not(.is-open) .flat__say { max-width: 268px; }
 .flat__status { font-family: var(--font-display); font-weight: 800; font-size: 15px; line-height: 1.2; letter-spacing: -0.01em; }
 .flat__hint { font-size: 13px; line-height: 1.35; }
 .flat__buttons { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 6px; }
@@ -359,6 +361,7 @@ body { padding-left: env(safe-area-inset-left); padding-right: env(safe-area-ins
 .tool { box-sizing: border-box; flex: 1 1 0; min-width: 44px; min-height: 52px; padding: 2px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; border: none; border-radius: var(--radius-sm); background: none; color: var(--fg-1); font-family: var(--font-label); font-weight: 600; font-size: 12px; line-height: 1.1; text-align: center; text-decoration: none; cursor: pointer; }
 .tool:hover { background: var(--bg-surface-2); }
 .tool--leave { color: var(--card-red); }
+:root:has(.flat) .toast-host { top: 8px; left: max(8px, env(safe-area-inset-left)); right: auto; bottom: auto; max-width: 380px; }
 
 @media (orientation: landscape) and (max-height: 500px) {
   .toast-host { top: 8px; left: max(8px, env(safe-area-inset-left)); right: auto; bottom: auto; max-width: 380px; }
@@ -377,5 +380,17 @@ body { padding-left: env(safe-area-inset-left); padding-right: env(safe-area-ins
   .flat__side { min-width: 180px; max-width: 262px; }
   .flat__buttons .mb-btn { padding: 0 11px; }
   .flat__center { gap: 10px; }
+}
+/* `vh` ne suit pas `zoom` : la hauteur se prend sur le voile. */
+.flat .mb-modal { max-height: 92%; }
+/* Plein écran sur ordinateur : la hauteur ne manque pas, les combinaisons posées grandissent. */
+@media (min-height: 501px) {
+  .flat .pcard--mini { width: 42px; height: 58px; padding: 3px 4px; }
+  .flat .pcard--mini.is-next { margin-left: -20px; }
+  .flat .pcard--mini .pcard__corner { width: 18px; }
+  .flat .pcard--mini .pcard__rank { font-size: 17px; }
+  .flat .pcard--mini .pcard__pip { width: 13px; height: 13px; }
+  .flat__mine { max-height: 142px; }
+  .flat__goal-empty { width: 76px; height: 58px; font-size: 13px; }
 }
 @media (prefers-reduced-motion: reduce) { .flat-menu__panel { animation: none; } }

@@ -46,6 +46,21 @@ function useMedia(q: string) {
   return narrow;
 }
 
+/** Plein écran, par le bouton ou par F11, sur un écran plus large que haut : même vue que le téléphone couché. */
+const FULL = '(display-mode: fullscreen)';
+const WIDE = '(orientation: landscape)';
+/** Agrandissement de cette vue, dessinée pour environ 1000 × 460. Un téléphone reste à 1. */
+function useFlatZoom() {
+  const read = () => Math.max(1, Math.min(innerWidth / 1000, innerHeight / 460));
+  const [zoom, setZoom] = useState(read);
+  useEffect(() => {
+    const on = () => setZoom(read());
+    addEventListener('resize', on);
+    return () => removeEventListener('resize', on);
+  }, []);
+  return zoom;
+}
+
 function stored(key: string): boolean {
   try { return localStorage.getItem(key) === '1'; } catch { return false; }
 }
@@ -76,14 +91,18 @@ export function Table({ net, room, game }: { net: NetState; room: RoomView; game
   /** Échange de joker en cours : la combinaison touchée, puis le choix de la destination. */
   const [swap, setSwap] = useState<{ from: string; picking: boolean } | null>(null);
   const narrow = useMedia(NARROW);
-  const flat = useMedia(FLAT);
+  const lying = useMedia(FLAT);
+  const wide = useMedia(WIDE);
+  const fullMode = useMedia(FULL);
   const fs = useFullscreen();
+  const flat = lying || (wide && (fs.on || fullMode));
+  const zoom = useFlatZoom();
   const [menu, setMenu] = useState(false);
   const [panel, setPanel] = useState(() => stored(PANEL_KEY));
   function togglePanel() { setPanel(!panel); store(PANEL_KEY, !panel); }
   const [tab, setTab] = useState(0);
   const [fsAnswered, setFsAnswered] = useState(() => stored(FS_KEY) || !matchMedia('(pointer: coarse)').matches);
-  const askFs = !fsAnswered && !!fs.kind && !fs.on;
+  const askFs = !fsAnswered && !!fs.kind && !fs.on && !fullMode;
   function answerFs() { setFsAnswered(true); store(FS_KEY, true); }
   // Messages reçus depuis la dernière lecture de la discussion.
   const lastChat = room.chat.at(-1)?.id ?? null;
@@ -548,7 +567,7 @@ export function Table({ net, room, game }: { net: NetState; room: RoomView; game
     };
     const label = (a: Action) => (a.key === 'cancel' && requested ? 'Renoncer' : FLAT_LABELS[a.key] ?? a.label);
     return (
-      <div className="flat">
+      <div className="flat" style={{ zoom }}>
         <div className="flat__game" {...(menu ? { inert: '' } : {})}>
           <h1 className="mb-visually-hidden">Manche {game.roundIdx + 1} sur {ROUNDS.length} : {round.goal}</h1>
           <div className="mb-visually-hidden" aria-live="polite">{announce}</div>
