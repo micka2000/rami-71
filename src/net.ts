@@ -248,7 +248,8 @@ function startHost(first: ClientMsg, restore?: { code: string; snapshot: string;
     c.on('data', (d) => {
       // Défi d'authentification : on prouve à l'invité qu'on est bien l'hôte de cette salle.
       if (d && typeof d === 'object' && (d as { type?: unknown }).type === 'auth') {
-        const nonce = String((d as { nonce?: unknown }).nonce ?? '').slice(0, 64);
+        const raw = (d as { nonce?: unknown }).nonce;
+        const nonce = typeof raw === 'string' ? raw.slice(0, 64) : '';
         // Une signature par connexion : signer coûte du calcul à l'hôte.
         if (!nonce || signed) return;
         signed = true;

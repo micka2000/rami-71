@@ -57,8 +57,13 @@ const ROOM_TTL_MS = 30 * 60 * 1000;
 const NAME_MAX = 24;
 const CHAT_MAX = 50;
 
+/** Texte reçu d'un invité. Un objet piégé ferait échouer `String` : il compte comme vide. */
+function text(raw: unknown): string {
+  return typeof raw === 'string' ? raw : typeof raw === 'number' ? String(raw) : '';
+}
+
 function cleanName(raw: unknown): string {
-  const s = String(raw ?? '').replace(/\s+/g, ' ').trim().slice(0, NAME_MAX);
+  const s = text(raw).replace(/\s+/g, ' ').trim().slice(0, NAME_MAX);
   return s || 'Joueur';
 }
 
@@ -124,7 +129,15 @@ export class Lobby {
     const s = this.sessions.get(secret);
     const room = s?.room ? this.rooms.get(s.room) : undefined;
     const m = room?.members.find((x) => x.id === s!.id);
-    if (!room || !m) return;
+    if (!room || !m) {
+      // Ni salle ni place à retrouver : on oublie cette identité, sinon des connexions en boucle s'accumulent.
+      const seated = s && [...this.rooms.values()].some((x) => x.members.some((y) => y.id === s.id));
+      if (s && !seated && ![...this.clientSecret.values()].includes(secret)) {
+        this.sessions.delete(secret);
+        this.gestureAt.delete(s.id);
+      }
+      return;
+    }
     m.clients.delete(client);
     if (room.members.every((x) => x.clients.size === 0)) room.emptySince = this.now();
     this.broadcast(room);
@@ -140,7 +153,10 @@ export class Lobby {
     const msg = raw as ClientMsg;
     const secret = this.clientSecret.get(client);
     const s = secret ? this.sessions.get(secret) : undefined;
-    if (msg.type === 'hello') return this.connect(client, String(msg.secret).slice(0, 64), msg.name);
+    if (msg.type === 'hello') {
+      const id = text(msg.secret).slice(0, 64);
+      return id ? this.connect(client, id, msg.name) : undefined;
+    }
     if (!s) return client.send({ type: 'error', message: 'Session inconnue, recharge la page.' });
     try {
       this.apply(client, s, msg);
@@ -174,8 +190,8 @@ export class Lobby {
     }
     if (msg.type === 'report') {
       // Signalements de la bêta : journal du serveur.
-      const text = String(msg.text ?? '').trim().slice(0, 2000);
-      if (text) console.log(`[bug] ${new Date(now).toISOString()} ${s.name} (salle ${s.room ?? '-'}) : ${text}`);
+      const body = text(msg.text).trim().slice(0, 2000);
+      if (body) console.log(`[bug] ${new Date(now).toISOString()} ${s.name} (salle ${s.room ?? '-'}) : ${body}`);
       return;
     }
     if ((msg.type === 'solo' || msg.type === 'create') && this.owner && client !== this.owner) fail('Seul l’hôte peut ouvrir une salle.');
@@ -194,7 +210,7 @@ export class Lobby {
       return;
     }
     if (msg.type === 'join') {
-      const code = String(msg.code ?? '').trim().toUpperCase().replace(/^(RMI)?-?/, 'RMI-');
+      const code = text(msg.code).trim().toUpperCase().replace(/^(RMI)?-?/, 'RMI-');
       const room = this.rooms.get(code) ?? fail('Aucune salle avec ce code.');
       if (s.room === code) return this.broadcast(room);
       const seat = room.members.find((x) => x.id === s.id);
@@ -289,16 +305,16 @@ export class Lobby {
         lay(needGame(room), s.id, sanitizeGroups(msg.groups), now);
         break;
       case 'add':
-        addToMeld(needGame(room), s.id, String(msg.meldId), sanitizeGroups([msg.cards])[0], now, sideOf(msg.side));
+        addToMeld(needGame(room), s.id, text(msg.meldId), sanitizeGroups([msg.cards])[0], now, sideOf(msg.side));
         break;
       case 'exchange':
-        exchangeJoker(needGame(room), s.id, String(msg.meldId), String(msg.card), String(msg.toMeldId), now, sideOf(msg.side));
+        exchangeJoker(needGame(room), s.id, text(msg.meldId), text(msg.card), text(msg.toMeldId), now, sideOf(msg.side));
         break;
       case 'vote':
         castVote(needGame(room), s.id, msg.stop === true, now);
         break;
       case 'discard':
-        discard(needGame(room), s.id, String(msg.card), now);
+        discard(needGame(room), s.id, text(msg.card), now);
         break;
       case 'skipAbsent': {
         // L'hôte lance la manche suivante sans attendre les joueurs déconnectés.
@@ -330,9 +346,9 @@ export class Lobby {
         for (const m of room.members) m.ready = false;
         break;
       case 'chat': {
-        const text = String(msg.text ?? '').trim().slice(0, 280);
-        if (!text) return;
-        room.chat.push({ id: ++room.chatSeq, from: s.id, name: me.name, text, at: now });
+        const body = text(msg.text).trim().slice(0, 280);
+        if (!body) return;
+        room.chat.push({ id: ++room.chatSeq, from: s.id, name: me.name, text: body, at: now });
         if (room.chat.length > CHAT_MAX) room.chat.shift();
         break;
       }
@@ -515,6 +531,6 @@ function sanitizeGroups(groups: unknown): string[][] {
   if (!Array.isArray(groups) || groups.length > 8) fail('Combinaisons invalides.');
   return groups.map((g) => {
     if (!Array.isArray(g) || g.length > 14) fail('Combinaisons invalides.');
-    return g.map((id) => String(id).slice(0, 8));
+    return g.map((id) => text(id).slice(0, 8));
   });
 }
