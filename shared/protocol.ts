@@ -7,6 +7,12 @@ export interface Rules {
   timer: boolean;
 }
 
+/** Gestes envoyés à la table (docs/designs/la-vraie-table.md). « vite » vise le joueur dont c'est le tour. */
+export const GESTURES = ['toc', 'bravo', 'non', 'vite', 'pfff'] as const;
+export type Gesture = (typeof GESTURES)[number];
+/** Délai entre deux gestes d'un même joueur, contrôlé par l'hôte. */
+export const GESTURE_GAP_MS = 3000;
+
 export type ClientMsg =
   /** Défi envoyé à l'hôte avant tout autre message (voir shared/hostauth.ts). */
   | { type: 'auth'; nonce: string }
@@ -36,6 +42,7 @@ export type ClientMsg =
   | { type: 'backToLobby' }
   | { type: 'chat'; text: string }
   | { type: 'cancelBuy' }
+  | { type: 'gesture'; kind: Gesture }
   | { type: 'report'; text: string }
   | { type: 'ping'; t: number; latency: number | null };
 
@@ -77,6 +84,8 @@ export type ServerMsg =
   | { type: 'room'; room: RoomView | null }
   | { type: 'error'; message: string }
   | { type: 'nudged'; from: string }
+  /** Éphémère : ni dans la partie, ni dans la sauvegarde, ni dans le journal. */
+  | { type: 'gesture'; from: string; kind: Gesture }
   | { type: 'pong'; t: number };
 
 export const MAX_PLAYERS = 4;

@@ -7,6 +7,7 @@ import { Icon, MenuIcon, Tool } from '../components/icons';
 import { Backs, HandCard, MiniRow, PileCard } from '../components/PlayingCard';
 import { notify, send, type NetState } from '../net';
 import { play, setSoundOn, soundOn, type Sfx } from '../sound';
+import { GESTURE_NAMES, GestureBubble, GestureButton } from '../components/Gestures';
 import { INSTALL_HELP, useFullscreen } from '../fullscreen';
 import { SORT_TABS, useHandOrder } from '../handOrder';
 import { clock, plural } from '../format';
@@ -432,6 +433,10 @@ export function Table({ net, room, game }: { net: NetState; room: RoomView; game
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
+  const gestureBtn = <GestureButton mine={net.gestures[room.you]} canHurry={!myTurn && !vote} />;
+  // Quelqu'un tape sur la table : elle tremble un instant.
+  const knock = Object.values(net.gestures).some((g) => g.kind === 'toc' || g.kind === 'non') ? ' is-knocked' : '';
+  const gestureLive = <div className="mb-visually-hidden" aria-live="polite">{Object.entries(net.gestures).filter(([id]) => id !== room.you).map(([id, g]) => `${game.players.find((p) => p.id === id)?.name ?? ''} : ${GESTURE_NAMES[g.kind]}`).join('. ')}</div>;
   const pts = handPoints(game.hand);
   const mid = (handIds.length - 1) / 2;
   const announce = vote ? 'Le paquet est vide : vote pour arrêter la manche ou continuer' : myTurn ? 'À toi de jouer' : requested ? `Tu as demandé le ${buyCard}` : askers.length ? `${askersText} ${askers.length > 1 ? 'veulent' : 'veut'} acheter le ${wantedCard}` : canBuy ? `Tu peux acheter le ${buyCard}` : '';
@@ -623,6 +628,7 @@ export function Table({ net, room, game }: { net: NetState; room: RoomView; game
         <div className="flat__game" {...(menu ? { inert: '' } : {})}>
           <h1 className="mb-visually-hidden">Manche {game.roundIdx + 1} sur {ROUNDS.length} : {round.goal}</h1>
           <div className="mb-visually-hidden" aria-live="polite">{announce}</div>
+          {gestureLive}
           <div className="mb-visually-hidden" aria-live="polite">{order.moved}</div>
 
           <section aria-label="Ta main" className="flat__hand hand-cards">
@@ -640,8 +646,9 @@ export function Table({ net, room, game }: { net: NetState; room: RoomView; game
             })}
           </section>
 
-          <section aria-label="Table de jeu" className={`flat__table${panel ? ' has-panel' : ''}`}>
+          <section aria-label="Table de jeu" className={`flat__table${panel ? ' has-panel' : ''}${knock}`}>
             <div className="flat__bar">
+              {gestureBtn}
               <IconButton icon={panel ? Icon.shut : Icon.open} label={panel ? 'Replier les actions' : 'Déplier les actions'} variant="text" color="ink" aria-expanded={panel} onClick={togglePanel} />
               <span className="flat__menu-btn">
                 <IconButton icon={<MenuIcon />} label={unread ? `Menu, ${plural(unread, 'nouveau message', 'nouveaux messages')}` : 'Menu'} variant="text" color="ink" aria-expanded={menu} onClick={openMenu} />
@@ -649,7 +656,7 @@ export function Table({ net, room, game }: { net: NetState; room: RoomView; game
               </span>
             </div>
             <div className="flat__band">
-              {[1, 2, 3].map((k) => <FlatSeat key={at(k).id} room={room} p={at(k)} active={game.activeId === at(k).id} move={lastMove(game, at(k), now, 5000)} />)}
+              {[1, 2, 3].map((k) => <FlatSeat key={at(k).id} room={room} p={at(k)} active={game.activeId === at(k).id} move={lastMove(game, at(k), now, 5000)} gesture={net.gestures[at(k).id]} />)}
             </div>
             <div className="flat__melds" tabIndex={game.melds.some((m) => m.owner !== room.you) ? 0 : -1} role="group" aria-label="Combinaisons des autres joueurs">
               {[1, 2, 3].map((k) => (
@@ -734,17 +741,18 @@ export function Table({ net, room, game }: { net: NetState; room: RoomView; game
 
   return (
     <div className="page">
-      <Header net={net} context={`Manche ${game.roundIdx + 1} / ${ROUNDS.length}`} alert={vote ? 'Vote en cours' : myTurn ? 'À toi de jouer' : canBuy ? `Achat possible : le ${buyCard}` : null} />
+      <Header net={net} extra={gestureBtn} context={`Manche ${game.roundIdx + 1} / ${ROUNDS.length}`} alert={vote ? 'Vote en cours' : myTurn ? 'À toi de jouer' : canBuy ? `Achat possible : le ${buyCard}` : null} />
       <h1 className="mb-visually-hidden">Manche {game.roundIdx + 1} sur {ROUNDS.length} : {round.goal}</h1>
       <div className="mb-visually-hidden" aria-live="polite">{announce}</div>
+      {gestureLive}
       <main className="main-pad" style={{ width: '100%', maxWidth: 1280, margin: '0 auto', boxSizing: 'border-box', padding: 'var(--space-6) var(--space-8)', display: 'flex', flexWrap: 'wrap', gap: 'var(--space-6)', alignItems: 'flex-start' }}>
         <div style={{ flex: '999 1 760px', minWidth: 0, display: 'flex', flexDirection: 'column', gap: 'var(--space-5, 20px)' }}>
 
           <section aria-label="Table de jeu" className="table-section">
             <div className="felt-rim">
-              <div className="felt">
-                <div className="seat--top"><TopSeat room={room} p={at(2)} active={game.activeId === at(2).id} move={lastMove(game, at(2), now)} /></div>
-                <SideSeat room={room} p={at(1)} active={game.activeId === at(1).id} side="left" move={lastMove(game, at(1), now)} />
+              <div className={`felt${knock}`}>
+                <div className="seat--top"><TopSeat room={room} p={at(2)} active={game.activeId === at(2).id} move={lastMove(game, at(2), now)} gesture={net.gestures[at(2).id]} /></div>
+                <SideSeat room={room} p={at(1)} active={game.activeId === at(1).id} side="left" move={lastMove(game, at(1), now)} gesture={net.gestures[at(1).id]} />
 
                 <div className="table-center">
                   <div className="melds-zone">
@@ -763,7 +771,7 @@ export function Table({ net, room, game }: { net: NetState; room: RoomView; game
                   </div>
                 </div>
 
-                <SideSeat room={room} p={at(3)} active={game.activeId === at(3).id} side="right" move={lastMove(game, at(3), now)} />
+                <SideSeat room={room} p={at(3)} active={game.activeId === at(3).id} side="right" move={lastMove(game, at(3), now)} gesture={net.gestures[at(3).id]} />
               </div>
             </div>
 
@@ -863,7 +871,7 @@ function seatInfo(room: RoomView, p: PlayerView) {
 }
 
 /** Adversaire sur une ligne, dans le bandeau du téléphone couché. */
-function FlatSeat({ room, p, active, move }: { room: RoomView; p: PlayerView; active: boolean; move: { at: number; text: string } | null }) {
+function FlatSeat({ room, p, active, move, gesture }: { room: RoomView; p: PlayerView; active: boolean; move: { at: number; text: string } | null; gesture: NetState['gestures'][string] | undefined }) {
   const away = room.players.find((x) => x.id === p.id)?.connected === false;
   return (
     <div className={`flat__seat${active ? ' is-active' : ''}`}>
@@ -871,12 +879,12 @@ function FlatSeat({ room, p, active, move }: { room: RoomView; p: PlayerView; ac
       <span className="flat__name">{p.name}</span>
       <span className="flat__count">{away ? 'Déconnecté' : <><span aria-hidden="true">{p.count}</span><span className="mb-visually-hidden">{plural(p.count, 'carte')}</span></>}</span>
       {p.laid && <span className="flat__laid">Posé</span>}
-      <Move move={move} />
+      {gesture ? <GestureBubble g={gesture} /> : <Move move={move} />}
     </div>
   );
 }
 
-function TopSeat({ room, p, active, move }: { room: RoomView; p: PlayerView; active: boolean; move: { at: number; text: string } | null }) {
+function TopSeat({ room, p, active, move, gesture }: { room: RoomView; p: PlayerView; active: boolean; move: { at: number; text: string } | null; gesture: NetState['gestures'][string] | undefined }) {
   const s = seatInfo(room, p);
   return (
     <>
@@ -889,12 +897,12 @@ function TopSeat({ room, p, active, move }: { room: RoomView; p: PlayerView; act
         {p.laid && <Badge variant={s.badge}>{s.status}</Badge>}
       </div>
       <Backs count={p.count} w={26} hgt={38} overlap={17} />
-      <Move move={move} />
+      {gesture ? <GestureBubble g={gesture} /> : <Move move={move} />}
     </>
   );
 }
 
-function SideSeat({ room, p, active, side, move }: { room: RoomView; p: PlayerView; active: boolean; side: 'left' | 'right'; move: { at: number; text: string } | null }) {
+function SideSeat({ room, p, active, side, move, gesture }: { room: RoomView; p: PlayerView; active: boolean; side: 'left' | 'right'; move: { at: number; text: string } | null; gesture: NetState['gestures'][string] | undefined }) {
   const s = seatInfo(room, p);
   return (
     <div className={`seat--side seat--${side}`}>
@@ -907,7 +915,7 @@ function SideSeat({ room, p, active, side, move }: { room: RoomView; p: PlayerVi
       </div>
       {p.laid && <Badge variant={s.badge}>{s.status}</Badge>}
       <Backs count={p.count} w={22} hgt={32} overlap={15} />
-      <Move move={move} />
+      {gesture ? <GestureBubble g={gesture} /> : <Move move={move} />}
     </div>
   );
 }

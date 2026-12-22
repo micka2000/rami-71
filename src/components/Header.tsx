@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useState, type ReactNode } from 'react';
 import { Avatar, Badge, FilledButton, Modal, TextButton } from '../ds';
 import { send, type NetState } from '../net';
 import { useFullscreen } from '../fullscreen';
@@ -19,7 +19,7 @@ export function connection(net: NetState) {
 }
 
 /** En-tête partagé : marque, salle, connexion, joueurs, actions. */
-export function Header({ net, context, alert = null, bare = false }: { net: NetState; context: string; alert?: string | null; /** Seulement les boutons, pour le menu du téléphone couché. */ bare?: boolean }) {
+export function Header({ net, context, alert = null, bare = false, extra = null }: { net: NetState; /** Bouton ajouté devant les autres (gestes). */ extra?: ReactNode; context: string; alert?: string | null; /** Seulement les boutons, pour le menu du téléphone couché. */ bare?: boolean }) {
   const fs = useFullscreen();
   const room = net.room;
   const [confirm, setConfirm] = useState(false);
@@ -99,11 +99,12 @@ export function Header({ net, context, alert = null, bare = false }: { net: NetS
           {room.players.map((p) => <Avatar key={p.id} name={p.name} size={32} />)}
         </div>
       )}
-      <div style={{ display: 'flex', flexWrap: 'wrap', gap: 'var(--space-1)' }}>
+      <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: 'var(--space-1)' }}>
+        {extra}
         {fs.kind && <TextButton size="sm" color="ink" icon={<FullscreenIcon on={fs.on} />} aria-label={fs.label} title={fs.label} onClick={fs.toggle}><span className="hide-sm">{fs.label}</span></TextButton>}
         <TextButton size="sm" color="ink" onClick={() => setRules(true)}>Règles</TextButton>
         <span className={inGame ? 'hide-sm' : undefined}><TextButton size="sm" color="ink" href={bugUrl} target="_blank" rel="noopener">Signaler un bug</TextButton></span>
-        {room && <TextButton size="sm" color="ink" icon="close" onClick={() => setConfirm(true)}>Quitter</TextButton>}
+        {room && <TextButton size="sm" color="ink" icon="close" onClick={() => setConfirm(true)} aria-label="Quitter"><span className={inGame ? 'hide-sm' : undefined}>Quitter</span></TextButton>}
       </div>
       {modals}
     </header>

@@ -8,6 +8,12 @@ export interface Release {
 
 export const RELEASES: Release[] = [
   {
+    version: '0.18.0',
+    date: '22 déc. 2026',
+    title: 'Les gestes',
+    changes: ['Tape sur la table, applaudis, proteste, presse un joueur ou souffle : le bouton est en haut, et toute la table voit et entend ton geste.', '« Couper » masque les gestes des autres, sans toucher aux autres sons.'],
+  },
+  {
     version: '0.17.0',
     date: '22 déc. 2026',
     title: 'De vrais sons de cartes',

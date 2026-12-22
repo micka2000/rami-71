@@ -6,7 +6,7 @@ import {
   castVote, expireVote, type Game, GameError, newGame, draw, requestBuy, cancelBuy, resolveBuy, lay, addToMeld, exchangeJoker, discard, expireTurn, skipTurn, setNextReady, viewFor,
 } from './game';
 import { botStep, botBuy } from './bot';
-import { BOT_BUY_DELAY_MS, BOT_DRAW_GAP_MS, BOT_STEP_GAP_MS, MAX_PLAYERS, type ChatLine, type ClientMsg, type RoomView, type Rules, type ServerMsg } from './protocol';
+import { BOT_BUY_DELAY_MS, BOT_DRAW_GAP_MS, BOT_STEP_GAP_MS, GESTURES, GESTURE_GAP_MS, MAX_PLAYERS, type ChatLine, type ClientMsg, type RoomView, type Rules, type ServerMsg } from './protocol';
 
 function randomBytes(n: number): Uint8Array {
   return globalThis.crypto.getRandomValues(new Uint8Array(n));
@@ -70,6 +70,7 @@ export class Lobby {
   private buyableSeen = new Map<string, { key: string | null; at: number }>();
   private rate = new WeakMap<Client, { start: number; count: number }>();
   private nudgedAt = new Map<string, number>();
+  private gestureAt = new Map<string, number>();
 
   private now: () => number;
   private codeGen?: () => string;
@@ -256,6 +257,16 @@ export class Lobby {
         if (now - (this.nudgedAt.get(key) ?? -Infinity) < NUDGE_COOLDOWN_MS) return;
         this.nudgedAt.set(key, now);
         for (const c of target.clients) c.send({ type: 'nudged', from: me.name });
+        return;
+      }
+      case 'gesture': {
+        const g = needGame(room);
+        // Geste inconnu, hors manche ou trop rapproché : ignoré sans message, ce n'est pas un coup.
+        if (!GESTURES.includes(msg.kind) || g.status !== 'playing') return;
+        if (msg.kind === 'vite' && (g.vote || g.players[g.active].id === s.id)) return;
+        if (now - (this.gestureAt.get(s.id) ?? -Infinity) < GESTURE_GAP_MS) return;
+        this.gestureAt.set(s.id, now);
+        for (const m of room.members) for (const c of m.clients) c.send({ type: 'gesture', from: s.id, kind: msg.kind });
         return;
       }
       case 'start':

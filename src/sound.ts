@@ -7,6 +7,12 @@ import invalidUrl from './sounds/invalid.wav?url';
 import layUrl from './sounds/lay.wav?url';
 import turnUrl from './sounds/turn.wav?url';
 import winUrl from './sounds/win.wav?url';
+import bravoUrl from './sounds/bravo.wav?url';
+import nonUrl from './sounds/non.wav?url';
+import pfffUrl from './sounds/pfff.wav?url';
+import tocUrl from './sounds/toc.wav?url';
+import viteUrl from './sounds/vite.wav?url';
+import type { Gesture } from '../shared/protocol';
 
 const KEY = 'rami71-sfx';
 let ctx: AudioContext | null = null;
@@ -16,7 +22,7 @@ export function soundOn(): boolean {
 }
 export function setSoundOn(on: boolean) {
   localStorage.setItem(KEY, on ? 'on' : 'off');
-  if (on) loadSounds();
+  if (on) { loadSounds(); loadGestureSounds(); }
 }
 
 function audio(): AudioContext | null {
@@ -63,20 +69,26 @@ function swish(c: AudioContext, at: number, dur: number, vol: number, freq: numb
   src.start(c.currentTime + at);
 }
 
-export type Sfx = 'turn' | 'draw' | 'discard' | 'lay' | 'buy' | 'win' | 'roundEnd' | 'invalid';
+export type Sfx = 'turn' | 'draw' | 'discard' | 'lay' | 'buy' | 'win' | 'roundEnd' | 'invalid' | Gesture;
 
 const FILES: Partial<Record<Sfx, string>> = { turn: turnUrl, draw: drawUrl, discard: discardUrl, lay: layUrl, buy: buyUrl, win: winUrl, invalid: invalidUrl };
+/** Les gestes n'ont pas de version synthétisée : sans leur fichier, seule la bulle s'affiche. */
+const GESTURE_FILES: Record<Gesture, string> = { toc: tocUrl, bravo: bravoUrl, non: nonUrl, vite: viteUrl, pfff: pfffUrl };
 const loaded: Partial<Record<Sfx, ArrayBuffer | AudioBuffer>> = {};
-let loading = false;
+const asked = new Set<string>();
 
-/** Télécharge les sons une fois (environ 350 Ko), sauf s'ils sont coupés. */
-export function loadSounds() {
-  if (loading || !soundOn()) return;
-  loading = true;
-  for (const [s, url] of Object.entries(FILES) as [Sfx, string][]) {
-    fetch(url).then((r) => (r.ok ? r.arrayBuffer() : undefined)).then((b) => { if (b) loaded[s] = b; }).catch(() => { /* synthèse */ });
+function load(files: Partial<Record<Sfx, string>>) {
+  if (!soundOn()) return;
+  for (const [s, url] of Object.entries(files) as [Sfx, string][]) {
+    if (asked.has(url)) continue;
+    asked.add(url);
+    fetch(url).then((r) => (r.ok ? r.arrayBuffer() : undefined)).then((b) => { if (b) loaded[s] = b; }).catch(() => { asked.delete(url); });
   }
 }
+/** Sons du jeu, une seule fois (environ 350 Ko), sauf si le son est coupé. */
+export const loadSounds = () => load(FILES);
+/** Sons des gestes (environ 450 Ko), seulement une fois à la table. */
+export const loadGestureSounds = () => load(GESTURE_FILES);
 
 /** Joue le son enregistré s'il est là. Il est décodé à la première écoute. */
 function sample(c: AudioContext, s: Sfx, vol: number): boolean {

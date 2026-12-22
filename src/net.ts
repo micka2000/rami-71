@@ -5,7 +5,7 @@
 import { useSyncExternalStore } from 'react';
 import Peer, { type DataConnection } from 'peerjs';
 import { Lobby, type Client } from '../shared/lobby';
-import type { ClientMsg, RoomView, ServerMsg } from '../shared/protocol';
+import { GESTURES, type ClientMsg, type Gesture, type RoomView, type ServerMsg } from '../shared/protocol';
 import { clockSync } from '../shared/clock';
 import { play } from './sound';
 import { endRoundNow, type Game } from '../shared/game';
@@ -30,6 +30,8 @@ export interface NetState {
   notice: Notice | null;
   /** Dernière erreur pour rejoindre une salle, affichée sous le champ du code. */
   joinError: string | null;
+  /** Geste en cours de chaque joueur, affiché quelques secondes. */
+  gestures: Record<string, { id: number; kind: Gesture }>;
 }
 
 const SECRET_KEY = 'rami71.secret';
@@ -73,7 +75,7 @@ export function normalizeCode(raw: string): string {
 
 // ── État partagé avec React ──
 
-let state: NetState = { role: 'idle', status: 'open', you: null, room: null, synced: true, latency: null, notice: null, joinError: null };
+let state: NetState = { role: 'idle', status: 'open', you: null, room: null, synced: true, latency: null, notice: null, joinError: null, gestures: {} };
 const listeners = new Set<() => void>();
 let noticeSeq = 0;
 
@@ -96,6 +98,28 @@ export function clearNotice(id: number) {
   if (state.notice?.id === id) set({ notice: null });
 }
 
+// ── Gestes ──
+
+const GESTURES_KEY = 'rami71-gestes';
+/** Gestes des autres affichés et joués, sauf si le joueur les a coupés. */
+export const gesturesOn = () => localStorage.getItem(GESTURES_KEY) !== 'off';
+export function setGesturesOn(on: boolean) {
+  localStorage.setItem(GESTURES_KEY, on ? 'on' : 'off');
+}
+const GESTURE_MS = 2600;
+let gestureSeq = 0;
+function showGesture(from: string, kind: Gesture) {
+  if (!GESTURES.includes(kind) || (from !== state.you && !gesturesOn())) return;
+  const id = ++gestureSeq;
+  set({ gestures: { ...state.gestures, [from]: { id, kind } } });
+  play(kind);
+  setTimeout(() => {
+    if (state.gestures[from]?.id !== id) return;
+    const { [from]: _done, ...rest } = state.gestures;
+    set({ gestures: rest });
+  }, GESTURE_MS);
+}
+
 /** Messages de la salle, qu'ils viennent du lobby local (hôte) ou de l'hôte distant (invité). */
 function receive(msg: ServerMsg) {
   switch (msg.type) {
@@ -114,6 +138,9 @@ function receive(msg: ServerMsg) {
       break;
     case 'nudged':
       notify({ variant: 'olive', title: `${msg.from} te relance`, message: `${msg.from} attend que tu sois prêt pour lancer la partie.` });
+      break;
+    case 'gesture':
+      showGesture(msg.from, msg.kind);
       break;
     case 'pong':
       set({ latency: Math.round(performance.now() - msg.t) });

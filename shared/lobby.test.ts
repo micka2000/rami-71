@@ -15,6 +15,50 @@ function client() {
   return c as typeof c & Client;
 }
 
+describe('gestes', () => {
+  it('le geste arrive chez tous, sans toucher à la partie ; liste, délai et tour vérifiés par l’hôte', () => {
+    let t = 0;
+    const lobby = new Lobby({ now: () => t });
+    const seen: string[][] = [[], []];
+    const cs = [0, 1].map((i) => {
+      const c = client();
+      const send = c.send;
+      c.send = (m: ServerMsg) => { if (m.type === 'gesture') seen[i].push(`${m.from}:${m.kind}`); send(m); };
+      lobby.handle(c, { type: 'hello', secret: `s${i}`, name: `J${i}` });
+      return c;
+    });
+    lobby.handle(cs[0], { type: 'create' });
+    lobby.handle(cs[1], { type: 'join', code: cs[0].room!.code });
+    lobby.handle(cs[1], { type: 'ready', ready: true });
+    lobby.handle(cs[0], { type: 'addBot' });
+    lobby.handle(cs[0], { type: 'addBot' });
+    lobby.handle(cs[0], { type: 'start' });
+    const [a, b] = cs.map((c) => c.room!.you);
+    const g = (lobby as unknown as { rooms: Map<string, { game: Game }> }).rooms.get(cs[0].room!.code)!.game;
+    const before = JSON.stringify(g);
+
+    lobby.handle(cs[1], { type: 'gesture', kind: 'toc' });
+    expect(seen).toEqual([[`${b}:toc`], [`${b}:toc`]]);
+    lobby.handle(cs[1], { type: 'gesture', kind: 'bravo' }); // trop tôt
+    t += 3000;
+    lobby.handle(cs[1], { type: 'gesture', kind: 'insulte' as never });
+    expect(seen[0]).toHaveLength(1);
+
+    g.active = g.players.findIndex((p) => p.id === a);
+    lobby.handle(cs[0], { type: 'gesture', kind: 'vite' }); // son propre tour
+    expect(seen[0]).toHaveLength(1);
+    lobby.handle(cs[1], { type: 'gesture', kind: 'vite' });
+    expect(seen[0].at(-1)).toBe(`${b}:vite`);
+    expect(JSON.stringify({ ...g, active: JSON.parse(before).active })).toBe(before);
+    expect(cs.flatMap((c) => c.errors)).toEqual([]);
+
+    t += 3000;
+    endRoundNow(g, a, t);
+    lobby.handle(cs[1], { type: 'gesture', kind: 'pfff' }); // manche finie
+    expect(seen[0]).toHaveLength(2);
+  });
+});
+
 describe('salle', () => {
   it('4 joueurs rejoignent, se mettent prêts, l’hôte lance ; mains privées', () => {
     const lobby = new Lobby();
