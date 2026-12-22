@@ -56,6 +56,19 @@ const CODE_CHARS = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
 const ROOM_TTL_MS = 30 * 60 * 1000;
 const NAME_MAX = 24;
 const CHAT_MAX = 50;
+/** Poids de la discussion envoyée, en octets. PeerJS refuse un envoi de plus de 16 300 octets et coupe la liaison. */
+const CHAT_BYTES = 5000;
+const utf8 = new TextEncoder();
+/** Les derniers messages qui tiennent dans ce poids. */
+function recentChat(chat: ChatLine[]): ChatLine[] {
+  let left = CHAT_BYTES, from = chat.length;
+  while (from > 0 && chat.length - from < 20) {
+    left -= utf8.encode(JSON.stringify(chat[from - 1])).length;
+    if (left < 0) break;
+    from--;
+  }
+  return chat.slice(from);
+}
 
 /** Texte reçu d'un invité. Un objet piégé ferait échouer `String` : il compte comme vide. */
 function text(raw: unknown): string {
@@ -360,7 +373,9 @@ export class Lobby {
         if (!body) return;
         room.chat.push({ id: ++room.chatSeq, from: s.id, name: me.name, text: body, at: now });
         if (room.chat.length > CHAT_MAX) room.chat.shift();
-        break;
+        const chat = recentChat(room.chat);
+        for (const m of room.members) for (const c of m.clients) c.send({ type: 'chat', chat });
+        return;
       }
       default:
         fail('Action inconnue.');
@@ -505,7 +520,7 @@ export class Lobby {
         id: m.id, name: m.name, host: m.id === room.hostId, ready: m.id === room.hostId || m.ready,
         connected: m.bot || m.clients.size > 0, latency: m.latency, bot: !!m.bot,
       })),
-      chat: room.chat.slice(-20),
+      chat: recentChat(room.chat),
       now: this.now(),
       game: room.game ? viewFor(room.game, pid) : null,
     };

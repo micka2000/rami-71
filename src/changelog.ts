@@ -8,6 +8,16 @@ export interface Release {
 
 export const RELEASES: Release[] = [
   {
+    version: '1.0.2',
+    date: '22 déc. 2026',
+    title: 'La discussion ne bloque plus la partie',
+    changes: [
+      'Une longue discussion pouvait couper un invité de la partie : ses boutons ne répondaient plus. C’est corrigé.',
+      'Un message s’affiche quelques secondes à côté du nom de son auteur, sans ouvrir le menu.',
+      'Sur téléphone et tablette, le champ reste au-dessus du clavier, qui se replie après l’envoi.',
+    ],
+  },
+  {
     version: '1.0.1',
     date: '22 déc. 2026',
     title: 'Mieux sur tablette',

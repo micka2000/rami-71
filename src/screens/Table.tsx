@@ -55,7 +55,8 @@ const FULL = '(display-mode: fullscreen)';
 const WIDE = '(orientation: landscape)';
 /** Agrandissement de cette vue, dessinée pour environ 1000 × 460. Un téléphone reste à 1. */
 function useFlatZoom() {
-  const read = () => Math.max(1, Math.min(innerWidth / 1000, innerHeight / 460));
+  // Pas `innerHeight` : le clavier d'un iPad le réduit, et la table rétrécirait pendant qu'on écrit.
+  const read = () => Math.max(1, Math.min(innerWidth / 1000, document.documentElement.clientHeight / 460));
   const [zoom, setZoom] = useState(read);
   useEffect(() => {
     const on = () => setZoom(read());
@@ -121,6 +122,22 @@ export function Table({ net, room, game }: { net: NetState; room: RoomView; game
   const reading = menu && tab === CHAT_TAB;
   useEffect(() => { if (reading) setReadChat(lastChat); }, [reading, lastChat]);
   const unread = reading ? 0 : room.chat.slice(room.chat.findIndex((c) => c.id === readChat) + 1).filter((c) => c.from !== room.you).length;
+  // Message d'un autre joueur : à côté de son nom, quelques secondes, sans ouvrir le menu ni gêner la partie.
+  const [said, setSaid] = useState<{ from: string; at: number; text: string } | null>(null);
+  const heard = useRef(lastChat);
+  useEffect(() => {
+    const line = room.chat.at(-1);
+    if (!line || line.id === heard.current) return;
+    heard.current = line.id;
+    if (line.from !== room.you && !reading) setSaid({ from: line.from, at: line.id, text: line.text });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [lastChat]);
+  useEffect(() => {
+    if (!said) return;
+    const t = setTimeout(() => setSaid(null), 6000);
+    return () => clearTimeout(t);
+  }, [said]);
+  useEffect(() => { if (reading) setSaid(null); }, [reading]);
   function openMenu() { if (unread) setTab(CHAT_TAB); setMenu(true); }
   // Mon tour n'y touche pas : le menu l'annonce en haut, et se fermer tout seul le rendait impossible à ouvrir à ce moment-là.
   // Une autre carte choisie, ou la fin du tour, abandonne l'échange en cours.
@@ -142,6 +159,7 @@ export function Table({ net, room, game }: { net: NetState; room: RoomView; game
 
   // Garder la sélection et la préparation alignées sur la main reçue, et repérer les cartes qui arrivent.
   const prevHand = useRef<CardId[] | null>(null);
+  const freshTimer = useRef<number>();
   useEffect(() => {
     const inHand = new Set(game.hand);
     setSelected((s) => s.filter((id) => inHand.has(id)));
@@ -153,9 +171,11 @@ export function Table({ net, room, game }: { net: NetState; room: RoomView; game
     const added = game.hand.filter((id) => !had.has(id));
     if (added.length === 0 || added.length > 2) return;
     setFresh(added);
-    const t = setTimeout(() => setFresh([]), 2500);
-    return () => clearTimeout(t);
+    // Pas annulé au prochain état reçu, sinon la carte resterait marquée.
+    clearTimeout(freshTimer.current);
+    freshTimer.current = window.setTimeout(() => setFresh([]), 2500);
   }, [game.hand]);
+  useEffect(() => () => clearTimeout(freshTimer.current), []);
 
   // Fin de mon achat annoncé : dire à l'acheteur ce qui s'est passé.
   const wasRequested = useRef(false);
@@ -425,7 +445,7 @@ export function Table({ net, room, game }: { net: NetState; room: RoomView; game
   const gestureBtn = <GestureButton mine={net.gestures[room.you]} canHurry={!myTurn && !vote} />;
   // Quelqu'un tape sur la table : elle tremble un instant.
   const knock = Object.values(net.gestures).some((g) => g.kind === 'toc' || g.kind === 'non') ? ' is-knocked' : '';
-  const gestureLive = <div className="mb-visually-hidden" aria-live="polite">{Object.entries(net.gestures).filter(([id]) => id !== room.you).map(([id, g]) => `${game.players.find((p) => p.id === id)?.name ?? ''} : ${GESTURE_NAMES[g.kind]}`).join('. ')}</div>;
+  const gestureLive = <div className="mb-visually-hidden" aria-live="polite">{said && `${game.players.find((p) => p.id === said.from)?.name ?? ''} écrit : ${said.text}. `}{Object.entries(net.gestures).filter(([id]) => id !== room.you).map(([id, g]) => `${game.players.find((p) => p.id === id)?.name ?? ''} : ${GESTURE_NAMES[g.kind]}`).join('. ')}</div>;
   const pts = handPoints(game.hand);
   const announce = vote ? 'Le paquet est vide : vote pour arrêter la manche ou continuer' : myTurn ? 'À toi de jouer' : requested ? `Tu as demandé le ${buyCard}` : askers.length ? `${askersText} ${askers.length > 1 ? 'veulent' : 'veut'} acheter le ${wantedCard}` : canBuy ? `Tu peux acheter le ${buyCard}` : '';
 
@@ -569,7 +589,7 @@ export function Table({ net, room, game }: { net: NetState; room: RoomView; game
               {menuBtn}
             </div>
             <div className="flat__band">
-              {[1, 2, 3].map((k) => <FlatSeat key={at(k).id} room={room} p={at(k)} active={game.activeId === at(k).id} move={lastMove(game, at(k), now, 5000)} gesture={net.gestures[at(k).id]} />)}
+              {[1, 2, 3].map((k) => <FlatSeat key={at(k).id} room={room} p={at(k)} active={game.activeId === at(k).id} move={lastMove(game, at(k), now, 5000)} gesture={net.gestures[at(k).id]} said={said?.from === at(k).id ? said : null} />)}
             </div>
             <div className="flat__melds" tabIndex={game.melds.some((m) => m.owner !== room.you) ? 0 : -1} role="group" aria-label="Combinaisons des autres joueurs">
               {[1, 2, 3].map((k) => (
@@ -630,7 +650,7 @@ export function Table({ net, room, game }: { net: NetState; room: RoomView; game
               const p = at(k), melds = game.melds.filter((m) => m.owner === p.id);
               return (
                 <div key={p.id} className={`tt__seat tt__seat--${k}`}>
-                  <FlatSeat room={room} p={p} active={game.activeId === p.id} move={lastMove(game, p, now, 5000)} gesture={net.gestures[p.id]} />
+                  <FlatSeat room={room} p={p} active={game.activeId === p.id} move={lastMove(game, p, now, 5000)} gesture={net.gestures[p.id]} said={said?.from === p.id ? said : null} />
                   {melds.length > 0 && <div className="tt__melds" tabIndex={0} role="group" aria-label={`Combinaisons ${de(p.name)}`}>{melds.map((m) => meldEl(m))}</div>}
                 </div>
               );
@@ -689,7 +709,7 @@ function Move({ move }: { move: { at: number; text: string } | null }) {
 }
 
 /** Adversaire sur une ligne : nom, cartes en main, objectif posé. */
-function FlatSeat({ room, p, active, move, gesture }: { room: RoomView; p: PlayerView; active: boolean; move: { at: number; text: string } | null; gesture: NetState['gestures'][string] | undefined }) {
+function FlatSeat({ room, p, active, move, gesture, said }: { said: { at: number; text: string } | null; room: RoomView; p: PlayerView; active: boolean; move: { at: number; text: string } | null; gesture: NetState['gestures'][string] | undefined }) {
   const away = room.players.find((x) => x.id === p.id)?.connected === false;
   return (
     <div data-seat={p.id} className={`flat__seat${active ? ' is-active' : ''}`}>
@@ -697,7 +717,7 @@ function FlatSeat({ room, p, active, move, gesture }: { room: RoomView; p: Playe
       <span className="flat__name">{p.name}</span>
       <span className="flat__count">{away ? 'Déconnecté' : <><span aria-hidden="true">{p.count}</span><span className="mb-visually-hidden">{plural(p.count, 'carte')}</span></>}</span>
       {p.laid && <span className="flat__laid">Posé</span>}
-      {gesture ? <GestureBubble g={gesture} /> : <Move move={move} />}
+      {gesture ? <GestureBubble g={gesture} /> : said ? <span key={`m${said.at}`} className="move-bubble move-bubble--chat xs">{said.text}</span> : <Move move={move} />}
     </div>
   );
 }

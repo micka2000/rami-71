@@ -131,6 +131,10 @@ function receive(msg: ServerMsg) {
       if (!msg.room && state.room && state.role !== 'idle') return teardown();
       set({ room: msg.room && state.role === 'guest' ? toMyClock(msg.room, Date.now()) : msg.room, synced: true });
       break;
+    case 'chat':
+      // La partie n'a pas changé : on garde le même objet, la table ne se recalcule pas.
+      if (state.room) set({ room: { ...state.room, chat: msg.chat } });
+      break;
     case 'error':
       // Refus d'entrer dans une salle (complète, déjà commencée) : affiché sous le champ du code.
       if (state.role === 'guest' && !state.room) set({ joinError: msg.message });
@@ -264,7 +268,11 @@ function startHost(first: ClientMsg, restore?: { code: string; snapshot: string;
     const gone = () => { guests.delete(c); lobby?.disconnect(client); };
     onFailed(c, () => { gone(); c.close(); });
     c.on('close', gone);
-    c.on('error', gone);
+    c.on('error', (e) => {
+      // Envoi refusé, mais la liaison est bonne : l'invité garde sa place.
+      if (e.type === 'message-too-big') return console.warn('Rami 71 · envoi trop lourd');
+      gone();
+    });
   });
   p.on('disconnected', () => { if (peer === p && !p.destroyed && lobby) recover(); });
   p.on('error', (e) => {

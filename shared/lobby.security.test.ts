@@ -12,6 +12,7 @@ function client() {
     send(m: ServerMsg) {
       c.sends++;
       if (m.type === 'room') c.room = m.room;
+      if (m.type === 'chat' && c.room) c.room = { ...c.room, chat: m.chat };
       if (m.type === 'error') c.errors.push(m.message);
       if (m.type === 'nudged') c.nudges++;
     },

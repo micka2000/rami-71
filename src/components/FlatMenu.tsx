@@ -1,4 +1,4 @@
-import { useEffect, useRef, type FormEvent, type KeyboardEvent, type ReactNode } from 'react';
+import { useEffect, useRef, useState, type FormEvent, type KeyboardEvent, type ReactNode } from 'react';
 import { ROUNDS } from '../../shared/cards';
 import type { RoomView } from '../../shared/protocol';
 import { send } from '../net';
@@ -152,11 +152,35 @@ export function MenuChat({ room, text, setText, open }: { room: RoomView; text: 
   const list = useRef<HTMLDivElement>(null);
   const last = room.chat.at(-1)?.id;
   useEffect(() => { if (open && list.current) list.current.scrollTop = list.current.scrollHeight; }, [open, last]);
+  const field = useRef<HTMLInputElement>(null);
+  const [typing, setTyping] = useState(false);
+  // Le clavier couvre le bas de l'écran : le menu remonte juste au-dessus. L'iPhone pousse la page pour montrer
+  // le champ et la laisse parfois décalée : les touches tombaient à côté et le jeu semblait figé.
+  useEffect(() => {
+    const vv = window.visualViewport;
+    if (!typing || !vv) return;
+    const root = document.documentElement;
+    const fit = () => {
+      const kb = Math.max(0, root.clientHeight - vv.height * vv.scale);
+      root.style.setProperty('--kb', `${kb > 80 ? Math.round(kb) : 0}px`);
+      window.scrollTo(0, 0);
+    };
+    fit();
+    vv.addEventListener('resize', fit);
+    return () => {
+      vv.removeEventListener('resize', fit);
+      root.style.removeProperty('--kb');
+      window.scrollTo(0, 0);
+      setTimeout(() => window.scrollTo(0, 0), 300); // une fois le clavier replié
+    };
+  }, [typing]);
   function submit(e: FormEvent) {
     e.preventDefault();
     if (!text.trim()) return;
     send({ type: 'chat', text });
     setText('');
+    // Au doigt, le clavier se replie et rend l'écran.
+    if (matchMedia('(pointer: coarse)').matches) field.current?.blur();
   }
   return (
     <div className="menu-chat">
@@ -169,7 +193,7 @@ export function MenuChat({ room, text, setText, open }: { room: RoomView; text: 
         ))}
       </div>
       <form onSubmit={submit}>
-        <input aria-label="Message" placeholder="Écris à la table" value={text} onChange={(e) => setText(e.target.value)} enterKeyHint="send" autoComplete="off" />
+        <input ref={field} onFocus={() => setTyping(true)} onBlur={() => setTyping(false)} maxLength={280} aria-label="Message" placeholder="Écris à la table" value={text} onChange={(e) => setText(e.target.value)} enterKeyHint="send" autoComplete="off" />
         <button type="submit" aria-label="Envoyer">{Icon.send}</button>
       </form>
     </div>

@@ -82,6 +82,8 @@ export type ServerMsg =
   | { type: 'authProof'; pub: string; sig: string }
   | { type: 'welcome'; you: string }
   | { type: 'room'; room: RoomView | null }
+  /** Nouveau message : la discussion seule, la partie n'a pas changé. */
+  | { type: 'chat'; chat: ChatLine[] }
   | { type: 'error'; message: string }
   | { type: 'nudged'; from: string }
   /** Éphémère : ni dans la partie, ni dans la sauvegarde, ni dans le journal. */

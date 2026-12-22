@@ -900,3 +900,13 @@ html:has(.lobby) { background: var(--felt); }
 .tt__bar .gestures { position: static; }
 .tt__bar .gestures__pal, .tt__bar .gestures > .gesture { right: 0; }
 .tt--droit .gestures__pal { grid-template-columns: repeat(3, 92px); }
+/* Clavier ouvert : la discussion tient au-dessus. */
+.flat-menu__panel { transition: transform var(--menu-ms) var(--menu-ease), padding-bottom 200ms var(--ease-out); }
+:root[style*="--kb"] .flat-menu__panel { padding-bottom: max(var(--kb), env(safe-area-inset-bottom)); }
+@media (min-width: 721px) and (orientation: portrait) {
+  .tt--ronde .flat-menu--dock { transition: transform 200ms var(--ease-out), visibility 0s; }
+  :root[style*="--kb"] .tt--ronde .flat-menu--dock { transform: translateY(calc(-1 * var(--kb))); }
+  :root[style*="--kb"] .tt--ronde .flat-menu--dock .flat-menu__panel { padding-bottom: 0; }
+}
+/* Message d'un joueur, à côté de son nom. */
+.flat__seat .move-bubble--chat { background: var(--color-olive); color: var(--color-ink); font-weight: 600; display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; overflow-wrap: anywhere; }
