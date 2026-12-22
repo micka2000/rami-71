@@ -126,34 +126,31 @@ L'hôte peut activer un chrono de 45 s par tour avant le lancement. À la fin du
 dans le paquet à la place du joueur s'il ne l'a pas fait, puis défausse la dernière carte reçue
 (jamais un joker, sauf s'il ne reste que des jokers).
 
-## 9. En attente de validation : l'échange de joker
+## 9. L'échange de joker (validé, pas encore dans le jeu)
 
-Demandé par Mamoun, **pas encore dans le jeu**. Aujourd'hui, un joker posé ne bouge plus.
+Règle validée par Mamoun le 21 décembre 2026, prévue pour la v0.8. Aujourd'hui, un joker posé ne bouge plus.
 
-**Ce que j'ai compris (à faire valider)**
-- Un joueur pose sur la table la vraie carte que remplace un joker. Le joker libéré ne revient jamais
-  dans sa main : il est déplacé tout de suite dans une autre combinaison posée.
-- **Dans un brelan** : on remplace le joker par une vraie carte de cette valeur, d'une couleur absente
-  du brelan. Le joker va dans un **autre brelan sans joker**, chez le même joueur ou chez un autre.
-  Un brelan qui a déjà un joker ne peut pas le recevoir. La règle des combinaisons vierges (section 5)
-  doit rester respectée chez chaque joueur.
-- **Dans une suite** : le joker ne peut en sortir que si la suite d'origine est **complète de l'As à l'As**
-  une fois la vraie carte posée. Il va alors dans une autre suite sans joker, aux mêmes conditions.
+1. **Qui et quand** : tout joueur qui a posé son objectif, pendant son tour, après avoir pioché.
+   Il peut faire **plusieurs échanges dans le même tour**.
+2. **Le principe** : le joueur pose une vraie carte de sa main à la place du joker. Le joker libéré ne revient
+   jamais dans une main : il va tout de suite dans une autre combinaison posée, chez n'importe quel joueur.
+   Sans destination possible, l'échange est refusé.
+3. **Même type pendant toute la manche** : un joker sorti d'un brelan va dans un autre brelan, un joker sorti
+   d'une suite va dans une autre suite.
+4. **Dans un brelan** : la vraie carte a la valeur du brelan et une couleur qui en est absente.
+5. **Dans une suite** : le joker ne sort que si la suite est **complète de l'As à l'As** une fois la vraie carte
+   posée, soit 14 cartes sans joker (A 2 3 … D R A).
+6. **La destination** respecte la section 5 après l'échange : elle n'a pas de joker, elle a encore une place
+   (un brelan de 4 cartes est plein), et son propriétaire garde au moins une combinaison vierge de ce type.
+   La combinaison que le joker vient de quitter compte comme vierge.
+
+**Suite de 14 cartes** : pour permettre le point 5, l'as pourra être aux deux bouts, seulement dans une suite
+complète de 14 cartes. Une suite plus courte garde un seul as, en bas ou en haut.
 
 **L'exemple de Mamoun** : Nadia a un brelan de 10 avec un joker et un brelan de Dames vierge.
 Mamoun place son 10♠ dans le brelan de 10 et déplace le joker dans le brelan de Dames. C'est permis
 parce que le brelan de Dames était vierge ; et le brelan de 10 devient vierge à son tour. Le même coup
 vers un brelan qui a déjà un joker serait refusé.
-
-**Questions ouvertes**
-1. **Qui peut échanger ?** Seulement un joueur qui a posé son objectif ? Plusieurs échanges par tour ?
-2. **« De l'As à l'As »** : une suite de 14 cartes (A 2 3 … D R A) ? Le jeu ne l'autorise pas
-   aujourd'hui (l'as est en bas ou en haut, 13 cartes au plus) : il faudrait aussi changer cette règle.
-3. **Destination** : un joker sorti d'un brelan va-t-il seulement dans un brelan, et un joker sorti d'une
-   suite seulement dans une suite ?
-
-Proposition par défaut, la plus stricte : seuls les joueurs posés échangent, plusieurs échanges possibles
-dans le même tour, 14 cartes pour « de l'As à l'As », et un joker reste dans le même type de combinaison.
 
 ## 10. Autres points à trancher
 
