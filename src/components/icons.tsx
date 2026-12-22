@@ -13,14 +13,19 @@ export const Icon = {
   soundOff: <Glyph d="M5 9v6h4l5 4V5L9 9zM18 10l4 4M22 10l-4 4" />,
   rules: <Glyph d="M5 4h10a4 4 0 0 1 4 4v12H9a4 4 0 0 1-4-4zM9 9h6M9 13h6" />,
   bug: <Glyph d="M8 9h8v6a4 4 0 0 1-8 0zM9 9a3 3 0 0 1 6 0M4 8l4 3M20 8l-4 3M4 19l4-3M20 19l-4-3M3 13h5M16 13h5" />,
+  scores: <Glyph d="M7 20V10M12 20V4M17 20v-7" />,
+  journal: <Glyph d="M12 7v5l3 2M4 12a8 8 0 1 0 2.5-5.8L4 8M4 4v4h4" />,
+  chat: <Glyph d="M4 5h16v11H10l-5 4v-4H4z" />,
+  settings: <Glyph d="M4 7h9M17 7h3M4 17h3M11 17h9M15 5v4M9 15v4" />,
+  close: <Glyph d="M6 6l12 12M18 6L6 18" />,
+  send: <Glyph d="M4 12l16-8-6 16-3-6z" />,
   leave: <Glyph d="M10 4H5v16h5M14 8l4 4-4 4M18 12H9" />,
 };
 
-/** Bouton du bas du menu, téléphone couché : une icône et un mot. */
-export function Tool({ icon, text, label = text, href, tone, onClick, pressed }: { icon: JSX.Element; text: string; label?: string; href?: string; tone?: 'leave'; onClick?: () => void; pressed?: boolean }) {
-  const cls = `tool${tone ? ` tool--${tone}` : ''}`;
-  if (href) return <a className={cls} href={href} target="_blank" rel="noopener" aria-label={label}>{icon}{text}</a>;
-  return <button type="button" className={cls} aria-label={label} aria-pressed={pressed} onClick={onClick}>{icon}{text}</button>;
+/** Tuile des réglages, téléphone couché : une icône et un mot. */
+export function Tool({ icon, text, label = text, href, onClick, pressed }: { icon: JSX.Element; text: string; label?: string; href?: string; onClick?: () => void; pressed?: boolean }) {
+  if (href) return <a className="tool" href={href} target="_blank" rel="noopener" aria-label={label}>{icon}{text}</a>;
+  return <button type="button" className="tool" aria-label={label} aria-pressed={pressed} onClick={onClick}>{icon}{text}</button>;
 }
 
 export const MenuIcon = () => <Glyph d="M4 6h16M4 12h16M4 18h16" />;

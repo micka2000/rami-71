@@ -3,7 +3,7 @@ import { useEffect, useLayoutEffect, useMemo, useRef, useState, type FormEvent, 
 import { Avatar, Badge, FilledButton, IconButton, OutlinedButton, Tabs, TextButton, TextField } from '../ds';
 import { FeltPicker } from '../components/FeltPicker';
 import { Header, connection } from '../components/Header';
-import { CHAT_TAB, FlatMenu } from '../components/FlatMenu';
+import { CHAT_TAB, FlatMenu, MenuChat, MenuLog, MenuScores } from '../components/FlatMenu';
 import { Icon, MenuIcon, Tool } from '../components/icons';
 import { Backs, HandCard, MiniRow, PileCard } from '../components/PlayingCard';
 import { notify, send, type NetState } from '../net';
@@ -706,37 +706,24 @@ export function Table({ net, room, game }: { net: NetState; room: RoomView; game
           </section>
         </div>
 
-        <FlatMenu open={menu} onClose={() => setMenu(false)} tab={tab} onTab={setTab} alert={announce}
-          panels={[
-            <>
-              <p className="sm flat-menu__goal"><strong>Manche {game.roundIdx + 1} : {round.goal}</strong><span>{buysLeft}</span></p>
-              {game.roundIdx > 0 && (
-                <table className="flat-menu__scores">
-                  <thead><tr><th scope="col">Joueur</th>{Array.from({ length: game.roundIdx }, (_, i) => <th key={i} scope="col">M{i + 1}</th>)}<th scope="col">Total</th></tr></thead>
-                  <tbody>
-                    {[...game.players].sort((a, b) => a.total - b.total).map((p) => (
-                      <tr key={p.id} className={p.id === room.you ? 'is-me' : undefined}>
-                        <th scope="row">{p.id === room.you ? 'Toi' : p.name}</th>
-                        {Array.from({ length: game.roundIdx }, (_, i) => <td key={i}>{p.scores[i] ?? '–'}</td>)}
-                        <td>{p.total}</td>
-                      </tr>
-                    ))}
-                  </tbody>
-                </table>
-              )}
-              <p className="sm" style={{ margin: 0 }}>{game.roundIdx === 0 && 'Les scores arrivent à la fin de la manche. '}Ta main vaut {plural(pts, 'pt')} si la manche finissait maintenant.</p>
-              {roundsPanel}
-              <FeltPicker />
-              <div className="label flat-menu__room">Salle {room.code}{connection(net)}</div>
-            </>,
-            logPanel,
-            <Chat room={room} text={draft} setText={setDraft} />,
-          ]}
-          tools={<>
-            <Tool icon={Icon.sort} text={SORT_TABS[sort].label} label={`Ordre de la main : ${SORT_TABS[sort].label.toLowerCase()}. Changer le tri`} onClick={() => setSort((sort + 1) % SORT_TABS.length)} />
-            <Tool icon={sound ? Icon.soundOn : Icon.soundOff} text={sound ? 'Son activé' : 'Son coupé'} label="Effets sonores" pressed={sound} onClick={toggleSound} />
-            <Header bare net={net} context={`Manche ${game.roundIdx + 1} / ${ROUNDS.length}`} alert={vote ? 'Vote en cours' : myTurn ? 'À toi de jouer' : canBuy ? `Achat possible : le ${buyCard}` : null} />
-          </>} />
+        <Header net={net} context={`Manche ${game.roundIdx + 1} / ${ROUNDS.length}`} alert={vote ? 'Vote en cours' : myTurn ? 'À toi de jouer' : canBuy ? `Achat possible : le ${buyCard}` : null}
+          menu={({ tools, leave, modals }) => (
+            <FlatMenu open={menu} onClose={() => setMenu(false)} tab={tab} onTab={setTab} unread={unread} alert={announce} leave={leave} modals={modals}
+              panels={[
+                <MenuScores game={game} you={room.you} hand={pts} buys={buysLeft} />,
+                <MenuLog game={game} you={room.you} clock={clock} />,
+                <MenuChat room={room} text={draft} setText={setDraft} open={menu && tab === CHAT_TAB} />,
+                <div className="menu-settings">
+                  <div className="menu-settings__tiles">
+                    <Tool icon={Icon.sort} text={SORT_TABS[sort].label} label={`Ordre de la main : ${SORT_TABS[sort].label.toLowerCase()}. Changer le tri`} onClick={() => setSort((sort + 1) % SORT_TABS.length)} />
+                    <Tool icon={sound ? Icon.soundOn : Icon.soundOff} text={sound ? 'Son activé' : 'Son coupé'} label="Effets sonores" pressed={sound} onClick={toggleSound} />
+                    {tools}
+                  </div>
+                  <FeltPicker />
+                  <div className="label menu-settings__room">Salle {room.code}{connection(net)}</div>
+                </div>,
+              ]} />
+          )} />
       </div>
     );
   }

@@ -19,7 +19,7 @@ export function connection(net: NetState) {
 }
 
 /** En-tête partagé : marque, salle, connexion, joueurs, actions. */
-export function Header({ net, context, alert = null, bare = false, extra = null }: { net: NetState; /** Bouton ajouté devant les autres (gestes). */ extra?: ReactNode; context: string; alert?: string | null; /** Seulement les boutons, pour le menu du téléphone couché. */ bare?: boolean }) {
+export function Header({ net, context, alert = null, menu, extra = null }: { net: NetState; /** Bouton ajouté devant les autres (gestes). */ extra?: ReactNode; context: string; alert?: string | null; /** Téléphone couché : pas d'en-tête, ses actions vont dans le menu. */ menu?: (parts: { tools: ReactNode; leave: ReactNode; modals: ReactNode }) => JSX.Element }) {
   const fs = useFullscreen();
   const room = net.room;
   const [confirm, setConfirm] = useState(false);
@@ -59,16 +59,16 @@ export function Header({ net, context, alert = null, bare = false, extra = null 
     </>
   );
 
-  if (bare) {
-    return (
-      <>
+  if (menu) {
+    return menu({
+      tools: <>
         {fs.kind && <Tool icon={<FullscreenIcon on={fs.on} />} text={fs.on ? 'Réduire' : 'Plein écran'} label={fs.label} onClick={fs.toggle} />}
         <Tool icon={Icon.rules} text="Règles" onClick={() => setRules(true)} />
-        <Tool icon={Icon.bug} text="Bug" label="Signaler un bug" href={bugUrl} />
-        <Tool icon={Icon.leave} text="Quitter" tone="leave" onClick={() => setConfirm(true)} />
-        {modals}
-      </>
-    );
+        <Tool icon={Icon.bug} text="Signaler un bug" href={bugUrl} />
+      </>,
+      leave: <button type="button" className="flat-menu__leave" onClick={() => setConfirm(true)}>{Icon.leave}Quitter</button>,
+      modals,
+    });
   }
   // Les fenêtres restent hors de l'en-tête : son z-index les coincerait sous la main et la barre d'action.
   return (

@@ -8,6 +8,16 @@ export interface Release {
 
 export const RELEASES: Release[] = [
   {
+    version: '0.22.0',
+    date: '22 déc. 2026',
+    title: 'Un nouveau menu',
+    changes: [
+      'Téléphone couché et plein écran : le menu prend la couleur de ton tapis, avec ses onglets sur le côté.',
+      'Ton total en grand, les écarts en barres, et les achats et les poses mis en avant dans le journal.',
+      '« Quitter » reste visible en haut du menu. Le son, le tri et le tapis ont leur onglet Réglages.',
+    ],
+  },
+  {
     version: '0.21.0',
     date: '22 déc. 2026',
     title: 'Des règles plus claires',
