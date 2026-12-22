@@ -13,6 +13,7 @@ export const RELEASES: Release[] = [
     title: 'Des règles plus claires',
     changes: [
       'Les règles tiennent en cinq onglets : le jeu, les manches, les jokers, les achats et les points.',
+      'La tournante et les autres règles propres au Rami 71 ont leur partie, et chaque cas du joker est expliqué.',
       'De vraies cartes montrent ce qui est permis et ce qui est refusé, et la manche en cours est mise en avant.',
     ],
   },

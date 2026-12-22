@@ -1,6 +1,6 @@
 import type { ReactNode } from 'react';
 import { ROUNDS, slotDefs, type CardId } from '../../shared/cards';
-import { BUYS_PER_ROUND } from '../../shared/game';
+import { BUYS_PER_ROUND, TURN_SECONDS } from '../../shared/game';
 import { Tabs } from '../ds';
 import { MiniRow } from './PlayingCard';
 
@@ -50,8 +50,8 @@ function Game() {
   return (
     <>
       <p className="rules__lead">Vide ta main avant les autres. Après {ROUNDS.length} manches, le total de points le plus bas gagne.</p>
+      <h2 className="label rules__part">À ton tour</h2>
       <section className="rules__rule">
-        <h3 className="label">À ton tour</h3>
         <ol className="rules__steps">
           <li><strong>Pioche</strong> dans le paquet, ou prends la défausse.</li>
           <li><strong>Pose ton objectif</strong> dès que tu l’as, en une seule fois.</li>
@@ -59,6 +59,18 @@ function Game() {
           <li><strong>Défausse</strong> une carte : ton tour est fini.</li>
         </ol>
       </section>
+      <h2 className="label rules__part">Les règles propres au Rami 71</h2>
+      <Rule title="La tournante">Au début de chaque manche, aucune carte n’est retournée : la défausse est vide et le paquet est face cachée. Le premier joueur pioche la carte du dessus et il est le seul à la voir. Sa défausse est la première carte visible. Avant elle, personne ne peut acheter.</Rule>
+      <Rule title="On commence chacun son tour">Le donneur change à chaque manche, et le joueur suivant commence.</Rule>
+      <Rule title="Un objectif imposé">Chaque manche demande des combinaisons précises. Tu les poses toutes d’un coup, ni plus ni moins, et une seule fois par manche. Tes suites peuvent avoir plus de 4 cartes.</Rule>
+      <Rule title="Avant de poser">Tu peux acheter des cartes, mais pas toucher aux combinaisons de la table.</Rule>
+      <Rule title="Après avoir posé">C’est l’inverse : tu complètes les combinaisons de tout le monde, dès ce tour-ci, mais tu n’achètes plus.</Rule>
+      <Rule title="Acheter hors de son tour">La défausse d’un autre t’intéresse ? Tu peux la prendre sans attendre ton tour, avec une carte cachée en plus. {BUYS_PER_ROUND} fois par manche au maximum.</Rule>
+      <Rule title="Le joker se déplace">Un joker posé peut changer de combinaison, mais il ne revient jamais dans une main.</Rule>
+      <Rule title="Le vote">Quand le paquet s’est vidé deux fois, la table décide : arrêter la manche ou continuer.</Rule>
+      <Rule title="Le chrono, si l’hôte l’active">{TURN_SECONDS} s par tour. Au bout du temps, le jeu pioche et défausse à ta place. Si un joueur se déconnecte, l’hôte peut aussi passer son tour.</Rule>
+
+      <h2 className="label rules__part">Les combinaisons</h2>
       <Rule title="Une suite" examples={[
         { cards: ['5H.0', '6H.0', '7H.0', '8H.0'], ok: true, note: 'quatre cœurs qui se suivent' },
         { cards: ['JS.0', 'QS.0', 'KS.0', 'AS.0'], ok: true, note: 'l’as va en haut, ou en bas avant le 2' },
@@ -68,8 +80,6 @@ function Game() {
         { cards: ['9S.0', '9H.0', '9D.0'], ok: true, note: 'trois 9 de couleurs différentes' },
         { cards: ['9S.0', '9S.1', '9D.0'], ok: false, note: 'deux fois le 9♠' },
       ]}>3 ou 4 cartes de même valeur, toutes de couleurs différentes. On joue avec deux jeux : chaque carte existe en double.</Rule>
-      <Rule title="Avant et après ton objectif">Tant qu’il n’est pas posé, tu peux acheter, mais pas toucher aux combinaisons de la table. Une fois posé, c’est l’inverse : tu complètes partout, chez toi comme chez les autres, mais tu n’achètes plus.</Rule>
-      <Rule title="Au début de la manche">Aucune carte n’est retournée : le premier joueur pioche dans le paquet et il est le seul à voir sa carte. Sa défausse est la première carte visible.</Rule>
     </>
   );
 }
