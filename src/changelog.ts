@@ -8,6 +8,16 @@ export interface Release {
 
 export const RELEASES: Release[] = [
   {
+    version: '0.9.0',
+    date: '21 déc. 2026',
+    title: 'Le téléphone couché',
+    changes: [
+      'Tourne ton téléphone : la table, ta main et les boutons tiennent tous à l’écran, sans défiler.',
+      'Scores, journal, discussion, règles et tri de la main sont dans le menu, en haut à droite. Un point signale un nouveau message.',
+      'Un bouton « Plein écran » masque les barres du navigateur, sur téléphone comme sur ordinateur. Sur iPhone, il explique comment ajouter le jeu à l’écran d’accueil.',
+    ],
+  },
+  {
     version: '0.8.0',
     date: '21 déc. 2026',
     title: 'L’échange de joker',

@@ -478,6 +478,28 @@ if (import.meta.env.DEV) {
       l.broadcast(room);
       return g.melds.length;
     },
+    /** Message du joueur 2 dans la discussion. */
+    say: (text: string) => {
+      const l = lobby as unknown as { rooms: Map<string, { game: Game | null; chat: unknown[]; chatSeq: number }>; broadcast: (r: unknown) => void } | null;
+      const room = l ? [...l.rooms.values()][0] : null;
+      const p = room?.game?.players[1];
+      if (!l || !room || !p) return 'pas de partie';
+      room.chat.push({ id: ++room.chatSeq, from: p.id, name: p.name, text, at: Date.now() });
+      l.broadcast(room);
+      return room.chat.length;
+    },
+    /** Donne cette main au joueur 1, à lui de jouer, rien de posé. Exemple : ['5C.0', '6C.0', '7C.0', '8C.0']. */
+    hand: (ids: string[]) => {
+      const l = lobby as unknown as { rooms: Map<string, { game: Game | null }>; broadcast: (r: unknown) => void } | null;
+      const room = l ? [...l.rooms.values()][0] : null;
+      const g = room?.game;
+      if (!l || !room || !g) return 'pas de partie';
+      Object.assign(g, { active: 0, phase: 'play', melds: [] });
+      g.players[0].laid = false;
+      g.players[0].hand = ids;
+      l.broadcast(room);
+      return ids.length;
+    },
     /** Prépare un échange de joker : objectif posé, à moi de jouer (n = nombre de brelans qui peuvent recevoir le joker). */
     swapDemo: (n = 1) => {
       const l = lobby as unknown as { rooms: Map<string, { game: Game | null }>; broadcast: (r: unknown) => void } | null;

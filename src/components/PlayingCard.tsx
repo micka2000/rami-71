@@ -10,12 +10,12 @@ function tone(id: CardId) {
 export function MiniCard({ id, first }: { id: CardId; first: boolean }) {
   const c = card(id);
   return (
-    <span role="img" aria-label={c.aria} className={`pcard pcard--mini ${tone(id)}`} style={{ marginLeft: first ? 0 : -12 }}>
-      <span style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', width: 18, gap: 1 }}>
-        <span className="pcard__rank" style={{ fontSize: 14 }}>{c.label}</span>
-        <span aria-hidden="true" style={{ fontSize: 11, lineHeight: 1 }}>{c.symbol}</span>
+    <span role="img" aria-label={c.aria} className={`pcard pcard--mini${first ? '' : ' is-next'} ${tone(id)}`} >
+      <span className="pcard__corner">
+        <span className="pcard__rank">{c.label}</span>
+        <span aria-hidden="true" className="pcard__pip">{c.symbol}</span>
       </span>
-      <span aria-hidden="true" style={{ alignSelf: 'flex-end', fontSize: 16, lineHeight: 1 }}>{c.symbol}</span>
+      <span aria-hidden="true" className="pcard__foot">{c.symbol}</span>
     </span>
   );
 }

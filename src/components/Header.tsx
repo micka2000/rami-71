@@ -1,12 +1,15 @@
 import { useState } from 'react';
 import { Avatar, Badge, FilledButton, Modal, TextButton } from '../ds';
 import { send, type NetState } from '../net';
+import { useFullscreen } from '../fullscreen';
+import { FullscreenIcon } from './icons';
 import { ROUNDS } from '../../shared/cards';
 
 const ISSUES_URL = 'https://github.com/micka2000/rami-71/issues/new';
 
 /** En-tête partagé : marque, salle, connexion, joueurs, actions. */
-export function Header({ net, context, alert = null }: { net: NetState; context: string; alert?: string | null }) {
+export function Header({ net, context, alert = null, bare = false }: { net: NetState; context: string; alert?: string | null; /** Sans la marque, dans le menu du téléphone couché. */ bare?: boolean }) {
+  const fs = useFullscreen();
   const room = net.room;
   const [confirm, setConfirm] = useState(false);
   const [rules, setRules] = useState(false);
@@ -28,15 +31,16 @@ export function Header({ net, context, alert = null }: { net: NetState; context:
     send({ type: 'leave' });
   }
 
+  const Root = bare ? 'div' : 'header';
   return (
-    <header className="app-header" style={{ width: '100%', minHeight: 72, boxSizing: 'border-box', padding: 'var(--space-3) var(--space-8)', display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: 'var(--space-4) var(--space-6)', background: 'var(--bg-surface)', borderBottom: '1px solid var(--border-subtle)', color: 'var(--fg-1)', fontFamily: 'var(--font-body)' }}>
-      <div style={{ display: 'flex', alignItems: 'center', gap: 'var(--space-3)' }}>
+    <Root className={bare ? 'flat-menu__header' : 'app-header'} style={bare ? undefined : { width: '100%', minHeight: 72, boxSizing: 'border-box', padding: 'var(--space-3) var(--space-8)', display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: 'var(--space-4) var(--space-6)', background: 'var(--bg-surface)', borderBottom: '1px solid var(--border-subtle)', color: 'var(--fg-1)', fontFamily: 'var(--font-body)' }}>
+      {!bare && <div style={{ display: 'flex', alignItems: 'center', gap: 'var(--space-3)' }}>
         <span aria-hidden="true" style={{ width: 40, height: 40, display: 'flex', alignItems: 'center', justifyContent: 'center', background: 'var(--color-blue)', color: 'var(--color-white)', fontFamily: 'var(--font-display)', fontWeight: 800, fontSize: 18, letterSpacing: '-0.03em' }}>71</span>
         <span className="h4" style={{ margin: 0 }}>Rami 71</span>
         <Badge variant="olive">Bêta</Badge>
-      </div>
+      </div>}
       {(room || context) && <span className="label" style={{ color: 'var(--fg-3)' }}>{room ? `Salle ${room.code}${context ? ` · ${context}` : ''}` : context}</span>}
-      <div style={{ flex: '1 1 0', minWidth: 0 }} />
+      {!bare && <div style={{ flex: '1 1 0', minWidth: 0 }} />}
       {conn}
       {room && !inGame && (
         <div className="hdr-avatars" style={{ display: 'flex', gap: 'var(--space-1)' }}>
@@ -44,8 +48,9 @@ export function Header({ net, context, alert = null }: { net: NetState; context:
         </div>
       )}
       <div style={{ display: 'flex', flexWrap: 'wrap', gap: 'var(--space-1)' }}>
+        {fs.kind && <TextButton size="sm" color="ink" icon={<FullscreenIcon on={fs.on} />} aria-label={fs.label} title={fs.label} onClick={fs.toggle}><span className={bare ? undefined : 'hide-sm'}>{fs.label}</span></TextButton>}
         <TextButton size="sm" color="ink" onClick={() => setRules(true)}>Règles</TextButton>
-        <span className={inGame ? "hide-sm" : undefined}><TextButton size="sm" color="ink" href={bugUrl} target="_blank" rel="noopener">Signaler un bug</TextButton></span>
+        <span className={inGame && !bare ? 'hide-sm' : undefined}><TextButton size="sm" color="ink" href={bugUrl} target="_blank" rel="noopener">Signaler un bug</TextButton></span>
         {room && <TextButton size="sm" color="ink" icon="close" onClick={() => setConfirm(true)}>Quitter</TextButton>}
       </div>
 
@@ -76,6 +81,6 @@ export function Header({ net, context, alert = null }: { net: NetState; context:
           <li><strong>Confidentialité</strong> : en ligne, les navigateurs se connectent directement entre eux quand c’est possible ; comme dans tout jeu en pair-à-pair, les joueurs d’une salle peuvent alors voir l’adresse IP des autres. Le service de mise en relation (PeerJS) la voit aussi, et le relais (Metered) quand il sert. Aucun compte, aucune donnée de partie conservée en dehors des navigateurs.</li>
         </ul>
       </Modal>
-    </header>
+    </Root>
   );
 }

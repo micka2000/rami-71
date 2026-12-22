@@ -31,12 +31,15 @@ npm run build                                 # typecheck + build (base /rami-71
 
 En `npm run dev` uniquement (absents du build), `window.__rami` permet d'atteindre des états difficiles à jouer à la main, dans l'onglet de l'hôte :
 - `__rami.endRound(final?, winnerIdx?)` : termine la manche (ou la partie avec `final = true`) pour voir l'écran des résultats ;
-- `__rami.fillMelds(n)` : pose `n` combinaisons factices sur la table.
+- `__rami.fillMelds(n)` : pose `n` combinaisons factices sur la table ;
+- `__rami.hand(ids)` : donne cette main au joueur 1, à lui de jouer ;
+- `__rami.say(texte)` : message du joueur 2 dans la discussion ;
+- `__rami.swapDemo(n)` : prépare un échange de joker, avec `n` brelans qui peuvent le recevoir.
 
 ## Conventions du projet
 
 - **Design system.** MBDS est copié dans `src/ds/mbds/` et ne se modifie jamais à la main. Les surcharges vont dans `src/styles.css` (c'est là, par exemple, que sont déclarées les polices WOFF2 de `src/assets/fonts/`). L'import Google Fonts de MBDS est retiré au build par un petit plugin dans `vite.config.ts`. Les maquettes de référence sont dans `design/*.dc.html`.
-- **Ordinateur et téléphone sont deux cibles de référence.** Tout changement d'interface se vérifie dans le navigateur à 1440×1000 et à 390×844 (pas de défilement horizontal, cibles tactiles de 44 px sur téléphone, main du joueur visible).
+- **Ordinateur, téléphone droit et téléphone couché sont trois cibles de référence.** Tout changement d'interface se vérifie dans le navigateur à 1440×1000, à 390×844 et à 844×390 (rendu `flat` de `Table.tsx`, classes `flat__*`) (pas de défilement horizontal, cibles tactiles de 44 px sur téléphone, main du joueur visible).
 - **Textes.** Interface en français, tutoiement, phrases courtes, vocabulaire du jeu : salle, hôte, manche, objectif, suite, brelan, joker, pioche, défausse, achat, poser, fermer le jeu.
 - **Règles du jeu.** Avant de coder un changement de règle, reformuler sa compréhension et la faire valider ; ensuite mettre à jour le moteur, les bots, les tests, `REGLES.md` et la fenêtre « Règles » de `src/components/Header.tsx`.
 - **Versions.** Chaque version qui change le jeu ajoute une entrée en tête de `RELEASES` dans `src/changelog.ts` (écrite pour les joueurs) et met à jour `version` dans `package.json`.

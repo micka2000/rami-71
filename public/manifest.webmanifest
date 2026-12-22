@@ -1,0 +1,16 @@
+{
+  "name": "Rami 71",
+  "short_name": "Rami 71",
+  "description": "Le rami à 4 joueurs, en 7 manches, avec tes amis ou contre des bots.",
+  "lang": "fr",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#003FA3",
+  "theme_color": "#003FA3",
+  "icons": [
+    { "src": "icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}
