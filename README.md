@@ -1,4 +1,4 @@
-# Rami 71 · bêta multijoueur
+# Rami 71
 
 Rami 71 en ligne à 4 joueurs, en temps réel, gratuit et sans serveur.
 
@@ -75,7 +75,7 @@ Chaque push sur `main` lance les tests puis publie sur GitHub Pages
 Toutes les règles, avec les cas particuliers, les exemples et les points encore à trancher,
 sont dans **[REGLES.md](REGLES.md)**.
 
-## Limites de la bêta
+## Limites
 
 - L'hôte doit garder son onglet ouvert ; s'il le ferme, la salle disparaît.
 - L'hôte reçoit techniquement l'état complet de la partie (mains comprises).

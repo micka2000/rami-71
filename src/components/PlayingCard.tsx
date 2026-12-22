@@ -1,4 +1,4 @@
-import { memo, type CSSProperties, type KeyboardEventHandler, type PointerEventHandler, type ReactNode } from 'react';
+import { memo, type CSSProperties, type KeyboardEventHandler, type PointerEventHandler } from 'react';
 import { card, type CardId } from '../../shared/cards';
 import { CardArt, Pip } from './CardArt';
 
@@ -59,16 +59,5 @@ export function PileCard({ id, label, disabled, live, onClick }: { id: CardId; l
       <Corner id={id} />
       <CardArt joker={c.joker} label={c.label} symbol={c.symbol} />
     </button>
-  );
-}
-
-/** Dos de cartes d'un adversaire. */
-export function Backs({ count, w, hgt, overlap }: { count: number; w: number; hgt: number; overlap: number }): ReactNode {
-  return (
-    <div aria-hidden="true" className="seat__backs" style={{ display: 'flex', paddingTop: 'var(--space-1)' }}>
-      {Array.from({ length: count }, (_, i) => (
-        <span key={i} className="back" style={{ width: w, height: hgt, marginLeft: i ? -overlap : 0 }} />
-      ))}
-    </div>
   );
 }

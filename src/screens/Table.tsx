@@ -1,12 +1,12 @@
-import { de, que } from '../../shared/french';
-import { useEffect, useLayoutEffect, useMemo, useRef, useState, type FormEvent, type ReactNode } from 'react';
-import { Avatar, Badge, FilledButton, IconButton, OutlinedButton, Tabs, TextButton, TextField } from '../ds';
+import { de } from '../../shared/french';
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
+import { Avatar, FilledButton, IconButton, OutlinedButton, TextButton } from '../ds';
 import { CardMotion, MOVE_MS, calm } from '../components/CardMotion';
 import { FeltPicker } from '../components/FeltPicker';
 import { Header, connection } from '../components/Header';
 import { CHAT_TAB, FlatMenu, MenuChat, MenuLog, MenuScores } from '../components/FlatMenu';
-import { Icon, MenuIcon, Tool } from '../components/icons';
-import { Backs, HandCard, MiniRow, PileCard } from '../components/PlayingCard';
+import { FullscreenIcon, Icon, MenuIcon, Tool } from '../components/icons';
+import { HandCard, MiniRow, PileCard } from '../components/PlayingCard';
 import { notify, send, type NetState } from '../net';
 import { play, setSoundOn, soundOn, type Sfx } from '../sound';
 import { barsFollowFelt } from '../notch';
@@ -18,7 +18,6 @@ import { ROUNDS, card, growSuite, jokerStands, pickOrder, suiteOrders, handPoint
 import { BUY_WINDOW_MS, addError, exchangeTargets, withoutJoker, type GameView, type Meld, type PlayerView } from '../../shared/game';
 import type { RoomView } from '../../shared/protocol';
 
-const COACHED_KEY = 'rami71-coached';
 const FS_KEY = 'rami71-fullscreen-asked';
 let announced = -1;
 
@@ -88,11 +87,8 @@ export function Table({ net, room, game }: { net: NetState; room: RoomView; game
   const [selected, setSelected] = useState<CardId[]>([]);
   const [staged, setStaged] = useState<(CardId[] | null)[]>(() => defs.map(() => null));
   const [fresh, setFresh] = useState<CardId[]>([]);
-  const [coached, setCoached] = useState(() => stored(COACHED_KEY));
   const [sound, setSound] = useState(soundOn);
-  const [allRounds, setAllRounds] = useState(false);
   const [notice, setNotice] = useState<string | null>(null);
-  const [fullLog, setFullLog] = useState(false);
   /** Échange de joker en cours : la combinaison touchée, puis le choix de la destination. */
   const [swap, setSwap] = useState<{ from: string; picking: boolean } | null>(null);
   /** Suite qui attend le bout où mettre le joker : préparée, complétée, ou qui reçoit un joker déplacé. */
@@ -103,7 +99,8 @@ export function Table({ net, room, game }: { net: NetState; room: RoomView; game
   const fullMode = useMedia(FULL);
   const fs = useFullscreen();
   const flat = lying || (wide && (fs.on || fullMode));
-  useEffect(() => (flat ? barsFollowFelt() : undefined), [flat]);
+  const upright = narrow && !flat;
+  useEffect(() => (flat || upright ? barsFollowFelt() : undefined), [flat, upright]);
   const zoom = useFlatZoom();
   const [menu, setMenu] = useState(false);
   const [tab, setTab] = useState(0);
@@ -115,7 +112,7 @@ export function Table({ net, room, game }: { net: NetState; room: RoomView; game
   // Messages reçus depuis la dernière lecture de la discussion.
   const lastChat = room.chat.at(-1)?.id ?? null;
   const [readChat, setReadChat] = useState(lastChat);
-  const reading = !flat || (menu && tab === CHAT_TAB);
+  const reading = menu && tab === CHAT_TAB;
   useEffect(() => { if (reading) setReadChat(lastChat); }, [reading, lastChat]);
   const unread = reading ? 0 : room.chat.slice(room.chat.findIndex((c) => c.id === readChat) + 1).filter((c) => c.from !== room.you).length;
   function openMenu() { if (unread) setTab(CHAT_TAB); setMenu(true); }
@@ -206,7 +203,7 @@ export function Table({ net, room, game }: { net: NetState; room: RoomView; game
   }, [myTurn, !!vote]);
 
   const stagedIds = new Set(staged.flatMap((g) => g ?? []));
-  const order = useHandOrder({ room: room.code, round: game.roundIdx, hand: game.hand, hidden: stagedIds, zoom: flat ? zoom : 1, twoRows: narrow && !flat });
+  const order = useHandOrder({ room: room.code, round: game.roundIdx, hand: game.hand, hidden: stagedIds, zoom: flat ? zoom : 1, twoRows: upright });
   const { ids: handIds, sort, setSort } = order;
   const allStaged = staged.every((g) => !!g);
 
@@ -238,7 +235,6 @@ export function Table({ net, room, game }: { net: NetState; room: RoomView; game
   }
   function draw(source: 'deck' | 'discard') {
     send({ type: 'draw', source });
-    if (!coached) { setCoached(true); store(COACHED_KEY, true); }
   }
   function stage(side?: Side) {
     if (!canStage) return;
@@ -325,8 +321,8 @@ export function Table({ net, room, game }: { net: NetState; room: RoomView; game
     const low: Action = { key: 'low', label: `Joker en ${jokerStands(endOrders[0])}`, enabled: true, run: () => chooseEnd('low') };
     const high: Action = { key: 'high', label: `Joker en ${jokerStands(endOrders[1])}`, enabled: true, run: () => chooseEnd('high') };
     const back: Action = { key: 'cancel', label: 'Annuler', enabled: true, run: () => setEnds(null) };
-    // Couché, l'action principale est dessinée à droite : le bas de la suite reste à gauche, le haut à droite.
-    actions.push(...(flat ? [high, back, low] : [low, high, back]));
+    // L'action principale est dessinée à droite : le bas de la suite reste à gauche, le haut à droite.
+    actions.push(high, back, low);
   } else if (!myTurn) {
     if (canBuy && !requested) actions.push({ key: 'buy', label: askers.length ? `Me joindre à l’achat du ${buyCard}` : `Je veux acheter le ${buyCard}`, enabled: true, run: () => { setNotice(null); send({ type: 'buy' }); } });
     if (canSkip) actions.push({ key: 'skip', label: `Passer le tour ${de(active.name)}`, enabled: true, run: () => send({ type: 'skipTurn', id: active.id }) });
@@ -359,37 +355,23 @@ export function Table({ net, room, game }: { net: NetState; room: RoomView; game
   const voteSecs = vote ? Math.max(0, Math.ceil((vote.endsAt - now) / 1000)) : 0;
   const voteHint = vote ? `${vote.voted.length} vote${vote.voted.length > 1 ? 's' : ''} sur ${vote.voters}. Fin du vote dans ${voteSecs} s.` : '';
 
-  // Ce qui se passe, puis pourquoi un bouton attend.
+  // Ce qui se passe, ou pourquoi un bouton attend.
   let status: string;
-  let hint: string;
   if (!myTurn && !selected.length) {
     if (requested) {
       status = `Achat demandé : le ${buyCard}`;
-      hint = (buySecs ? `Attribution dans ${buySecs} s` : `Attribution dès ${que(active.name)} a pioché`)
-        + `, au plus proche dans l’ordre du tour (${askersText}). ${active.name} reste prioritaire s’il prend la carte.`;
     } else if (canBuy) {
       status = askers.length ? `${askersText} ${askers.length > 1 ? 'veulent' : 'veut'} acheter le ${buyCard}` : `Tu peux acheter le ${buyCard}`;
-      // Le coût d'abord : sur téléphone, seules les deux premières lignes se voient.
-      hint = `Tu prends aussi une carte cachée du paquet : deux cartes de plus en main. Il te reste ${plural(me.achats, 'achat')}. ${askers.length ? 'Tu peux te joindre à l’achat' : 'Un chrono de 12 s laisse les autres se joindre'}. La carte va au plus proche dans l’ordre du tour.`;
     } else {
       status = activeAway ? `Connexion perdue : ${active.name}` : `Au tour ${de(active.name)}`;
-      hint = canSkip ? 'Tu peux passer son tour : le jeu pioche puis défausse à sa place.'
-        : activeAway ? 'L’hôte peut passer son tour.'
-        : askers.length ? `${askersText} ${askers.length > 1 ? 'veulent' : 'veut'} acheter le ${wantedCard}.` : 'Tu peux déjà préparer tes combinaisons en attendant ton tour.';
     }
   } else if (swapFrom && one) {
     const kind = swapFrom.type === 'suite' ? 'la suite' : 'le brelan';
-    const to = swapTargets[0];
     status = swap!.picking ? `Choisis ${kind} qui reçoit le joker` : `Le ${one.short} peut prendre la place du joker`;
-    hint = swap!.picking ? 'Touche une des combinaisons entourées.'
-      : swapTargets.length > 1 ? `Tu choisiras ensuite ${kind} qui reçoit le joker.`
-      : `Le joker ira dans ${kind} ${to.cards.map((id) => card(id).short).join(' ')} (${nameOf(to.owner)}).`;
   } else if (one) {
     status = one.joker && !onlyJokers ? 'Un joker ne se défausse pas' : drew ? `Prêt à défausser le ${one.short}` : `${one.short} sélectionné`;
-    hint = drew && me.laid ? 'Ou touche une combinaison de la table pour la compléter ou déplacer son joker.' : drew ? 'La défausse termine ton tour. Sélectionne plusieurs cartes pour former une combinaison.' : 'Sélectionne d’autres cartes pour former une combinaison.';
   } else if (me.laid) {
     status = canAdd ? 'Touche une combinaison de la table pour y ajouter ta sélection' : drew ? 'Choisis la carte à défausser' : canDraw ? 'Pioche pour commencer' : 'Objectif posé';
-    hint = drew ? 'Complète les combinaisons posées si tu peux, puis défausse une carte. Ta dernière carte fermera le jeu.' : 'Ton objectif est posé : complète les combinaisons de la table à ton tour.';
   } else {
     if (selected.length && !selType) status = whyInvalid(selected);
     else if (selected.length && jokerCount(selected) > 1) status = 'Un seul joker par combinaison';
@@ -399,23 +381,17 @@ export function Table({ net, room, game }: { net: NetState; room: RoomView; game
     else if (canDraw) status = 'Commence par piocher';
     else if (allStaged) status = drew ? 'Objectif complet : pose-le' : 'Objectif complet, prêt pour ton tour';
     else status = drew ? 'Sélectionne une combinaison, ou la carte à défausser' : 'Sélectionne une combinaison dans ta main';
-    hint = canDraw
-      ? (askers.length ? `${askersText} ${askers.length > 1 ? 'veulent' : 'veut'} acheter le ${wantedCard} : prends-le si tu le veux, tu es prioritaire.` : 'Prends une carte du paquet ou la défausse. Tu peux déjà préparer tes combinaisons.')
-      : drew
-        ? (allStaged ? 'Pose ton objectif, puis défausse une carte. Un joker ne se défausse pas.' : 'Valide tes combinaisons une par une, puis défausse une carte. Tu poseras ton objectif quand il sera complet.')
-        : 'Les combinaisons préparées restent prêtes pour ton tour.';
   }
 
-  if (notice && !myTurn) { status = notice; hint = ''; }
-  if (choosing) { status = 'De quel côté va le joker ?'; hint = 'Il continuera ensuite dans ce sens, jusqu’à l’as.'; }
+  if (notice && !myTurn) { status = notice; }
+  if (choosing) { status = 'De quel côté va le joker ?'; }
   if (vote) {
     status = vote.mine === null ? 'Le paquet est vide : on arrête la manche ?' : `Tu as voté : ${vote.mine ? 'arrêter' : 'continuer'}`;
-    hint = `${voteHint} ${vote.mine === null ? 'Arrêter : chacun compte ses points. Continuer : la défausse est remélangée.' : ''}`;
   }
 
   // Raccourcis : P piocher, Entrée action principale, Échap désélectionner.
-  const keyState = useRef({ canDraw, primary: keyPrimary, selected, swapping: !!swapFrom || choosing, menu: flat && menu });
-  keyState.current = { canDraw, primary: keyPrimary, selected, swapping: !!swapFrom || choosing, menu: flat && menu };
+  const keyState = useRef({ canDraw, primary: keyPrimary, selected, swapping: !!swapFrom || choosing, menu });
+  keyState.current = { canDraw, primary: keyPrimary, selected, swapping: !!swapFrom || choosing, menu };
   useEffect(() => {
     function onKey(e: KeyboardEvent) {
       const t = e.target instanceof Element ? e.target : null;
@@ -445,64 +421,22 @@ export function Table({ net, room, game }: { net: NetState; room: RoomView; game
   const knock = Object.values(net.gestures).some((g) => g.kind === 'toc' || g.kind === 'non') ? ' is-knocked' : '';
   const gestureLive = <div className="mb-visually-hidden" aria-live="polite">{Object.entries(net.gestures).filter(([id]) => id !== room.you).map(([id, g]) => `${game.players.find((p) => p.id === id)?.name ?? ''} : ${GESTURE_NAMES[g.kind]}`).join('. ')}</div>;
   const pts = handPoints(game.hand);
-  const mid = (handIds.length - 1) / 2;
   const announce = vote ? 'Le paquet est vide : vote pour arrêter la manche ou continuer' : myTurn ? 'À toi de jouer' : requested ? `Tu as demandé le ${buyCard}` : askers.length ? `${askersText} ${askers.length > 1 ? 'veulent' : 'veut'} acheter le ${wantedCard}` : canBuy ? `Tu peux acheter le ${buyCard}` : '';
 
-  const handEl = (
-    <div role="group" aria-label="Ta main" className={narrow ? 'hand hand--rows hand-cards' : 'hand hand-cards'}>
-      <span className="mb-visually-hidden" aria-live="polite">{order.moved}</span>
-      {(narrow && handIds.length > 6 ? [handIds.slice(0, Math.ceil(handIds.length / 2)), handIds.slice(Math.ceil(handIds.length / 2))] : [handIds]).map((row, r) => (
-        <div key={r} className="hand__row">
-          {row.map((id, i) => {
-            const d = narrow ? 0 : i - mid;
-            const on = selected.includes(id);
-            const lift = on ? (narrow ? 10 : 22) : fresh.includes(id) ? (narrow ? 5 : 10) : 0;
-            const y = Math.round(d * d * 0.5) - lift;
-            const c = card(id);
-            return (
-              <HandCard key={id} id={id} selected={on} fresh={fresh.includes(id)} disabled={false} held={order.heldId === id} {...order.bind(id)} onPick={() => { if (!order.wasDragged()) toggle(id); }}
-                onDouble={drew && on && (!c.joker || onlyJokers) ? () => discard(id) : undefined}
-                style={{ marginLeft: i === 0 ? 0 : 'var(--card-overlap)', transform: `translateY(${y}px) rotate(${(d * 2.2).toFixed(1)}deg)`, transformOrigin: '50% 100%', zIndex: order.heldId === id ? 50 : i + 1 }} />
-            );
-          })}
-        </div>
-      ))}
-    </div>
-  );
-  const actionBar = (
-    <section aria-label="Actions du tour" className="action-bar">
-      <div className="action-bar__text">
-        {status !== `Au tour ${de(active.name)}` && <span className="turn-chip"><Badge variant={vote || myTurn ? 'olive' : 'outline'}>{vote ? 'Vote' : myTurn ? 'À toi de jouer' : `Tour ${de(active.name)}`}</Badge></span>}
-        <span className="label" role="status" style={{ color: 'var(--fg-accent)', fontSize: 15 }}>{status}</span>
-        {hint && <span className="sm action-bar__hint" style={{ color: 'var(--fg-2)' }}>{hint}</span>}
-        {!me.laid && staged.some(Boolean) && (
-          <div className="prep" aria-label="Combinaisons préparées">
-            {defs.map((d, i) => staged[i]
-              ? <button key={i} type="button" className="prep__chip is-done" onClick={() => unstage(i)} aria-label={`${d.type === 'suite' ? 'Suite' : 'Brelan'} préparé : ${staged[i]!.map((id) => card(id).short).join(' ')}. Remettre en main`}>
-                  {d.type === 'suite' ? 'Suite' : 'Brelan'} · {staged[i]!.map((id) => card(id).short).join(' ')} <span aria-hidden="true">×</span>
-                </button>
-              : <span key={i} className="prep__chip">{d.type === 'suite' ? 'Suite' : 'Brelan'} · à préparer</span>)}
-          </div>
-        )}
-      </div>
-      <div className="action-bar__buttons">
-        {secs !== null && myTurn && <span className={`timer${secs <= 10 ? ' is-low' : ''}`} aria-label={`${secs} secondes restantes`}>{secs} s</span>}
-        {selected.length > 0 && <span className="hide-sm"><TextButton size="sm" color="ink" onClick={() => setSelected([])}>Tout désélectionner</TextButton></span>}
-        {!me.laid && selected.length > 0 && !drew && !choosing && !vote && (
-          <OutlinedButton disabled={!canStage} onClick={() => stage()}>Valider la combinaison</OutlinedButton>
-        )}
-        {shown.map((a) => a === primary
-          ? <FilledButton key={a.key} color={a.key === 'buy' ? 'olive' : undefined} onClick={a.run}>{a.label}{a.key === 'draw' ? <kbd className="kbd-hint">P</kbd> : a === keyPrimary ? <kbd className="kbd-hint">Entrée</kbd> : null}</FilledButton>
-          : a.key === 'cancel'
-            ? <TextButton key={a.key} color="ink" onClick={a.run}>{a.label}</TextButton>
-            : <OutlinedButton key={a.key} disabled={!a.enabled} onClick={a.run}>{a.label}</OutlinedButton>)}
-      </div>
-    </section>
-  );
-
-  const meldEl = (m: Meld, named: boolean) => {
+  const slot = (id: CardId, lift: number) => {
+    const on = selected.includes(id);
+    const y = on ? -lift : fresh.includes(id) ? -lift / 2 : 0;
+    return (
+      <span key={id} className="flat__slot">
+        <HandCard id={id} selected={on} fresh={fresh.includes(id)} disabled={false} held={order.heldId === id} {...order.bind(id)} onPick={() => { if (!order.wasDragged()) toggle(id); }}
+          onDouble={drew && on && (!card(id).joker || onlyJokers) ? () => discard(id) : undefined}
+          style={{ transform: y ? `translateY(${y}px)` : undefined, zIndex: order.heldId === id ? 50 : undefined }} />
+      </span>
+    );
+  };
+  const meldEl = (m: Meld) => {
                         const owner = m.owner === room.you ? 'Toi' : (room.players.find((p) => p.id === m.owner)?.name ?? '?');
-                        const inner = <><MiniRow ids={m.cards} />{named && <span className="xs on-felt">{owner}</span>}</>;
+                        const inner = <MiniRow ids={m.cards} />;
                         const picking = !!swapFrom && swap!.picking;
                         const from = swapFrom?.id === m.id;
                         return canAdd && (!picking || swapTargets.includes(m))
@@ -517,7 +451,6 @@ export function Table({ net, room, game }: { net: NetState; room: RoomView; game
   const pilesEl = (
                   <div className="piles">
                     <div className="pile-slot">
-                      {canDraw && !coached && !flat && <span className="coach label" role="note">Commence par piocher</span>}
                       <button type="button" className={`deck${canDraw ? ' is-live' : ''}`} aria-label={`Piocher une carte, ${game.deckCount} restantes`} disabled={!canDraw} onClick={() => draw('deck')}>
                         <span aria-hidden="true" className="deck__back" />
                       </button>
@@ -528,75 +461,10 @@ export function Table({ net, room, game }: { net: NetState; room: RoomView; game
                         ? <PileCard id={top} label={`Prendre le ${card(top).short}`} disabled={!canTake} live={canTake || canBuy} onClick={() => draw('discard')} />
                         : <span className="pile-empty" />}
                       <span className="label on-felt" style={{ paddingTop: 6 }}>{askers.length ? `Achat${buySecs ? ` · ${buySecs} s` : ''}` : canBuy ? 'À acheter' : 'Défausse'}</span>
-                      <div className="pile-extra">
-                        {buyMeter}
-                        {askers.length > 0 && <span className="xs on-felt">Demandes : {askersText}</span>}
-                      </div>
                     </div>
                   </div>
   );
-  const roundsPanel = (
-          <section className="panel" style={{ padding: 'var(--space-6)', gap: 'var(--space-3)' }}>
-            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'baseline', gap: 'var(--space-3)' }}>
-              <h2 className="h4" style={{ margin: 0 }}>Les 7 manches</h2>
-              <TextButton size="sm" color="ink" aria-expanded={allRounds} onClick={() => setAllRounds((v) => !v)}>{allRounds ? 'Masquer' : 'Afficher'}</TextButton>
-            </div>
-            {allRounds && <ol style={{ listStyle: 'none', margin: 0, padding: 0, display: 'flex', flexDirection: 'column', gap: 'var(--space-1)' }}>
-              {ROUNDS.map((r, i) => {
-                const cur = i === game.roundIdx;
-                return (
-                  <li key={i} aria-current={cur ? 'step' : undefined} style={{ display: 'flex', alignItems: 'center', gap: 'var(--space-3)', padding: '6px 10px', borderRadius: 'var(--radius-sm)', background: cur ? 'var(--bg-accent-subtle)' : undefined }}>
-                    <span className="label" style={{ width: 18, color: cur ? 'var(--fg-accent)' : 'var(--fg-3)', fontVariantNumeric: 'tabular-nums' }}>{i + 1}</span>
-                    <span className="sm" style={{ flex: 1 }}>{r.goal}</span>
-                    <span className="xs" style={{ color: cur ? 'var(--fg-2)' : 'var(--fg-3)' }}>{r.cards} cartes</span>
-                  </li>
-                );
-              })}
-            </ol>}
-            <span className="xs" style={{ color: 'var(--fg-3)' }}>Suite : 4 cartes ou plus qui se suivent, même couleur. Brelan : 3 ou 4 cartes de même valeur, couleurs différentes. Un joker au plus par combinaison ; une combinaison de chaque type reste sans joker.</span>
-          </section>
-  );
-  const scoresPanel = game.roundIdx > 0 && (
-            <section className="panel" style={{ padding: 'var(--space-6)', gap: 'var(--space-3)' }}>
-              <h2 className="h4" style={{ margin: 0 }}>Scores après la manche {game.roundIdx}</h2>
-              <table className="sm" style={{ width: '100%', borderCollapse: 'collapse' }}>
-                <thead>
-                  <tr>
-                    <th scope="col" className="label" style={{ textAlign: 'left', color: 'var(--fg-3)', padding: '6px 0', borderBottom: '1px solid var(--border-subtle)' }}>Joueur</th>
-                    <th scope="col" className="label" style={{ textAlign: 'right', color: 'var(--fg-3)', padding: '6px 0', borderBottom: '1px solid var(--border-subtle)' }}>Points</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {game.players.map((p) => (
-                    <tr key={p.id}>
-                      <td style={{ padding: '8px 0', borderBottom: '1px solid var(--border-subtle)' }}>{p.id === room.you ? `${p.name} (toi)` : p.name}</td>
-                      <td style={{ padding: '8px 0', borderBottom: '1px solid var(--border-subtle)', textAlign: 'right', fontVariantNumeric: 'tabular-nums' }}>{p.total}</td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-              <span className="xs" style={{ color: 'var(--fg-3)' }}>As et figures 10, joker 50. Le total le plus bas gagne après 7 manches.</span>
-            </section>
-          );
-  const logPanel = (
-          <section className="panel" style={{ padding: 'var(--space-6)', gap: 'var(--space-3)' }}>
-            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 'var(--space-3)' }}>
-              <h2 className="h4" style={{ margin: 0 }}>Journal</h2>
-              <Badge variant="live">En direct</Badge>
-            </div>
-            <ol className={fullLog ? 'log is-full' : 'log'} style={{ listStyle: 'none', margin: 0, padding: 0, display: 'flex', flexDirection: 'column', gap: 'var(--space-2)' }}>
-              {game.log.slice(0, fullLog ? undefined : 7).map((l, i) => (
-                <li key={`${l.at}-${i}`} style={{ display: 'flex', gap: 'var(--space-3)', alignItems: 'baseline' }}>
-                  <span className="xs" style={{ color: 'var(--fg-3)', fontVariantNumeric: 'tabular-nums', flexShrink: 0 }}>{clock(l.at)}</span>
-                  <span className="sm">{l.who === room.you && l.text.startsWith(me.name + ' ') ? <><strong style={{ fontFamily: 'var(--font-label)' }}>Toi</strong> · {l.text.slice(me.name.length + 1)}</> : l.text}</span>
-                </li>
-              ))}
-            </ol>
-            {game.log.length > 7 && <div><TextButton size="sm" color="ink" aria-expanded={fullLog} onClick={() => setFullLog((v) => !v)}>{fullLog ? 'Voir moins' : `Tout le journal (${game.log.length})`}</TextButton></div>}
-          </section>
-  );
-
-  /** Version courte de l'état du tour, pour la colonne du téléphone couché. */
+  /** Version courte de l'état du tour, pour tous les écrans. */
   function flatCopy(): [string, string] {
     if (vote) return [vote.mine === null ? 'Paquet vide : on arrête ?' : status, voteHint];
     if (choosing) return [status, 'Il gardera ensuite ce sens, jusqu’à l’as.'];
@@ -616,19 +484,67 @@ export function Table({ net, room, game }: { net: NetState; room: RoomView; game
       return [`${one.short} choisi`, drew && me.laid ? 'Défausse-le, ou touche une combinaison.' : drew ? 'Défausse-le, ou ajoute des cartes.' : 'Ajoute des cartes pour former une combinaison.'];
     }
     if (selected.length) return me.laid ? [`${selected.length} cartes choisies`, canAdd ? 'Touche une combinaison à compléter.' : ''] : [status, ''];
-    if (canDraw) return ['À toi de jouer', top ? `Pioche, ou prends le ${card(top).short}.` : 'Pioche une carte.'];
+    if (canDraw) return ['À toi de jouer', askers.length ? `${askersText} ${askers.length > 1 ? 'veulent' : 'veut'} le ${wantedCard} : tu es prioritaire.` : top ? `Pioche, ou prends le ${card(top).short}.` : 'Pioche une carte.'];
     if (!me.laid && allStaged) return ['Objectif complet', 'Pose-le maintenant.'];
     return ['À toi de jouer', me.laid ? 'Choisis une carte à défausser ou à ajouter.' : 'Choisis une combinaison, ou la carte à défausser.'];
   }
 
+  const [say, more] = flatCopy();
+  const FLAT_LABELS: Partial<Record<ActionKey, string>> = {
+    lay: 'Poser l’objectif', stage: 'Valider', discard: one ? `Défausser ${one.short}` : 'Défausser', take: top ? `Prendre ${card(top).short}` : 'Prendre',
+    buy: `${askers.length ? 'Me joindre' : `Acheter ${buyCard}`} (+2 cartes)`, swap: 'Déplacer le joker', add: one ? `Ajouter ${one.short}` : 'Ajouter',
+  };
+  const label = (a: Action) => (a.key === 'cancel' && requested ? 'Renoncer' : FLAT_LABELS[a.key] ?? a.label);
+  const ronde = !flat && !upright;
+  const menuBtn = (
+    <span className="flat__menu-btn">
+      <IconButton icon={<MenuIcon />} label={unread ? `Menu, ${plural(unread, 'nouveau message', 'nouveaux messages')}` : 'Menu'} variant="text" color="ink" aria-expanded={menu} onClick={openMenu} />
+      {unread > 0 && <span className="flat__dot" aria-hidden="true" />}
+    </span>
+  );
+  const sideEl = (
+    <div role="group" aria-label="Actions du tour" className="flat__side">
+      <div className="flat__say">
+        <span className="flat__status" role="status">{say}</span>
+        {/* Couché, faute de place, l'aide se limite à l'achat demandé et au joker déplacé. */}
+        {more && (!flat || !!swapFrom || choosing || !!vote || (requested && !selected.length)) && <span className="flat__hint">{more}</span>}
+        {flat && buyMeter}
+        {secs !== null && (myTurn || !flat) && <span className={`timer${secs <= 10 ? ' is-low' : ''}`} aria-label={`${secs} secondes restantes`}>{secs} s</span>}
+      </div>
+      <div className="flat__buttons">
+        {!me.laid && selected.length > 0 && !drew && canStage && !choosing && !vote && <OutlinedButton onClick={() => stage()}>Valider</OutlinedButton>}
+        {shown.map((a) => a === primary
+          ? <FilledButton key={a.key} color={flat || upright ? 'olive' : undefined} onClick={a.run}>{label(a)}{ronde && (a.key === 'draw' ? <kbd className="kbd-hint">P</kbd> : a === keyPrimary ? <kbd className="kbd-hint">Entrée</kbd> : null)}</FilledButton>
+          : a.key === 'cancel' && !requested
+            ? <IconButton key={a.key} icon="close" label={a.label} variant="outlined" onClick={a.run} />
+            : <OutlinedButton key={a.key} onClick={a.run}>{label(a)}</OutlinedButton>)}
+      </div>
+    </div>
+  );
+  const menuEl = (
+    <Header net={net} context={`Manche ${game.roundIdx + 1} / ${ROUNDS.length}`} alert={vote ? 'Vote en cours' : myTurn ? 'À toi de jouer' : canBuy ? `Achat possible : le ${buyCard}` : null}
+      menu={({ tools, leave, modals }) => (
+        <FlatMenu open={menu} onClose={() => setMenu(false)} tab={tab} onTab={setTab} unread={unread} alert={announce} leave={leave} modals={modals}
+          panels={[
+            <MenuScores game={game} you={room.you} hand={pts} buys={buysLeft} />,
+            <MenuLog game={game} you={room.you} clock={clock} />,
+            <MenuChat room={room} text={draft} setText={setDraft} open={menu && tab === CHAT_TAB} />,
+            <div className="menu-settings">
+              <div className="menu-settings__tiles">
+                <Tool icon={Icon.sort} text={SORT_TABS[sort].label} label={`Ordre de la main : ${SORT_TABS[sort].label.toLowerCase()}. Changer le tri`} onClick={() => setSort((sort + 1) % SORT_TABS.length)} />
+                <Tool icon={sound ? Icon.soundOn : Icon.soundOff} text={sound ? 'Son activé' : 'Son coupé'} label="Effets sonores" pressed={sound} onClick={toggleSound} />
+                {tools}
+              </div>
+              <FeltPicker />
+              {ronde && <p className="keys"><kbd>P</kbd> piocher · <kbd>Entrée</kbd> action principale · <kbd>Échap</kbd> désélectionner · double-clic sur une carte choisie pour la défausser</p>}
+              <div className="label menu-settings__room">Salle {room.code}{connection(net)}</div>
+            </div>,
+          ]} />
+      )} />
+  );
+
   // Téléphone couché : tout tient à l'écran, le reste passe dans le menu.
   if (flat) {
-    const [say, more] = flatCopy();
-    const FLAT_LABELS: Partial<Record<ActionKey, string>> = {
-      lay: 'Poser l’objectif', stage: 'Valider', discard: one ? `Défausser ${one.short}` : 'Défausser', take: top ? `Prendre ${card(top).short}` : 'Prendre',
-      buy: `${askers.length ? 'Me joindre' : `Acheter ${buyCard}`} (+2 cartes)`, swap: 'Déplacer le joker', add: one ? `Ajouter ${one.short}` : 'Ajouter',
-    };
-    const label = (a: Action) => (a.key === 'cancel' && requested ? 'Renoncer' : FLAT_LABELS[a.key] ?? a.label);
     return (
       <div className="flat" style={{ zoom }}>
         <CardMotion game={game} you={room.you} zoom={zoom} />
@@ -639,39 +555,25 @@ export function Table({ net, room, game }: { net: NetState; room: RoomView; game
           <div className="mb-visually-hidden" aria-live="polite">{order.moved}</div>
 
           <section aria-label="Ta main" className="flat__hand hand-cards">
-            {handIds.map((id) => {
-              const on = selected.includes(id);
-              const c = card(id);
-              const y = (on ? -10 : fresh.includes(id) ? -5 : 0);
-              return (
-                <span key={id} className="flat__slot">
-                  <HandCard id={id} selected={on} fresh={fresh.includes(id)} disabled={false} held={order.heldId === id} {...order.bind(id)} onPick={() => { if (!order.wasDragged()) toggle(id); }}
-                    onDouble={drew && on && (!c.joker || onlyJokers) ? () => discard(id) : undefined}
-                    style={{ transform: y ? `translateY(${y}px)` : undefined, zIndex: order.heldId === id ? 50 : undefined }} />
-                </span>
-              );
-            })}
+            {handIds.map((id) => slot(id, 10))}
           </section>
 
           <section aria-label="Table de jeu" className={`flat__table${knock}`}>
             <div className="flat__bar">
               {gestureBtn}
-              <span className="flat__menu-btn">
-                <IconButton icon={<MenuIcon />} label={unread ? `Menu, ${plural(unread, 'nouveau message', 'nouveaux messages')}` : 'Menu'} variant="text" color="ink" aria-expanded={menu} onClick={openMenu} />
-                {unread > 0 && <span className="flat__dot" aria-hidden="true" />}
-              </span>
+              {menuBtn}
             </div>
             <div className="flat__band">
               {[1, 2, 3].map((k) => <FlatSeat key={at(k).id} room={room} p={at(k)} active={game.activeId === at(k).id} move={lastMove(game, at(k), now, 5000)} gesture={net.gestures[at(k).id]} />)}
             </div>
             <div className="flat__melds" tabIndex={game.melds.some((m) => m.owner !== room.you) ? 0 : -1} role="group" aria-label="Combinaisons des autres joueurs">
               {[1, 2, 3].map((k) => (
-                <div key={at(k).id} className="flat__own">{game.melds.filter((m) => m.owner === at(k).id).map((m) => meldEl(m, false))}</div>
+                <div key={at(k).id} className="flat__own">{game.melds.filter((m) => m.owner === at(k).id).map((m) => meldEl(m))}</div>
               ))}
             </div>
             <div className="flat__center">
               <div className="flat__mine" role="group" aria-label={me.laid ? 'Tes combinaisons' : `Ton objectif : ${round.goal}`}>
-                {me.laid ? myMelds.map((m) => meldEl(m, false)) : defs.map((d, i) => {
+                {me.laid ? myMelds.map((m) => meldEl(m)) : defs.map((d, i) => {
                   const g = staged[i];
                   const kind = d.type === 'suite' ? 'Suite' : 'Brelan';
                   return g
@@ -682,23 +584,7 @@ export function Table({ net, room, game }: { net: NetState; room: RoomView; game
                 })}
               </div>
               {pilesEl}
-              <div role="group" aria-label="Actions du tour" className="flat__side">
-                <div className="flat__say">
-                  <span className="flat__status" role="status">{say}</span>
-                  {/* Faute de place, l'aide se limite à l'achat demandé et au joker déplacé. */}
-                  {more && (!!swapFrom || choosing || !!vote || (requested && !selected.length)) && <span className="flat__hint">{more}</span>}
-                  {buyMeter}
-                  {secs !== null && myTurn && <span className={`timer${secs <= 10 ? ' is-low' : ''}`} aria-label={`${secs} secondes restantes`}>{secs} s</span>}
-                </div>
-                <div className="flat__buttons">
-                  {!me.laid && selected.length > 0 && !drew && canStage && !choosing && !vote && <OutlinedButton onClick={() => stage()}>Valider</OutlinedButton>}
-                  {shown.map((a) => a === primary
-                    ? <FilledButton key={a.key} color="olive" onClick={a.run}>{label(a)}</FilledButton>
-                    : a.key === 'cancel' && !requested
-                      ? <IconButton key={a.key} icon="close" label={a.label} variant="outlined" onClick={a.run} />
-                      : <OutlinedButton key={a.key} onClick={a.run}>{label(a)}</OutlinedButton>)}
-                </div>
-              </div>
+              {sideEl}
             </div>
             {askFs && (
               <div className="flat__ask" role="note">
@@ -710,122 +596,64 @@ export function Table({ net, room, game }: { net: NetState; room: RoomView; game
           </section>
         </div>
 
-        <Header net={net} context={`Manche ${game.roundIdx + 1} / ${ROUNDS.length}`} alert={vote ? 'Vote en cours' : myTurn ? 'À toi de jouer' : canBuy ? `Achat possible : le ${buyCard}` : null}
-          menu={({ tools, leave, modals }) => (
-            <FlatMenu open={menu} onClose={() => setMenu(false)} tab={tab} onTab={setTab} unread={unread} alert={announce} leave={leave} modals={modals}
-              panels={[
-                <MenuScores game={game} you={room.you} hand={pts} buys={buysLeft} />,
-                <MenuLog game={game} you={room.you} clock={clock} />,
-                <MenuChat room={room} text={draft} setText={setDraft} open={menu && tab === CHAT_TAB} />,
-                <div className="menu-settings">
-                  <div className="menu-settings__tiles">
-                    <Tool icon={Icon.sort} text={SORT_TABS[sort].label} label={`Ordre de la main : ${SORT_TABS[sort].label.toLowerCase()}. Changer le tri`} onClick={() => setSort((sort + 1) % SORT_TABS.length)} />
-                    <Tool icon={sound ? Icon.soundOn : Icon.soundOff} text={sound ? 'Son activé' : 'Son coupé'} label="Effets sonores" pressed={sound} onClick={toggleSound} />
-                    {tools}
-                  </div>
-                  <FeltPicker />
-                  <div className="label menu-settings__room">Salle {room.code}{connection(net)}</div>
-                </div>,
-              ]} />
-          )} />
+        {menuEl}
       </div>
     );
   }
 
+  // PC en fenêtre et tablette : la table ronde sur un fond clair. Téléphone droit : une ligne par joueur, plein tapis.
+  // Le même contenu, placé par styles.css ; rien ne défile.
+  const rows = upright && handIds.length > 7 ? [handIds.slice(0, Math.ceil(handIds.length / 2)), handIds.slice(Math.ceil(handIds.length / 2))] : [handIds];
   return (
-    <div className="page">
+    <div className={`tt ${upright ? 'tt--droit' : 'tt--ronde'}`}>
       <CardMotion game={game} you={room.you} zoom={1} />
-      <Header net={net} extra={gestureBtn} context={`Manche ${game.roundIdx + 1} / ${ROUNDS.length}`} alert={vote ? 'Vote en cours' : myTurn ? 'À toi de jouer' : canBuy ? `Achat possible : le ${buyCard}` : null} />
-      <h1 className="mb-visually-hidden">Manche {game.roundIdx + 1} sur {ROUNDS.length} : {round.goal}</h1>
-      <div className="mb-visually-hidden" aria-live="polite">{announce}</div>
-      {gestureLive}
-      <main className="main-pad" style={{ width: '100%', maxWidth: 1280, margin: '0 auto', boxSizing: 'border-box', padding: 'var(--space-6) var(--space-8)', display: 'flex', flexWrap: 'wrap', gap: 'var(--space-6)', alignItems: 'flex-start' }}>
-        <div style={{ flex: '999 1 760px', minWidth: 0, display: 'flex', flexDirection: 'column', gap: 'var(--space-5, 20px)' }}>
+      <div className="tt__game" {...(menu ? { inert: '' } : {})}>
+        <div className="mb-visually-hidden" aria-live="polite">{announce}</div>
+        {gestureLive}
+        <div className="mb-visually-hidden" aria-live="polite">{order.moved}</div>
 
-          <section aria-label="Table de jeu" className="table-section">
-            <div className="felt-rim">
-              <div className={`felt${knock}`}>
-                <div className="seat--top"><TopSeat room={room} p={at(2)} active={game.activeId === at(2).id} move={lastMove(game, at(2), now)} gesture={net.gestures[at(2).id]} /></div>
-                <SideSeat room={room} p={at(1)} active={game.activeId === at(1).id} side="left" move={lastMove(game, at(1), now)} gesture={net.gestures[at(1).id]} />
-
-                <div className="table-center">
-                  <div className="melds-zone">
-                    {game.melds.length > 0 && <span className="label on-felt">Combinaisons posées · {game.melds.length}</span>}
-                    {game.melds.length === 0 && !(canDraw && !coached) && <span className="xs on-felt melds-empty">Les combinaisons posées apparaîtront ici</span>}
-                    <div className="melds" tabIndex={game.melds.length > 0 ? 0 : -1} aria-label="Combinaisons posées sur la table">
-                      {game.melds.map((m) => meldEl(m, true))}
-                    </div>
-                  </div>
-
-                  {pilesEl}
-
-                  <div className="turn-pill" style={myTurn ? { background: 'var(--color-olive)', color: 'var(--color-ink)' } : { background: 'var(--felt-dim)', color: 'var(--color-white)' }}>
-                    <span className="label" style={{ fontSize: 14 }}>{vote ? 'Vote en cours' : myTurn ? 'À toi de jouer' : `Au tour ${de(active.name)}`}</span>
-                    {secs !== null && <span className="label" style={{ fontSize: 14, fontVariantNumeric: 'tabular-nums' }}>· {secs} s</span>}
-                  </div>
-                </div>
-
-                <SideSeat room={room} p={at(3)} active={game.activeId === at(3).id} side="right" move={lastMove(game, at(3), now)} gesture={net.gestures[at(3).id]} />
-              </div>
-            </div>
-
-            {!narrow && handEl}
-            <div className="my-plate-wrap">
-              <div className="my-plate">
-                <span className="label" style={{ color: 'var(--fg-1)' }}>Toi</span>
-                <span className="xs" style={{ color: 'var(--fg-2)' }}>{plural(game.hand.length, 'carte')} · {buysLeft}</span>
-                {me.laid && <Badge variant="olive">Objectif posé</Badge>}
-              </div>
-            </div>
-          </section>
-
-          {narrow ? <div className="dock">{handEl}{actionBar}</div> : actionBar}
-
-          <section aria-label="Ton objectif" className="panel" style={{ borderRadius: 'var(--radius-lg)', padding: 'var(--space-6)', gap: 'var(--space-5, 20px)' }}>
-            <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'space-between', gap: 'var(--space-4)' }}>
-              <div style={{ display: 'flex', flexDirection: 'column', gap: 'var(--space-1)' }}>
-                <h2 className="h3" style={{ margin: 0 }}>Objectif : {round.goal}</h2>
-                <span className="sm" style={{ color: 'var(--fg-3)' }}>{plural(game.hand.length, 'carte')} en main · {pts} pts si la manche finissait</span>
-              </div>
-              <Tabs variant="pill" label="Trier ta main" tabs={SORT_TABS} active={sort} onChange={setSort} />
-            </div>
-
-            <div style={{ display: 'grid', gridTemplateColumns: `repeat(auto-fit, minmax(180px, 1fr))`, gap: 'var(--space-3)' }}>
-              {defs.map((d, i) => {
-                const g = me.laid ? myMelds[i]?.cards ?? null : staged[i];
-                return (
-                  <div key={i} style={{ boxSizing: 'border-box', minHeight: 112, padding: 'var(--space-3) var(--space-4)', borderRadius: 'var(--radius-md)', display: 'flex', flexDirection: 'column', gap: 'var(--space-2)', ...(g ? { background: 'var(--bg-accent-subtle)' } : { border: '1.5px dashed var(--border-control)' }) }}>
-                    <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'baseline', gap: 'var(--space-2)' }}>
-                      <span className="label" style={{ fontSize: 14, color: 'var(--fg-1)' }}>{d.type === 'suite' ? 'Suite' : 'Brelan'}</span>
-                      {!me.laid && <span className="xs" style={{ color: 'var(--fg-2)' }}>{d.joker ? '1 joker autorisé' : 'sans joker'}</span>}
-                    </div>
-                    {g ? (
-                      <>
-                        <div style={{ paddingTop: 'var(--space-1)' }}><MiniRow ids={g} /></div>
-                        {!me.laid && <div><TextButton size="sm" color="ink" onClick={() => unstage(i)}>Remettre en main</TextButton></div>}
-                      </>
-                    ) : (
-                      <span className="sm" style={{ color: 'var(--fg-3)' }}>{d.type === 'suite' ? '4 cartes ou plus qui se suivent, même couleur' : '3 ou 4 cartes de même valeur'}</span>
-                    )}
-                  </div>
-                );
-              })}
-            </div>
-            <FeltPicker />
-            <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'space-between', gap: 'var(--space-3)' }}>
-              <span className="xs keys"><kbd>P</kbd> piocher · <kbd>Entrée</kbd> action principale · <kbd>Échap</kbd> désélectionner · double-clic sur une carte sélectionnée pour la défausser</span>
-              <TextButton size="sm" color="ink" onClick={toggleSound} aria-pressed={sound}>{sound ? 'Effets sonores : activés' : 'Effets sonores : coupés'}</TextButton>
-            </div>
-          </section>
+        <div className="tt__bar">
+          <h1>Manche {game.roundIdx + 1} sur {ROUNDS.length} <small>{round.goal}</small></h1>
+          {gestureBtn}
+          {ronde && fs.kind === 'native' && <IconButton icon={<FullscreenIcon on={fs.on} />} label={fs.label} variant="text" color="ink" onClick={fs.toggle} />}
+          {menuBtn}
         </div>
 
-        <aside style={{ flex: '1 1 300px', minWidth: 0, display: 'flex', flexDirection: 'column', gap: 'var(--space-6)' }}>
-          {roundsPanel}
-          {scoresPanel}
-          {logPanel}
-          <Chat room={room} text={draft} setText={setDraft} />
-        </aside>
-      </main>
+        <section aria-label="Table de jeu" className="tt__rim">
+          <div className={`tt__felt${knock}`}>
+            {[1, 2, 3].map((k) => {
+              const p = at(k), melds = game.melds.filter((m) => m.owner === p.id);
+              return (
+                <div key={p.id} className={`tt__seat tt__seat--${k}`}>
+                  <FlatSeat room={room} p={p} active={game.activeId === p.id} move={lastMove(game, p, now, 5000)} gesture={net.gestures[p.id]} />
+                  {melds.length > 0 && <div className="tt__melds" tabIndex={0} role="group" aria-label={`Combinaisons ${de(p.name)}`}>{melds.map((m) => meldEl(m))}</div>}
+                </div>
+              );
+            })}
+            <div className="tt__piles">{pilesEl}{buyMeter}</div>
+          </div>
+        </section>
+
+        <div className="tt__goals" role="group" aria-label={me.laid ? 'Tes combinaisons' : `Ton objectif : ${round.goal}`}>
+          <p>{me.laid ? 'Tes combinaisons' : <>Ton objectif <span>· {buysLeft}</span></>}</p>
+          <div className="tt__goal-list">
+            {me.laid ? myMelds.map((m) => meldEl(m)) : defs.map((d, i) => {
+              const g = staged[i];
+              const kind = d.type === 'suite' ? 'Suite' : 'Brelan';
+              return g
+                ? <button key={i} type="button" className="tt__goal is-done" onClick={() => unstage(i)} aria-label={`${kind} préparé : ${g.map((id) => card(id).short).join(' ')}. Remettre en main`}><MiniRow ids={g} /><span aria-hidden="true">×</span></button>
+                : <span key={i} className="tt__goal">{kind}<small>{d.joker ? 'joker possible' : 'sans joker'}</small></span>;
+            })}
+          </div>
+        </div>
+
+        <section aria-label="Ta main" className="tt__hand hand-cards">
+          {rows.map((row, i) => <div key={i} className="tt__row">{row.map((id) => slot(id, upright ? 10 : 14))}</div>)}
+        </section>
+
+        {sideEl}
+      </div>
+      {menuEl}
     </div>
   );
 }
@@ -855,16 +683,7 @@ function Move({ move }: { move: { at: number; text: string } | null }) {
   return <span key={move.at} className="move-bubble xs">{move.text}</span>;
 }
 
-function seatInfo(room: RoomView, p: PlayerView) {
-  const lp = room.players.find((x) => x.id === p.id);
-  const meta = <>{plural(p.count, 'carte')}<span className="seat__dot"> · </span><span className="seat__buys">{p.laid ? 'plus d’achat' : <>{plural(p.achats, 'achat')}<span className="seat__long"> restant{p.achats > 1 ? 's' : ''}</span></>}</span>{lp && !lp.connected && ' · déconnecté'}</>;
-  const status: ReactNode = p.laid
-    ? <><span className="seat__long">Objectif posé</span><span className="seat__short">Posé</span></>
-    : <><span className="seat__long">Pas encore posé</span><span className="seat__short">Pas posé</span></>;
-  return { meta, badge: p.laid ? 'olive' : 'sky', status };
-}
-
-/** Adversaire sur une ligne, dans le bandeau du téléphone couché. */
+/** Adversaire sur une ligne : nom, cartes en main, objectif posé. */
 function FlatSeat({ room, p, active, move, gesture }: { room: RoomView; p: PlayerView; active: boolean; move: { at: number; text: string } | null; gesture: NetState['gestures'][string] | undefined }) {
   const away = room.players.find((x) => x.id === p.id)?.connected === false;
   return (
@@ -875,67 +694,5 @@ function FlatSeat({ room, p, active, move, gesture }: { room: RoomView; p: Playe
       {p.laid && <span className="flat__laid">Posé</span>}
       {gesture ? <GestureBubble g={gesture} /> : <Move move={move} />}
     </div>
-  );
-}
-
-function TopSeat({ room, p, active, move, gesture }: { room: RoomView; p: PlayerView; active: boolean; move: { at: number; text: string } | null; gesture: NetState['gestures'][string] | undefined }) {
-  const s = seatInfo(room, p);
-  return (
-    <>
-      <div data-seat={p.id} className={`seat__pill${active ? ' is-active' : ''}`} style={{ display: 'flex', alignItems: 'center', gap: 'var(--space-3)', padding: '6px 14px 6px 6px', borderRadius: 'var(--radius-md)', background: 'var(--felt-dim)' }}>
-        <Avatar name={p.name} size={36} decorative />
-        <div style={{ display: 'flex', flexDirection: 'column', minWidth: 0 }}>
-          <span className="label" style={{ fontSize: 14, color: 'var(--color-white)' }}>{p.name}</span>
-          <span className="xs on-felt">{s.meta}</span>
-        </div>
-        {p.laid && <Badge variant={s.badge}>{s.status}</Badge>}
-      </div>
-      <Backs count={p.count} w={26} hgt={38} overlap={17} />
-      {gesture ? <GestureBubble g={gesture} /> : <Move move={move} />}
-    </>
-  );
-}
-
-function SideSeat({ room, p, active, side, move, gesture }: { room: RoomView; p: PlayerView; active: boolean; side: 'left' | 'right'; move: { at: number; text: string } | null; gesture: NetState['gestures'][string] | undefined }) {
-  const s = seatInfo(room, p);
-  return (
-    <div className={`seat--side seat--${side}`}>
-      <div data-seat={p.id} style={{ display: 'inline-flex', boxShadow: active ? '0 0 0 3px var(--color-olive)' : '0 0 0 2px var(--felt-light)' }}>
-        <Avatar name={p.name} size={48} decorative />
-      </div>
-      <div style={{ display: 'flex', flexDirection: 'column', minWidth: 0 }}>
-        <span className="label" style={{ fontSize: 14, color: 'var(--color-white)' }}>{p.name}</span>
-        <span className="xs on-felt">{s.meta}</span>
-      </div>
-      {p.laid && <Badge variant={s.badge}>{s.status}</Badge>}
-      <Backs count={p.count} w={22} hgt={32} overlap={15} />
-      {gesture ? <GestureBubble g={gesture} /> : <Move move={move} />}
-    </div>
-  );
-}
-
-function Chat({ room, text, setText }: { room: RoomView; text: string; setText: (t: string) => void }) {
-  function submit(e: FormEvent) {
-    e.preventDefault();
-    if (!text.trim()) return;
-    send({ type: 'chat', text });
-    setText('');
-  }
-  return (
-    <section className="panel" style={{ padding: 'var(--space-6)', gap: 'var(--space-3)' }}>
-      <h2 className="h4" style={{ margin: 0 }}>Discussion</h2>
-      <div style={{ display: 'flex', flexDirection: 'column', gap: 'var(--space-2)' }}>
-        {room.chat.length === 0 && <p className="sm" style={{ margin: 0, color: 'var(--fg-3)' }}>Personne n’a encore écrit.</p>}
-        {room.chat.slice(-6).map((c) => (
-          <p key={c.id} className="sm" style={{ margin: 0 }}><strong style={{ fontFamily: 'var(--font-label)' }}>{c.from === room.you ? 'Toi' : c.name}</strong> {c.text}</p>
-        ))}
-      </div>
-      <form onSubmit={submit} style={{ display: 'flex', gap: 'var(--space-2)', alignItems: 'center' }}>
-        <div style={{ flex: 1, minWidth: 0 }}>
-          <TextField label="Message" placeholder="Écris à la table" value={text} onChange={setText} />
-        </div>
-        <IconButton icon="send" label="Envoyer" variant="filled" type="submit" />
-      </form>
-    </section>
   );
 }

@@ -8,7 +8,7 @@ web
 
 ## Users
 
-Grand public, dès la bêta : n'importe quel joueur de Rami 71 qui veut une table en ligne. Un inconnu doit pouvoir arriver par un lien, comprendre et jouer sans que personne ne lui explique ni l'interface ni le déroulé d'une manche.
+Grand public : n'importe quel joueur de Rami 71 qui veut une table en ligne. Un inconnu doit pouvoir arriver par un lien, comprendre et jouer sans que personne ne lui explique ni l'interface ni le déroulé d'une manche.
 
 Situation principale : une partie à 4 en temps réel, sur ordinateur comme sur téléphone. Les deux sont des expériences de référence : chaque écran se vérifie aux deux tailles (1440×1000 et 390×844).
 
@@ -37,7 +37,7 @@ Permettre de jouer au Rami 71 en ligne, à plusieurs et en temps réel, sans com
 ## Capabilities and Constraints
 
 - Écrans : 1 · Salon d'attente, 2 · Table de jeu, 3 · Fin de manche (et de partie), avec un en-tête partagé.
-- Thème : clair uniquement pour la bêta (tapis bleu sur fond papier) ; le thème sombre de MBDS n'est pas activé.
+- Thème : clair, à la couleur du tapis choisi (bleu, vert, bordeaux ou nuit) ; le thème sombre de MBDS n'est pas activé.
 - Polices : servies en WOFF2 allégées depuis `src/assets/fonts/` et déclarées dans `src/styles.css`, sans modifier MBDS.
 - Règle optionnelle de salle : 45 s par tour. Les autres règles sont fixes en v0.1.
 - Terminologie à garder : salle, hôte, manche, objectif, suite, brelan, joker, pioche, défausse, achat, poser, fermer le jeu.
@@ -51,7 +51,7 @@ Permettre de jouer au Rami 71 en ligne, à plusieurs et en temps réel, sans com
 
 ## Brand Commitments
 
-- Nom : Rami 71, avec la marque « 71 » ; statut Bêta affiché.
+- Nom : Rami 71, avec la marque « 71 ».
 - Identité visuelle : Mickaël Brousse Design System (MBDS), copié tel quel dans `src/ds/mbds/` et à ne pas modifier à la main. Le design de référence est le Claude Design « Rami 71 · Bêta multijoueur » (maquettes dans `design/`).
 - Voix : français, tutoiement, phrases courtes et directes.
 

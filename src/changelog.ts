@@ -13,6 +13,8 @@ export const RELEASES: Release[] = [
     title: 'Rami 71, première version officielle',
     changes: [
       'Un nouvel accueil : le jeu distribue les cartes pendant que tu t’installes.',
+      'En fenêtre sur ordinateur et sur tablette : une nouvelle table ronde, adaptée à la taille de l’écran, avec les combinaisons à côté de chaque joueur.',
+      'Téléphone droit : une ligne par joueur, ta main sur deux rangées et les boutons sous le pouce. Plus rien ne défile.',
       'Les cartes bougent : piocher, prendre, acheter, défausser et poser se voient à toute la table.',
       'Sur téléphone, un bouton pour ajouter Rami 71 à ton écran d’accueil. Sur iPhone, une animation montre les étapes.',
       'Le logo, les boutons et les fenêtres prennent la couleur de ton tapis.',

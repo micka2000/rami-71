@@ -36,7 +36,7 @@ export class CardMotion extends Component<Props> {
     return { x: (b.left + b.width / 2) / z, y: (b.top + b.height / 2) / z, w: el.offsetWidth, r: Math.atan2(m.b, m.a) * 180 / Math.PI };
   };
   private find = (q: string) => this.layer.current?.parentElement?.querySelector<HTMLElement>(q) ?? null;
-  private meldCard = (id: CardId) => this.find(`:is(.melds, .flat__melds, .flat__mine) .meld [data-card="${id}"]`);
+  private meldCard = (id: CardId) => this.find(`.meld [data-card="${id}"]`);
   private handCard = (id: CardId) => this.find(`.hand-cards [data-card="${id}"]`);
 
   getSnapshotBeforeUpdate(prev: Props): Before | null {
@@ -51,7 +51,7 @@ export class CardMotion extends Component<Props> {
     }
     for (const el of root.querySelectorAll<HTMLElement>('.hand-cards [data-card], .meld [data-card]')) cards.set(el.dataset.card!, this.spot(el));
     const pile = this.find('.pcard--pile'), deck = this.find('.deck');
-    return { cards, pile: pile && this.spot(pile), pileFace: pile && copy(pile), deck: deck && this.spot(deck) };
+    return { cards, pile: pile && this.spot(pile), pileFace: pile && a.discardTop !== b.discardTop ? copy(pile) : null, deck: deck && this.spot(deck) };
   }
 
   componentDidUpdate(prev: Props, _state: unknown, from: Before | null) {
@@ -114,7 +114,8 @@ export class CardMotion extends Component<Props> {
 
   /** Une combinaison qui a défilé hors de sa zone : on vise le bord, pas l'extérieur de la table. */
   private clamp(el: HTMLElement): Spot {
-    const to = this.spot(el), box = el.closest('.melds, .flat__melds, .flat__mine')!.getBoundingClientRect(), z = this.props.zoom;
+    const to = this.spot(el), box = el.closest('.flat__melds, .flat__mine, .tt__melds, .tt__goal-list')?.getBoundingClientRect(), z = this.props.zoom;
+    if (!box) return to;
     return { ...to, y: Math.min(box.bottom / z, Math.max(box.top / z, to.y)) };
   }
 

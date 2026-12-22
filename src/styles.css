@@ -65,9 +65,6 @@ button:focus-visible { outline: var(--focus-ring-width) solid var(--focus-ring);
 .piles { display: flex; align-items: flex-start; gap: var(--space-8); }
 .pile-empty { width: 68px; height: 98px; box-sizing: border-box; border-radius: var(--radius-md); border: 2px dashed var(--felt-soft); }
 .pile-slot { display: flex; flex-direction: column; align-items: center; gap: var(--space-2); position: relative; }
-.coach { position: absolute; bottom: calc(100% + 10px); left: 50%; transform: translateX(-50%); white-space: nowrap; background: var(--color-olive); color: var(--color-ink); padding: 6px 12px; border-radius: var(--radius-pill); box-shadow: var(--shadow-md); }
-.coach::after { content: ''; position: absolute; top: 100%; left: 50%; margin-left: -6px; border: 6px solid transparent; border-top-color: var(--color-olive); }
-.pile-extra { min-height: 34px; width: 100%; max-width: 160px; display: flex; flex-direction: column; align-items: center; gap: 6px; text-align: center; }
 .buy-meter { width: 100%; height: 4px; border-radius: 4px; background: var(--felt-dim); overflow: hidden; }
 .buy-meter > span { display: block; height: 100%; background: var(--color-olive); transform-origin: left; }
 
@@ -78,7 +75,7 @@ button:focus-visible { outline: var(--focus-ring-width) solid var(--focus-ring);
 [data-tapis="nuit"] { --felt: #262B36; --felt-dim: #161A22; --felt-light: #4A5364; --felt-soft: #C3CAD8; --felt-tint: #E2E6EE; /* plus clair que le tapis : sinon il se confond avec le noir des figures */ --card-tint: var(--felt-light); }
 /* Tout ce que MBDS dessine en bleu (boutons, onglets, interrupteurs, liens, contour de focus) prend la couleur du tapis. */
 html[data-tapis] { --color-blue: var(--felt); --color-blue-dim: var(--felt-dim); --color-blue-light: var(--felt-light); --color-blue-tint: var(--felt-tint); --color-sky: var(--felt-soft); }
-.felt .mb-avatar, .flat__seat .mb-avatar { background: var(--felt) !important; }
+.flat__seat .mb-avatar { background: var(--felt) !important; }
 .felt-picker { margin: 0; padding: 0; border: 0; min-width: 0; }
 .felt-picker legend { padding: 0; margin-bottom: var(--space-2); color: var(--fg-3); }
 .felt-picker__list { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: var(--space-2); }
@@ -90,26 +87,9 @@ html[data-tapis] { --color-blue: var(--felt); --color-blue-dim: var(--felt-dim);
 .felt-picker__item input:focus-visible + .felt-picker__swatch { outline: var(--focus-ring-width) solid var(--focus-ring); outline-offset: 4px; }
 
 /* Table */
-.felt-rim { background: var(--color-ink-90); border-radius: 258px; padding: 18px; box-shadow: var(--shadow-lg); }
-.felt { position: relative; min-height: 470px; box-sizing: border-box; padding: 24px 40px 92px; border-radius: 240px; background: var(--felt); color: var(--color-white); display: grid; grid-template-columns: minmax(0, 150px) minmax(0, 1fr) minmax(0, 150px); grid-template-rows: auto 1fr; grid-template-areas: "top top top" "left center right"; gap: var(--space-4); }
-.felt::before { content: ''; position: absolute; inset: 14px; border: 2px solid var(--felt-light); border-radius: 226px; pointer-events: none; }
-.felt :focus-visible { outline-color: var(--color-olive); }
-.seat--top { grid-area: top; justify-self: center; display: flex; flex-direction: column; align-items: center; gap: var(--space-2); }
-.seat__pill.is-active { box-shadow: 0 0 0 3px var(--color-olive); }
-.seat--left { grid-area: left; }
-.seat--right { grid-area: right; }
-.seat--side { align-self: center; display: flex; flex-direction: column; align-items: center; gap: var(--space-2); text-align: center; }
-.table-center { grid-area: center; min-width: 0; display: flex; flex-direction: column; align-items: center; justify-content: space-between; gap: var(--space-5, 20px); }
 /* Les combinaisons défilent dans une zone de hauteur fixe : la table ne grandit pas, la main ne bouge pas. */
-.melds-zone { width: 100%; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: var(--space-3); min-height: 220px; }
-.melds { width: 100%; max-height: 180px; overflow-y: auto; overscroll-behavior: contain; display: flex; flex-wrap: wrap; justify-content: center; align-content: flex-start; gap: 4px var(--space-6); padding: 4px; box-sizing: border-box; scrollbar-width: thin; scrollbar-color: var(--felt-soft) transparent; }
 /* Fondu en bas tant qu'il reste des combinaisons à faire défiler (sans effet si tout est visible). */
-@supports (animation-timeline: scroll()) {
-  .melds { animation: melds-more linear both; animation-timeline: scroll(self); }
-}
 @keyframes melds-more { 0%, 96% { mask-image: linear-gradient(#000 calc(100% - 12px), transparent); } 100% { mask-image: none; } }
-.melds:empty { display: none; }
-.melds:focus-visible { outline: 2px solid var(--color-olive); outline-offset: 2px; border-radius: var(--radius-md); }
 /* Une longue suite se resserre pour rester visible en entier sur téléphone. */
 .meld, .meld > div { max-width: 100%; box-sizing: border-box; }
 .meld { display: flex; flex-direction: column; align-items: center; gap: var(--space-1); background: none; border: none; padding: 4px; border-radius: var(--radius-md); color: inherit; }
@@ -118,41 +98,20 @@ button.meld { cursor: pointer; outline: 2px dashed var(--color-olive); outline-o
 button.meld:hover { background: var(--felt-dim); }
 button.meld:focus-visible { outline-style: solid; }
 .on-felt { color: var(--felt-soft); }
-.turn-pill { display: flex; align-items: center; gap: var(--space-2); padding: 8px 18px; border-radius: var(--radius-pill); white-space: nowrap; }
-.hand { position: absolute; left: 0; right: 0; bottom: 36px; height: var(--card-h); display: flex; justify-content: center; align-items: flex-end; }
-.hand__row { display: flex; justify-content: center; align-items: flex-end; }
-.prep { display: flex; flex-wrap: wrap; gap: 6px; padding-top: 6px; }
-.prep__chip { font: inherit; font-family: var(--font-label); font-size: 13px; font-weight: 600; padding: 4px 10px; border-radius: var(--radius-pill); border: 1.5px dashed var(--border-control); color: var(--fg-3); background: none; }
-button.prep__chip { cursor: pointer; }
-.prep__chip.is-done { border-style: solid; border-color: transparent; background: var(--bg-accent-subtle); color: var(--fg-1); }
-.prep__chip.is-done:hover { border-color: var(--border-control); }
 
 /* Barre d'action : toujours visible pendant la partie. */
-.action-bar { position: sticky; bottom: 0; z-index: var(--z-sticky); background: var(--bg-surface); border-radius: var(--radius-lg); box-shadow: 0 -4px 24px rgba(0, 0, 0, 0.08), var(--shadow-md); padding: var(--space-4) var(--space-6); display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-3) var(--space-6); }
-.action-bar__text { flex: 1 1 320px; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
-.turn-chip { display: none; align-self: flex-start; margin-bottom: 2px; }
-.action-bar__buttons { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2); }
 .timer { font-family: var(--font-label); font-weight: 600; font-variant-numeric: tabular-nums; padding: 4px 10px; border-radius: var(--radius-pill); background: var(--bg-surface-2); color: var(--fg-2); }
 .timer.is-low { background: var(--status-warning); color: var(--color-white); }
 .keys { color: var(--fg-3); }
 .keys kbd { font-family: var(--font-label); font-size: 11px; font-weight: 600; padding: 1px 5px; border-radius: 3px; border: 1px solid var(--border-default); background: var(--bg-surface-2); color: var(--fg-2); }
 
 /* Ma plaque de joueur, sous la main. */
-.table-section { position: relative; padding-bottom: 88px; }
-.my-plate-wrap { position: absolute; left: 0; right: 0; bottom: 0; display: flex; justify-content: center; }
-.my-plate { display: flex; align-items: center; gap: var(--space-2); }
-.seat__short { display: none; }
-.seat--top, .seat--side { position: relative; padding-bottom: 36px; }
 .move-bubble { position: absolute; z-index: 2; bottom: 0; left: 50%; translate: -50% 0; width: max-content; display: block; max-width: 180px; padding: 6px 10px; border-radius: var(--radius-md); background: var(--color-white); color: var(--color-ink); box-shadow: var(--shadow-md); text-align: center; animation: move-in 320ms var(--ease-out); }
 @keyframes move-in { from { opacity: 0; transform: translateY(6px) scale(0.96); } to { opacity: 1; transform: none; } }
 @keyframes drain { from { transform: scaleX(1); } to { transform: scaleX(0); } }
 
-.seat__buys { white-space: nowrap; }
-.seat--side .seat__dot { display: none; }
-.seat--side .seat__buys { display: block; }
 .rules-alert { margin: 0 0 var(--space-3); padding: 8px 12px; border-radius: var(--radius-sm); background: var(--color-olive); color: var(--color-ink); }
 .kbd-hint { margin-left: 8px; font-family: var(--font-label); font-size: 11px; font-weight: 600; padding: 1px 5px; border-radius: 3px; border: 1px solid currentColor; opacity: 0.7; }
-.log.is-full { max-height: 320px; overflow-y: auto; }
 .toast-host { position: fixed; right: var(--space-6); bottom: var(--space-6); z-index: var(--z-toast); max-width: 420px; }
 .mb-toast--ink .mb-toast__icon { font-size: 0; }
 .mb-toast--ink .mb-toast__icon::before { content: '!'; font-size: 16px; font-weight: 800; }
@@ -234,40 +193,10 @@ button.prep__chip { cursor: pointer; }
 
 @media (max-width: 720px) {
   :root { --card-w: 50px; --card-h: 74px; --card-overlap: -27px; --card-rank: 14px; }
-  .felt { grid-template-columns: repeat(3, minmax(0, 1fr)); grid-template-rows: auto auto; grid-template-areas: "left top right" "center center center"; padding: 20px 12px 76px; border-radius: 40px; gap: var(--space-3); min-height: 0; }
-  .felt::before { border-radius: 30px; }
-  .felt-rim { border-radius: 52px; padding: 10px; }
-  .seat--top, .seat--side { align-self: start; justify-self: stretch; min-width: 0; }
-  .seat__backs { display: none !important; }
   .move-bubble { max-width: 100%; padding: 4px 6px; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
-  .seat--top, .seat--side { padding-bottom: 52px; }
-  .coach { display: none; }
-  .seat__dot { display: none; }
-  .seat__buys { display: block; }
-  .seat__pill { padding: 0 !important; gap: var(--space-2) !important; flex-direction: column; }
-  .seat__pill.is-active { box-shadow: none; }
-  .seat__pill .mb-avatar { width: 48px !important; height: 48px !important; font-size: 15px !important; box-shadow: 0 0 0 2px var(--felt-light); }
-  .seat__pill.is-active .mb-avatar { box-shadow: 0 0 0 3px var(--color-olive); }
-  .table-center { gap: var(--space-4); }
-  .melds-zone { min-height: 0; }
-  .melds { max-height: 136px; gap: var(--space-2) var(--space-3); }
   .pcard--hand { padding: 4px 5px; }
   :root { --card-w: 46px; --card-h: 68px; --card-overlap: -6px; }
-  .felt { padding-bottom: 20px; }
-  .hand, .hand--rows { position: static; height: auto; flex-direction: column; align-items: center; gap: 8px; margin-top: var(--space-3); }
-  .table-section { padding-bottom: 40px; }
-  .turn-pill { display: none; }
-  .seat__long { display: none; }
-  .seat__short { display: inline; }
-  .action-bar__buttons { width: 100%; flex-wrap: wrap; }
-  .action-bar__buttons > * { flex: 1 1 auto; min-width: 0; }
   .mb-btn:not(.mb-btn--icon) { min-height: 44px; }
-  .action-bar__text { flex-basis: 100%; }
-  .dock { position: sticky; bottom: 0; z-index: var(--z-sticky); margin: 0 calc(-1 * var(--space-3)) calc(-1 * var(--space-4)); background: var(--bg-surface); border-radius: var(--radius-lg) var(--radius-lg) 0 0; box-shadow: 0 -6px 24px rgba(0, 0, 0, 0.12); padding-top: var(--space-3); }
-  .dock .hand { margin-top: 0; }
-  .dock .action-bar { position: static; box-shadow: none; border-radius: 0; background: transparent; }
-  .action-bar { padding: var(--space-3) var(--space-4); border-radius: var(--radius-md) var(--radius-md) 0 0; }
-  .turn-chip { display: inline-flex; }
   .keys, .kbd-hint { display: none; }
   .toast-host { top: var(--space-3); bottom: auto; left: var(--space-3); right: var(--space-3); max-width: none; }
   .room-actions { position: sticky; bottom: 0; z-index: var(--z-sticky); margin: 0 -20px -20px; padding: var(--space-3) 20px var(--space-4); background: var(--bg-surface); border-radius: var(--radius-md) var(--radius-md) 0 0; box-shadow: 0 -4px 24px rgba(0, 0, 0, 0.08); }
@@ -286,12 +215,8 @@ button.prep__chip { cursor: pointer; }
   .app-header.is-room .app-header__where { flex: 0 1 104px; min-width: 0; }
   .app-header.is-room .mb-btn--sm { padding-inline: 8px; }
   .hide-sm { display: none; }
-  .action-bar__hint { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; font-size: 13px; }
-  .seat__pill { text-align: center; background: transparent !important; }
-  .seat__pill > div { align-items: center; }
   .deck, .pcard--pile { width: 54px; height: 78px; }
   .pcard--pile { --card-rank: 15px; padding: 4px 5px; }
-  .table-center .piles { gap: var(--space-5, 20px); }
 }
 
 /* Résultats */
@@ -341,39 +266,7 @@ button.prep__chip { cursor: pointer; }
 :root[data-encoche='right'] { --safe-l: min(env(safe-area-inset-left, 0px), 16px); }
 body { padding-left: var(--safe-l); padding-right: var(--safe-r); }
 @media (max-width: 720px) {
-  .dock .action-bar, .results-buttons, .room-actions { padding-bottom: calc(var(--space-4) + env(safe-area-inset-bottom)); }
-}
-
-/* Écran d'ordinateur peu haut : la table se tasse et la main reste collée au-dessus de la barre d'action. */
-@media (min-width: 721px) and (max-height: 1040px) {
-  .main-pad:has(.felt) { padding-top: var(--space-3) !important; }
-  .felt { min-height: 0; padding-bottom: 32px; }
-  .felt .seat--top .seat__backs, .felt .turn-pill { display: none !important; }
-  .turn-chip { display: inline-flex; }
-  .table-center { gap: var(--space-3); }
-  .melds-zone { min-height: 200px; }
-  .melds { max-height: 176px; }
-  .action-bar { padding-block: 10px; }
-  .table-section > .hand { position: sticky; bottom: 124px; z-index: 5; }
-}
-@media (min-width: 721px) and (max-height: 840px) {
-  .melds-zone { min-height: 126px; }
-  .melds { max-height: 96px; }
-}
-/* Petite fenêtre : les adversaires et la pioche se resserrent, pour que la main ne cache plus la pioche ni la défausse. */
-@media (min-width: 721px) and (max-height: 760px) {
-  :root { --card-w: 66px; --card-h: 96px; --card-overlap: -24px; --card-rank: 18px; }
-  .app-header { min-height: 56px !important; padding-block: 4px !important; }
-  .felt { padding: 14px 40px 20px; gap: 8px; }
-  .felt .seat__backs { display: none !important; }
-  .felt .seat--top, .felt .seat--side { padding-bottom: 0; }
-  .felt .move-bubble { bottom: auto; top: 100%; }
-  .melds-zone { min-height: 100px; gap: 6px; }
-  .melds { max-height: 88px; }
-  .felt .deck, .felt .pcard--pile, .felt .pile-empty { width: 56px; height: 81px; }
-  .felt .pile-extra { min-height: 0; }
-  .table-section > .hand { bottom: 108px; }
-  .action-bar { min-height: 88px; }
+  .results-buttons, .room-actions { padding-bottom: calc(var(--space-4) + env(safe-area-inset-bottom)); }
 }
 
 /* Téléphone couché, et plein écran sur ordinateur (agrandi par `zoom`). Les conditions sont dans Table.tsx. */
@@ -396,7 +289,7 @@ body { padding-left: var(--safe-l); padding-right: var(--safe-r); }
 .flat .meld { padding: 4px; }
 .flat .meld.is-from, .flat button.meld { outline-offset: -2px; }
 @supports (animation-timeline: scroll()) {
-  .flat__melds, .flat__mine { animation: melds-more linear both; animation-timeline: scroll(self); }
+  .flat__melds, .flat__mine, .tt__melds { animation: melds-more linear both; animation-timeline: scroll(self); }
 }
 .flat .pcard--mini { width: 30px; height: 40px; padding: 2px 3px; border-radius: 4px; box-shadow: var(--shadow-sm); }
 .flat .pcard--mini.is-next { margin-left: -14px; }
@@ -415,7 +308,6 @@ body { padding-left: var(--safe-l); padding-right: var(--safe-r); }
 .flat .piles { flex: none; gap: 14px; }
 .flat .pile-slot { gap: 2px; }
 .flat .pile-slot > .label { padding-top: 3px !important; font-size: 12px; white-space: nowrap; }
-.flat .pile-extra { display: none; }
 .flat .deck, .flat .pcard--pile, .flat .pile-empty { width: 48px; height: 66px; }
 .flat .pcard--pile { --card-rank: 14px; padding: 4px; }
 
@@ -607,8 +499,6 @@ body { padding-left: var(--safe-l); padding-right: var(--safe-r); }
   .app-header .gestures { position: static; }
   .app-header .gestures__pal { top: calc(100% - 4px); right: 12px; grid-template-columns: repeat(3, 92px); }
   .app-header .gestures > .gesture { top: calc(100% - 2px); right: 12px; }
-  .seat--top .gesture, .seat--side .gesture { max-width: 100%; padding: 5px 8px 5px 6px; gap: 4px; font-size: 12px; }
-  .seat--top .gesture svg, .seat--side .gesture svg { width: 18px; height: 18px; }
 }
 @media (prefers-reduced-motion: reduce) {
   .gestures__pal, .gesture, .gesture svg, .is-knocked { animation: none; }
@@ -627,22 +517,15 @@ button, a, label, .switch-hit { touch-action: manipulation; }
 .flat__buttons { min-height: 44px; }
 .flat__side { width: 300px; }
 .flat .pile-slot { width: 74px; }
-.pile-slot { min-width: 96px; }
-.flat .pile-slot { min-width: 0; }
-@media (max-width: 720px) {
-  .pile-slot { width: 124px; }
-  .piles { gap: 0 !important; }
-  .dock .action-bar { box-sizing: border-box; min-height: calc(184px + env(safe-area-inset-bottom)); align-content: space-between; }
-}
 /* Petit téléphone : les quatre combinaisons d'un objectif tiennent sur une ligne. */
 @media (max-width: 720px) and (orientation: landscape) { .flat__mine { gap: 4px; } .flat__goal-empty { width: 46px; padding: 0 2px; font-size: 10px; } .flat__goal-name { font-size: 11px; } }
 @media (max-width: 720px) and (orientation: landscape) { .flat__side { width: 262px; } .flat .pile-slot { width: 74px; } }
-@media (min-width: 721px) { .action-bar { box-sizing: border-box; min-height: 104px; } }
 @media (max-width: 720px) { .table-center .pile-empty { width: 54px; height: 78px; } }
 
 /* La table remplit l'écran : la page derrière prend la couleur du tapis et ne rebondit pas,
    pour qu'aucune bande claire n'apparaisse au bord (rotation, barres du navigateur, encoche). */
-:root:has(.flat), :root:has(.flat) body { background: var(--felt); overflow: hidden; overscroll-behavior: none; }
+:root:has(.tt--ronde), :root:has(.tt--ronde) body { background: color-mix(in srgb, var(--felt-soft), var(--felt-tint)); overflow: hidden; overscroll-behavior: none; }
+:root:is(:has(.flat), :has(.tt--droit)), :root:is(:has(.flat), :has(.tt--droit)) body { background: var(--felt); overflow: hidden; overscroll-behavior: none; }
 
 /* Sans souris, l'effet de survol restait collé après la touche (rond blanc sur le menu). */
 @media (hover: none) { .flat__bar .mb-btn--icon:hover:not(:active) { background: transparent; } }
@@ -834,3 +717,135 @@ html:has(.lobby) { background: var(--felt); }
 .sheet__box:focus { outline: none; }
 .sheet__box > :last-child .sheet__bar { margin-bottom: 4px; }
 @media (orientation: landscape) and (max-width: 760px) and (max-height: 500px) { .lobby__foot { left: 4px; } .lobby__foot .lb { max-width: 104px; padding: 0 8px; justify-content: flex-start; text-align: left; white-space: normal; font-size: 12px; line-height: 1.2; } }
+
+/* Table en fenêtre (PC, tablette) : table ronde sur fond clair, à la couleur du tapis.
+   Téléphone droit : plein tapis, une ligne par joueur. Tout se mesure sur l'écran, rien ne défile.
+   --mw combinaisons, --pw pioche, --hw main, --gw objectif. */
+.tt { position: fixed; inset: 0; font-family: var(--font-body); }
+.tt__game { box-sizing: border-box; height: 100%; display: grid; }
+.tt__game > *, .tt__felt > * { min-width: 0; min-height: 0; }
+.tt__bar { grid-area: bar; display: flex; align-items: center; gap: 2px; }
+.tt__bar h1 { color: inherit; flex: 1; min-width: 0; margin: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-family: var(--font-display); font-weight: 800; font-size: 18px; letter-spacing: -0.01em; }
+.tt__bar small { margin-left: 4px; font-family: var(--font-label); font-weight: 600; font-size: 14px; letter-spacing: 0; }
+.tt .mb-btn--icon { flex: none; width: 44px; height: 44px; }
+.tt .flat__dot { border-color: var(--around); }
+.tt__rim { grid-area: table; }
+.tt__seat { position: relative; display: flex; }
+.tt__melds { display: flex; flex-wrap: wrap; gap: 2px 6px; min-height: 0; overflow-y: auto; overscroll-behavior: contain; scrollbar-width: thin; scrollbar-color: var(--felt-soft) transparent; }
+.tt__game .meld { padding: 4px; }
+.tt__game .meld.is-from, .tt__game button.meld { outline-offset: -2px; }
+.tt__game .pcard--mini { flex: 0 1 auto; width: var(--mw); height: calc(var(--mw) * 1.38); padding: 3px; border-radius: 5px; box-shadow: var(--shadow-sm); }
+.tt__game .pcard--mini.is-next { margin-left: calc(var(--mw) * -0.42); }
+.tt__game .pcard--mini .pcard__corner { width: calc(var(--mw) * 0.47); gap: 0; }
+.tt__game .pcard--mini .pcard__rank { font-size: calc(var(--mw) * 0.4); letter-spacing: -0.06em; }
+.tt__game .pcard--mini .pcard__pip { width: calc(var(--mw) * 0.3); height: calc(var(--mw) * 0.3); }
+.tt__game .pcard--mini .pcard__foot { display: none; }
+.tt__piles { position: relative; display: flex; flex-direction: column; align-items: center; color: var(--color-white); }
+.tt .pile-slot { gap: 0; width: var(--pw); }
+.tt .pile-slot > .label { font-size: 13px; white-space: nowrap; }
+.tt .deck, .tt .pcard--pile, .tt .pile-empty { width: var(--pw); height: calc(var(--pw) * 1.44); }
+.tt .pcard--pile { --card-rank: calc(var(--pw) * 0.27); transform: none; }
+.tt .pcard--pile.is-live { transform: translateY(-4px); }
+.tt__goals { grid-area: goals; }
+.tt__goals > p { margin: 0 0 4px; font-family: var(--font-label); font-weight: 600; font-size: 13px; line-height: 1.2; }
+.tt__goal-list { --mw: var(--gw); display: flex; flex-wrap: wrap; gap: 6px; overflow-y: auto; scrollbar-width: thin; }
+.tt__goal { box-sizing: border-box; min-width: calc(var(--gw) * 2.5); min-height: max(44px, calc(var(--gw) * 1.38 + 8px)); padding: 4px 8px; display: flex; flex-direction: column; align-items: center; justify-content: center; border: 1.5px dashed currentColor; border-radius: 9px; font-family: var(--font-label); font-weight: 600; font-size: 13px; line-height: 1.2; }
+.tt__goal small { font-family: var(--font-body); font-weight: 400; font-size: 12px; white-space: nowrap; }
+.tt__goal.is-done { flex-direction: row; gap: 6px; padding: 4px 6px; border: none; background: var(--around-2); color: inherit; cursor: pointer; }
+.tt__hand { grid-area: hand; display: flex; flex-direction: column; justify-content: flex-end; gap: 6px; --card-w: var(--hw); --card-h: calc(var(--hw) * 1.44); --card-rank: calc(var(--hw) * 0.28); }
+.tt__row { display: flex; justify-content: center; }
+.tt .flat__slot { flex: 0 1 var(--hw); }
+.tt .flat__slot:last-child { flex: 0 0 var(--hw); }
+.tt .pcard--hand { padding: 5px; }
+.tt .pcard--hand .pcard__rank { letter-spacing: -0.06em; }
+.tt .flat__side { grid-area: side; width: auto; max-width: none; min-width: 0; margin: 0; }
+.tt .flat__side .flat__say { max-width: 100%; display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; }
+.tt .flat__hint { grid-column: 1; }
+.tt .timer { grid-column: 2; grid-row: 1; margin-left: 10px; }
+.tt .flat__status { font-size: 17px; }
+.tt .flat__buttons .mb-btn { height: 48px; }
+.tt .flat__buttons .mb-btn--icon { width: 48px; }
+/* Hors du flux : son arrivée ne doit pas déplacer la défausse, une carte est en train d'y voler. */
+.tt .buy-meter { position: absolute; top: calc(100% + 2px); width: calc(var(--pw) * 2); }
+:root:has(.tt) .toast-host { top: calc(60px + env(safe-area-inset-top)); bottom: auto; }
+.keys { margin: 0; font-size: 13px; line-height: 1.9; color: var(--fg-2); }
+.keys kbd { font-family: var(--font-label); font-size: 12px; font-weight: 600; padding: 1px 6px; border-radius: 4px; background: var(--felt); color: var(--color-white); }
+@media (pointer: coarse) { .keys, .tt .kbd-hint { display: none; } }
+
+.tt--ronde { --around: color-mix(in srgb, var(--felt-soft), var(--felt-tint)); --around-2: color-mix(in srgb, var(--felt-soft) 30%, white);
+  --mw: clamp(32px, min(7.2vh, 4.2vw), 72px); --pw: clamp(56px, min(13vh, 8.6vw), 150px); --hw: clamp(56px, min(12vh, 7.4vw), 140px); --gw: clamp(28px, min(5vh, 3.2vw), 50px);
+  overflow-y: auto; background: var(--around); color: var(--color-ink); }
+.tt--ronde .tt__game { min-height: 560px; gap: 10px 24px; padding: calc(8px + env(safe-area-inset-top)) max(14px, var(--safe-r)) max(14px, env(safe-area-inset-bottom)) max(14px, var(--safe-l)); grid-template: "bar bar" 44px "table table" minmax(0, 1fr) "goals side" minmax(96px, auto) "hand hand" auto / minmax(0, 1fr) minmax(0, 1fr); }
+.tt--ronde .tt__rim { display: flex; padding: 10px; border-radius: 999px; background: var(--color-ink-90); box-shadow: 0 8px 22px rgba(0, 0, 0, 0.22); }
+.tt__felt { flex: 1; }
+.tt--ronde .tt__felt { position: relative; box-sizing: border-box; border-radius: 999px; background: var(--felt); color: var(--color-white); display: grid; grid-template: "l t r" minmax(40px, auto) "l c r" minmax(calc(var(--pw) * 1.44 + 28px), 1fr) / minmax(0, 1fr) minmax(0, 1.5fr) minmax(0, 1fr); gap: 6px 14px; padding: 18px 44px 12px; }
+.tt--ronde .tt__felt::before { content: ''; position: absolute; inset: 8px; border: 2px solid var(--felt-light); border-radius: 999px; pointer-events: none; }
+.tt--ronde .tt__seat { flex-direction: column; align-items: center; justify-content: center; gap: 6px; max-height: 100%; }
+.tt--ronde .tt__seat--1, .tt--ronde .tt__seat--3 { align-self: center; max-height: 76%; }
+.tt--ronde .tt__seat--1 { grid-area: l; }
+.tt--ronde .tt__seat--2 { grid-area: t; }
+.tt--ronde .tt__seat--3 { grid-area: r; }
+.tt--ronde .tt__piles { grid-area: c; align-self: center; }
+.tt--ronde .tt__melds { justify-content: center; max-width: 100%; }
+.tt--ronde .flat__seat { flex: none; box-sizing: border-box; width: 176px; max-width: 100%; height: 40px; padding: 0 10px 0 8px; gap: 8px; }
+.tt--ronde .flat__name { font-size: 15px; }
+.tt--ronde .flat__seat .move-bubble { left: 50%; translate: -50% 0; max-width: 220px; font-size: 13px; text-align: center; }
+.tt--ronde .piles { gap: 26px; }
+.tt--ronde .tt__bar small, .tt--ronde .tt__goals > p, .tt--ronde .tt__goal { color: var(--felt-dim); }
+.tt--ronde .tt__goal-list { max-height: 128px; }
+.tt--ronde .tt__goals button.meld { outline-color: var(--felt); }
+.tt--ronde .tt__goals button.meld:hover, .tt--ronde .tt__goals .meld.is-from { background: var(--around-2); outline-color: var(--felt); }
+.tt--ronde .tt__hand { padding-top: 14px; }
+.tt--ronde .pcard--hand[aria-pressed="true"], .tt--ronde .pcard--hand.is-fresh:not([aria-pressed="true"]) { border-color: var(--felt); box-shadow: 0 0 0 3px var(--felt), var(--shadow-lg); }
+.tt--ronde .flat__status { font-size: 18px; }
+.tt--ronde .flat__side { justify-content: center; }
+.tt--ronde .flat__side .mb-btn--outlined { background: var(--color-white); border-color: var(--felt); }
+.tt--ronde .timer:not(.is-low) { background: var(--around-2); color: var(--color-ink); }
+.tt--ronde .tt__felt :focus-visible { outline-color: var(--color-olive); }
+/* Tablette droite : la largeur commande, la table est plus haute que large. */
+@media (min-width: 721px) and (orientation: portrait) {
+  .tt--ronde { --mw: clamp(40px, 6.2vw, 72px); --pw: clamp(80px, min(14vw, 11vh), 150px); --hw: clamp(70px, 11.7vw, 130px); --gw: clamp(38px, 5.4vw, 60px); }
+  .tt--ronde .tt__game { row-gap: 14px; grid-template: "bar" 44px "table" minmax(0, 1fr) "goals" auto "side" minmax(96px, auto) "hand" auto / minmax(0, 1fr); }
+  .tt--ronde .tt__rim { border-radius: 240px; }
+  .tt--ronde .tt__felt { border-radius: 230px; padding: 32px 30px 26px; grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .tt--ronde .tt__felt::before { border-radius: 222px; }
+  .tt--ronde .tt__goals { text-align: center; }
+  .tt--ronde .tt__goal-list { justify-content: center; }
+  .tt--ronde .flat__side { align-items: center; }
+  .tt--ronde .flat__say { text-align: center; }
+  .tt--ronde .flat__buttons { justify-content: center; }
+}
+
+.tt--droit { --around: var(--felt); --around-2: var(--felt-dim);
+  --mw: clamp(28px, min(9.2vw, 3.9vh), 54px); --pw: clamp(46px, min(15.5vw, 7.4vh), 90px); --hw: clamp(46px, min(15.8vw, 7.8vh), 92px); --gw: clamp(24px, min(7.4vw, 3.6vh), 44px);
+  background: var(--felt); color: var(--color-white); }
+.tt--droit :focus-visible { outline-color: var(--color-olive); }
+.tt--droit .tt__game { gap: 8px 10px; padding: calc(4px + env(safe-area-inset-top)) max(10px, var(--safe-r)) max(12px, env(safe-area-inset-bottom)) max(10px, var(--safe-l)); grid-template: "bar bar" 44px "s1 s1" minmax(0, 1fr) "s2 s2" minmax(0, 1fr) "s3 s3" minmax(0, 1fr) "goals piles" auto "hand hand" auto "side side" minmax(98px, auto) / minmax(0, 1fr) auto; }
+.tt--droit .tt__bar .mb-btn, .tt--droit .gestures__btn { color: var(--color-white); }
+.tt--droit .tt__bar small, .tt--droit .tt__goals > p, .tt--droit .tt__goal { color: var(--felt-soft); }
+/* La pioche rejoint l'objectif : le cadre de la table s'efface. */
+.tt--droit .tt__rim, .tt--droit .tt__felt { display: contents; }
+.tt--droit .is-knocked > * { animation: g-table 180ms 2; }
+.tt--droit .tt__seat { align-items: center; gap: 8px; padding: 4px 6px; border-radius: 12px; background: color-mix(in srgb, var(--felt-dim) 45%, var(--felt)); }
+.tt--droit .tt__seat--1 { grid-area: s1; }
+.tt--droit .tt__seat--2 { grid-area: s2; }
+.tt--droit .tt__seat--3 { grid-area: s3; }
+.tt--droit .flat__seat { flex: none; box-sizing: border-box; width: 96px; height: auto; min-height: 44px; padding: 4px 8px; flex-wrap: wrap; align-content: center; gap: 2px 6px; }
+.tt--droit .flat__seat .mb-avatar { display: none; }
+.tt--droit .flat__name { flex: 1 1 50px; }
+.tt--droit .flat__laid { margin: 0; }
+.tt--droit .flat__seat .move-bubble, .tt--droit .flat__seat .gesture { top: 50%; left: calc(100% + 8px); translate: 0 -50%; max-width: 230px; width: max-content; }
+.tt--droit .tt__melds { flex: 1; max-height: 100%; }
+.tt--droit .tt__piles { grid-area: piles; align-self: end; }
+.tt--droit .piles { gap: 16px; padding: 0 6px; }
+.tt--droit .pile-slot > .label { font-size: 12px; letter-spacing: -0.01em; }
+.tt--droit .tt__goals { align-self: end; }
+.tt--droit .tt__goal-list { max-height: calc(var(--pw) * 1.44 + 14px); row-gap: 2px; }
+.tt--droit .tt__goal { flex: 1 1 40%; min-width: 0; padding: 4px; }
+.tt--droit .tt__goal.is-done { justify-content: flex-start; }
+.tt--droit .tt__hand { padding-top: 10px; }
+.tt--droit .flat__side { align-items: stretch; justify-content: flex-start; }
+.tt--droit .flat__say { text-align: left; }
+.tt--droit .flat__buttons { margin-top: auto; }
+.tt--droit .flat__buttons .mb-btn:not(.mb-btn--icon) { flex: 1 1 auto; padding: 0 12px; }
+.tt--droit .flat__side .mb-btn--outlined { background: var(--color-white); border-color: var(--color-white); }
