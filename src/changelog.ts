@@ -8,6 +8,12 @@ export interface Release {
 
 export const RELEASES: Release[] = [
   {
+    version: '0.10.1',
+    date: '21 déc. 2026',
+    title: 'Nouveau logo',
+    changes: ['Le « 71 » change de tête, avec un pique entre les deux chiffres : en haut de page, dans l’onglet et sur l’écran d’accueil du téléphone.'],
+  },
+  {
     version: '0.10.0',
     date: '21 déc. 2026',
     title: 'Un jeu de cartes à nous',

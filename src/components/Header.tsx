@@ -3,6 +3,7 @@ import { Avatar, Badge, FilledButton, Modal, TextButton } from '../ds';
 import { send, type NetState } from '../net';
 import { useFullscreen } from '../fullscreen';
 import { FullscreenIcon, Icon, Tool } from './icons';
+import logo from '../logo.svg';
 import { ROUNDS } from '../../shared/cards';
 
 const ISSUES_URL = 'https://github.com/micka2000/rami-71/issues/new';
@@ -83,7 +84,7 @@ export function Header({ net, context, alert = null, bare = false }: { net: NetS
   return (
     <header className="app-header" style={{ width: '100%', minHeight: 72, boxSizing: 'border-box', padding: 'var(--space-3) var(--space-8)', display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: 'var(--space-4) var(--space-6)', background: 'var(--bg-surface)', borderBottom: '1px solid var(--border-subtle)', color: 'var(--fg-1)', fontFamily: 'var(--font-body)' }}>
       <div style={{ display: 'flex', alignItems: 'center', gap: 'var(--space-3)' }}>
-        <span aria-hidden="true" style={{ width: 40, height: 40, display: 'flex', alignItems: 'center', justifyContent: 'center', background: 'var(--color-blue)', color: 'var(--color-white)', fontFamily: 'var(--font-display)', fontWeight: 800, fontSize: 18, letterSpacing: '-0.03em' }}>71</span>
+        <img src={logo} alt="" width={40} height={40} style={{ display: 'block' }} />
         <span className="h4" style={{ margin: 0 }}>Rami 71</span>
         <Badge variant="olive">Bêta</Badge>
       </div>
