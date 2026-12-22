@@ -250,6 +250,18 @@ body { padding-left: env(safe-area-inset-left); padding-right: env(safe-area-ins
   .dock .action-bar, .results-buttons, .room-actions { padding-bottom: calc(var(--space-4) + env(safe-area-inset-bottom)); }
 }
 
+/* Écran d'ordinateur peu haut : la table se tasse et la main reste collée au-dessus de la barre d'action. */
+@media (min-width: 721px) and (max-height: 1040px) {
+  .main-pad:has(.felt) { padding-top: var(--space-3) !important; }
+  .felt { min-height: 0; }
+  .felt .seat--top .seat__backs, .felt .turn-pill { display: none !important; }
+  .turn-chip { display: inline-flex; }
+  .table-center { gap: var(--space-3); }
+  .melds-zone { min-height: 150px; }
+  .melds { max-height: 120px; }
+  .table-section > .hand { position: sticky; bottom: 78px; z-index: 5; }
+}
+
 /* Téléphone couché, et plein écran sur ordinateur (agrandi par `zoom`). Les conditions sont dans Table.tsx. */
 .flat { position: fixed; inset: 0; background: var(--bg-accent); color: var(--color-white); font-family: var(--font-body); }
 .flat__game { height: 100%; display: grid; grid-template: "table" minmax(0, 1fr) "hand" auto / minmax(0, 1fr); }
